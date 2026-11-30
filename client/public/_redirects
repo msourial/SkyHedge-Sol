@@ -1,10 +1,10 @@
-# Cloudflare Pages serves root index.html for unmatched paths unless a
-# top-level 404.html exists. That file disables the implicit SPA fallback
-# so missing static names (for example /manifest.json) return a real 404.
-# Keep client routes as explicit rewrites so /app and /developers still work.
+# Default (skyhedge.app) keeps implicit SPA fallback: no top-level 404.html.
+# /app, /developers, and /preview are still rewritten for hosts without Functions.
+# On the demo host, Pages Functions serve those routes as the SPA shell, and the
+# demo build emits 404.html so missing static files (for example /manifest.json)
+# return a real 404 instead of the app shell.
 
 /app /index.html 200
 /app/* /index.html 200
 /developers /index.html 200
 /preview /index.html 200
-/ /index.html 200

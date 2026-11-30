@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
+import fs from "fs";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
@@ -14,11 +15,46 @@ function siteUrlHtml() {
   };
 }
 
+const DEMO_NOT_FOUND_HTML = `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Not found — SkyHedge</title>
+  </head>
+  <body>
+    <h1>Not found</h1>
+    <p>This path does not exist.</p>
+    <p><a href="/">SkyHedge</a> · <a href="/app">Devnet app</a></p>
+  </body>
+</html>
+`;
+
+function demoHostNotFoundPage() {
+  return {
+    name: "demo-host-not-found-page",
+    closeBundle() {
+      if (process.env.VITE_DEMO_HOST !== "true") return;
+      const outDir = path.resolve(import.meta.dirname, process.env.VITE_STATIC_PREVIEW === "true" ? "dist" : "dist/public");
+      fs.writeFileSync(path.join(outDir, "404.html"), DEMO_NOT_FOUND_HTML);
+      // Do not rewrite /app to /index.html on the demo host: with a top-level
+      // 404.html, Pages canonicalizes that rewrite to a 308 toward "/".
+      // Demo Pages Functions serve the shell for /app, /developers, and /preview.
+      fs.writeFileSync(
+        path.join(outDir, "_redirects"),
+        "# Demo host: SPA routes are served by Pages Functions. Missing files use 404.html.\n",
+      );
+    },
+  };
+}
+
+
 
 export default defineConfig({
   plugins: [
     nodePolyfills({ include: ["buffer", "process", "stream", "crypto", "util", "events", "assert", "http", "https", "os", "url", "zlib", "path"] }),
     siteUrlHtml(),
+    demoHostNotFoundPage(),
     react(),
     runtimeErrorOverlay(),
     ...(process.env.NODE_ENV !== "production" &&
