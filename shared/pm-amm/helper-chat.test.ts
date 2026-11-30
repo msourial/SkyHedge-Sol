@@ -83,7 +83,7 @@ test('mocked Gemini proposal round-trips; key goes only in the header', async ()
 test('fallback: 429 quota, server error, network error, bad JSON and missing key all return basic mode', async () => {
   const status = (s: number) => (async () => new Response('{}', {status: s})) as typeof fetch;
   assert.deepEqual(await runHelperChat(user('x'), catalog, {apiKey: 'k', fetch: status(429), now}), {mode: 'basic', reason: 'quota'});
-  assert.deepEqual(await runHelperChat(user('x'), catalog, {apiKey: 'k', fetch: status(500), now}), {mode: 'basic', reason: 'unavailable'});
+  assert.deepEqual(await runHelperChat(user('x'), catalog, {apiKey: 'k', fetch: status(500), now}), {mode: 'basic', reason: 'unavailable', upstream: '500'});
   assert.deepEqual(await runHelperChat(user('x'), catalog, {apiKey: 'k', fetch: (async () => {throw Error('down');}) as typeof fetch, now}), {mode: 'basic', reason: 'unavailable'});
   const bad = (async () => new Response(JSON.stringify({candidates: [{content: {parts: [{text: 'not json'}]}}]}))) as typeof fetch;
   assert.deepEqual(await runHelperChat(user('x'), catalog, {apiKey: 'k', fetch: bad, now}), {mode: 'basic', reason: 'invalid-output'});

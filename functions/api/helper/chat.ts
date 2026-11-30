@@ -22,7 +22,8 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   try {body = JSON.parse(await request.text());} catch {return json(400, {error: 'invalid JSON'});}
   const parsed = parseChatBody(body);
   if (!parsed.ok) return json(parsed.status, {error: parsed.error});
+  // Workers' fetch must not be called as a method of another object (Illegal invocation), so wrap it.
   // The key is read from the Pages secret and only sent to Google in a header.
-  const result = await runHelperChat(parsed.messages, catalog, {apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, fetch, now: new Date()});
+  const result = await runHelperChat(parsed.messages, catalog, {apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, fetch: (input, init) => fetch(input, init), now: new Date()});
   return json(200, result);
 };

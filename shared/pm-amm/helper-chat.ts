@@ -24,7 +24,7 @@ export interface CatalogContextEntry {
 export interface ProposedTrade {marketId: string; address: string; side: TradeSide; budget: string}
 export type ChatResult =
   | {mode: 'gemini'; model: string; reply: string; trade?: ProposedTrade; tradeRejected?: string}
-  | {mode: 'basic'; reason: 'quota' | 'unavailable' | 'not-configured' | 'invalid-output'};
+  | {mode: 'basic'; reason: 'quota' | 'unavailable' | 'not-configured' | 'invalid-output'; upstream?: string};
 
 const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -154,7 +154,12 @@ export async function runHelperChat(messages: ChatMessage[], catalog: HedgeCatal
       signal: controller.signal,
     });
     if (res.status === 429) return {mode: 'basic', reason: 'quota'};
-    if (!res.ok) return {mode: 'basic', reason: 'unavailable'};
+    if (!res.ok) {
+      // Status code and Google's error enum only (for example FAILED_PRECONDITION); never the request.
+      let code = '';
+      try {code = String(((await res.json()) as {error?: {status?: unknown}}).error?.status ?? '').replace(/[^A-Z_]/g, '').slice(0, 40);} catch {/* ignore */}
+      return {mode: 'basic', reason: 'unavailable', upstream: `${res.status}${code ? ' ' + code : ''}`};
+    }
     const data = await res.json() as {candidates?: {content?: {parts?: {text?: string}[]}}[]};
     const text = data.candidates?.[0]?.content?.parts?.map(p => p.text ?? '').join('') ?? '';
     let parsed: unknown;
