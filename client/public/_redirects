@@ -1,7 +1,8 @@
-# Missing unreferenced static names should 404, not fall through to the SPA.
-/manifest.json /manifest.json 404
+# Cloudflare Pages serves root index.html for unmatched paths unless a
+# top-level 404.html exists. That file disables the implicit SPA fallback
+# so missing static names (for example /manifest.json) return a real 404.
+# Keep client routes as explicit rewrites so /app and /developers still work.
 
-# SPA routes only. /api/* is handled by Pages Functions (see functions/).
 /app /index.html 200
 /app/* /index.html 200
 /developers /index.html 200
