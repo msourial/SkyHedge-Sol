@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { WaitlistForm } from "@/components/waitlist-form";
+import { IS_DEMO_HOST, LANDING_TITLE } from "@/lib/site";
 
 const steps = [
   {
@@ -277,6 +278,9 @@ export default function LandingPage() {
       .forEach((node) => observer.observe(node));
     return () => observer.disconnect();
   }, []);
+  useEffect(() => {
+    document.title = LANDING_TITLE;
+  }, []);
   return (
     <div className="landing" ref={root}>
       <a className="skip-link" href="#main">
@@ -312,10 +316,23 @@ export default function LandingPage() {
               <br className="desktop-break" /> and everything you’re building.
             </p>
             <div className="hero-signup hero-enter">
-              <WaitlistForm />
-              <p className="form-note">
-                Early access when cover opens near you. US first, then the world.
-              </p>
+              {IS_DEMO_HOST ? (
+                <>
+                  <a className="button" href="/app">
+                    Open the Devnet app <ArrowUpRight aria-hidden="true" size={16} />
+                  </a>
+                  <p className="form-note">
+                    This is the public Solana Devnet demo. Trade with play money in the app. The launch waitlist is available on request.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <WaitlistForm />
+                  <p className="form-note">
+                    Early access when cover opens near you. US first, then the world.
+                  </p>
+                </>
+              )}
             </div>
             <div className="hero-links hero-enter">
               <a className="text-action" href="#demo">
@@ -324,15 +341,21 @@ export default function LandingPage() {
                 </span>
                 Watch demo
               </a>
-              <span className="link-divider" />
-              <a
-                className="text-action"
-                href="https://github.com/msourial/SkyHedge-Sol/releases"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Download APK <Download aria-hidden="true" size={14} />
-              </a>
+              {IS_DEMO_HOST ? (
+                <span className="form-note">Seeker APK available on request.</span>
+              ) : (
+                <>
+                  <span className="link-divider" />
+                  <a
+                    className="text-action"
+                    href="https://github.com/msourial/SkyHedge-Sol/releases"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Download APK <Download aria-hidden="true" size={14} />
+                  </a>
+                </>
+              )}
             </div>
           </div>
           <div className="hero-visual hero-enter">
@@ -483,9 +506,9 @@ export default function LandingPage() {
                 Where is it available?<span aria-hidden="true">+</span>
               </summary>
               <p>
-                We’re starting with US weather markets and building toward
-                global coverage. Join the waitlist for launch and location
-                updates. The app shows which markets are available to explore.
+                {IS_DEMO_HOST
+                  ? "We’re starting with US weather markets and building toward global coverage. Open the app to see which markets are available to explore. Launch updates are available on request."
+                  : "We’re starting with US weather markets and building toward global coverage. Join the waitlist for launch and location updates. The app shows which markets are available to explore."}
               </p>
             </details>
             <details>
@@ -493,12 +516,22 @@ export default function LandingPage() {
                 Can I try it today?<span aria-hidden="true">+</span>
               </summary>
               <p>
-                Yes. Open the app in your browser, or download the Android APK
-                from our GitHub releases. SkyHedge currently runs on Solana
-                Devnet using SKYT test tokens. There is no real money or live
-                commercial cover in this version.
+                {IS_DEMO_HOST
+                  ? "Yes. Open the app in your browser. A Seeker APK is available on request. SkyHedge currently runs on Solana Devnet using SKYT test tokens. There is no real money or live commercial cover in this version."
+                  : "Yes. Open the app in your browser, or download the Android APK from our GitHub releases. SkyHedge currently runs on Solana Devnet using SKYT test tokens. There is no real money or live commercial cover in this version."}
               </p>
             </details>
+            {IS_DEMO_HOST ? (
+            <details>
+              <summary>
+                How do I join the launch waitlist?
+                <span aria-hidden="true">+</span>
+              </summary>
+              <p>
+                The launch waitlist is available on request. This public demo is the Solana Devnet app — open it in your browser to trade with play money.
+              </p>
+            </details>
+            ) : (
             <details>
               <summary>
                 What happens after I join the waitlist?
@@ -510,6 +543,7 @@ export default function LandingPage() {
                 at this stage.
               </p>
             </details>
+            )}
           </div>
         </section>
         <section
@@ -526,9 +560,21 @@ export default function LandingPage() {
             <br />
             <span>Be a little more ready.</span>
           </h2>
-          <p>Be first to hear when SkyHedge opens near you.</p>
-          <WaitlistForm variant="compact" />
-          <span className="form-note">Just your email. No wallet needed.</span>
+          {IS_DEMO_HOST ? (
+            <>
+              <p>Open the public Solana Devnet app to try a weather hedge with play money.</p>
+              <a className="button" href="/app">
+                Open the Devnet app <ArrowUpRight aria-hidden="true" size={16} />
+              </a>
+              <span className="form-note">The launch waitlist is available on request.</span>
+            </>
+          ) : (
+            <>
+              <p>Be first to hear when SkyHedge opens near you.</p>
+              <WaitlistForm variant="compact" />
+              <span className="form-note">Just your email. No wallet needed.</span>
+            </>
+          )}
           <span className="closing-location">
             <Globe2 aria-hidden="true" size={14} /> Starting in the US. Built to
             go further.

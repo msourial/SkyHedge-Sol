@@ -34,7 +34,8 @@
     "test:phantom": "node --import tsx --test scripts/phantom-browser.test.ts",
     "demo:replay": "tsx scripts/demo-replay-localnet.ts",
     "test:replay": "node --import tsx --test scripts/demo-replay-helpers.test.ts",
-    "test:pmamm": "node --import tsx --test shared/pm-amm/*.test.ts"
+    "test:pmamm": "node --import tsx --test shared/pm-amm/*.test.ts",
+    "build:demo": "VITE_STATIC_PREVIEW=true VITE_SITE_URL=https://skyhedge-demo.pages.dev VITE_DEMO_HOST=true VITE_RPC_PROXY=true vite build"
   },
   "dependencies": {
     "@anchor-lang/core": "1.0.2",

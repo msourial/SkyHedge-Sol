@@ -1,0 +1,9 @@
+# Missing unreferenced static names should 404, not fall through to the SPA.
+/manifest.json /manifest.json 404
+
+# SPA routes only. /api/* is handled by Pages Functions (see functions/).
+/app /index.html 200
+/app/* /index.html 200
+/developers /index.html 200
+/preview /index.html 200
+/ /index.html 200

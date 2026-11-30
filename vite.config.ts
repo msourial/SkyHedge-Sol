@@ -4,9 +4,21 @@ import { nodePolyfills } from "vite-plugin-node-polyfills";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
+function siteUrlHtml() {
+  const site = (process.env.VITE_SITE_URL || "https://skyhedge.app").replace(/\/$/, "");
+  return {
+    name: "site-url-html",
+    transformIndexHtml(html: string) {
+      return html.replaceAll("https://skyhedge.app", site);
+    },
+  };
+}
+
+
 export default defineConfig({
   plugins: [
     nodePolyfills({ include: ["buffer", "process", "stream", "crypto", "util", "events", "assert", "http", "https", "os", "url", "zlib", "path"] }),
+    siteUrlHtml(),
     react(),
     runtimeErrorOverlay(),
     ...(process.env.NODE_ENV !== "production" &&
