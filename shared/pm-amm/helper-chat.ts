@@ -7,7 +7,7 @@
 import {marketRisk, riskLabel} from './hedge-risk';
 import type {HedgeCatalog} from './hedge-helper';
 
-export const HELPER_MODEL_DEFAULT = 'gemini-2.5-flash';
+export const HELPER_MODEL_DEFAULT = 'gemini-3.5-flash-lite';
 export const MAX_TURNS = 10;
 export const MAX_MESSAGES = MAX_TURNS * 2;
 export const MAX_MESSAGE_CHARS = 600;
@@ -142,7 +142,7 @@ export async function runHelperChat(messages: ChatMessage[], catalog: HedgeCatal
   const body = {
     systemInstruction: {parts: [{text: systemPrompt(entries, deps.now.toISOString().slice(0, 10))}]},
     contents: messages.map(m => ({role: m.role === 'assistant' ? 'model' : 'user', parts: [{text: m.text}]})),
-    generationConfig: {temperature: 0.2, maxOutputTokens: 600, responseMimeType: 'application/json', responseSchema: responseSchema(), thinkingConfig: {thinkingBudget: 0}},
+    generationConfig: {temperature: 0.2, maxOutputTokens: 600, responseMimeType: 'application/json', responseSchema: responseSchema()},
   };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? 15000);

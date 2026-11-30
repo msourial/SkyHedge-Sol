@@ -272,9 +272,9 @@ test('hedge helper chat shows a Gemini reply and quotes the proposed market with
  const chain=await mockChain(page);const bodies:any[]=[];
  await page.route('**/api/helper/chat',route=>{const body=route.request().postDataJSON();bodies.push(body);
   const n=bodies.length;
-  return route.fulfill({json:n===1?{mode:'gemini',model:'gemini-2.5-flash',reply:'Montreal 10 mm counts rain plus melted snow. How much do you want to spend?'}
-   :n===2?{mode:'gemini',model:'gemini-2.5-flash',reply:'Here is Montreal 10 mm, Yes, with 20 mUSDC.',trade:{marketId:'montreal-10mm-2026-12-14',address:'HMN86GTepwSTUdLfKTUvk93V9hpph562EXHeoo6vPYqu',side:'yes',budget:'20'}}
-   :{mode:'gemini',model:'gemini-2.5-flash',reply:'Vancouver is not available.',tradeRejected:'That market is not in the listed catalog, so no trade is suggested.'}});});
+  return route.fulfill({json:n===1?{mode:'gemini',model:'gemini-3.5-flash-lite',reply:'Montreal 10 mm counts rain plus melted snow. How much do you want to spend?'}
+   :n===2?{mode:'gemini',model:'gemini-3.5-flash-lite',reply:'Here is Montreal 10 mm, Yes, with 20 mUSDC.',trade:{marketId:'montreal-10mm-2026-12-14',address:'HMN86GTepwSTUdLfKTUvk93V9hpph562EXHeoo6vPYqu',side:'yes',budget:'20'}}
+   :{mode:'gemini',model:'gemini-3.5-flash-lite',reply:'Vancouver is not available.',tradeRejected:'That market is not in the listed catalog, so no trade is suggested.'}});});
  await page.goto('/app');
  const helper=page.getByRole('region',{name:'Hedge helper'});
  await helper.getByRole('button',{name:"I'm in Montreal, hedge against snow Dec 14 to Dec 16, max 20"}).click();

@@ -77,7 +77,7 @@ test('mocked Gemini proposal round-trips; key goes only in the header', async ()
   assert.ok(!url.includes('test-key'));
   assert.ok(!String(seen?.body).includes('test-key'));
   assert.equal((seen?.headers as Record<string, string>)['x-goog-api-key'], 'test-key');
-  assert.match(url, /gemini-2\.5-flash:generateContent$/);
+  assert.match(url, /gemini-3\.5-flash-lite:generateContent$/);
 });
 
 test('fallback: 429 quota, server error, network error, bad JSON and missing key all return basic mode', async () => {
