@@ -7,6 +7,7 @@ export type BuyDirection = 'usdcToYes' | 'usdcToNo';
 /** Explicit risk metadata wins; legacy RAIN/DEMO names describe rain only. */
 export interface HedgeMarket {
   name: string;
+  hidden?: boolean;
   spec: Pick<MarketSpec, 'city' | 'start' | 'end' | 'thresholdTenths' | 'endTs' | 'historicalDemo' | 'source'> & {riskType?: RiskType};
 }
 export type HedgeCatalog = Record<string, HedgeMarket>;
@@ -15,6 +16,7 @@ export interface HedgeRequest {
   riskType?: RiskType;
   startDate?: string;
   endDate?: string;
+  thresholdTenths?: number;
   maxPay?: string;
   direction: BuyDirection;
 }
@@ -51,10 +53,12 @@ export function parseHedgeRequest(input: string, catalog: HedgeCatalog, now = ne
     const namedPattern = `\\b(${monthPattern})\\s+(\\d{1,2})(?:,?\\s+(20\\d{2}))?\\s*(?:to|through|until|-)\\s*(?:(${monthPattern})\\s+)?(\\d{1,2})(?:,?\\s+(20\\d{2}))?\\b`;
     const ranges = [...text.matchAll(new RegExp(namedPattern, 'g'))];
     const namedDates = (s: string) => s.match(new RegExp(`\\b${monthPattern}\\s+\\d{1,2}\\b`, 'g'))?.length ?? 0;
-    if (/\bthis week\b/.test(text)) {
+    const thisWeek = /\bthis week\b/.test(text), nextWeek = /\bnext week\b/.test(text);
+    if (thisWeek && nextWeek) throw Error('Conflicting dates');
+    if (thisWeek || nextWeek) {
       if (iso.length || namedDates(text)) throw Error('Conflicting dates');
       const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-      monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+      monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7 + (nextWeek ? 7 : 0));
       request.startDate = monday.toISOString().slice(0,10);
       request.endDate = new Date(monday.getTime() + 6 * 86400000).toISOString().slice(0,10);
     } else {
@@ -85,6 +89,12 @@ export function parseHedgeRequest(input: string, catalog: HedgeCatalog, now = ne
     try {rawAmount(amount); request.maxPay = amount;}
     catch {issues.push('Enter a positive budget with up to six decimal places.');}
   } else if (amounts.length > 1) issues.push('Use one budget per request.');
+  const strikes = [...text.matchAll(/\b(?:(?:over|above|at least|more than|of)\s+|(?:>=|≥)\s*)?(\d+(?:\.\d+)?)\s*(?:mm|millimet(?:re|er)s?)\b/g)];
+  if (strikes.length === 1) {
+    const tenths = Number(strikes[0][1]) * 10;
+    if (!Number.isFinite(tenths) || tenths <= 0 || !Number.isInteger(tenths) || tenths > 1e9) issues.push('Enter a positive millimetre strike that converts to a whole tenth of a millimetre.');
+    else request.thresholdTenths = tenths;
+  } else if (strikes.length > 1) issues.push('Use one millimetre strike per request.');
   for (const [key,label] of [['location','location'],['riskType','weather risk (rain, snow, or total precipitation)'],['startDate','date range'],['maxPay','budget in mUSDC']] as const) {
     if (!request[key]) issues.push(`Add a ${label}.`);
   }
@@ -133,14 +143,16 @@ export function suggestHedge(input: string, catalog: HedgeCatalog, states: Recor
   const result: HedgeResult = {...parsed,message:'',closest:[]};
   if (parsed.issues.length) {result.message = 'Please add or clarify the request.'; return result;}
   const time = Math.floor(now.getTime()/1000);
-  const ranked = Object.entries(catalog).map(([address,market],index) => {
+  const ranked = Object.entries(catalog).filter(([,market]) => !market.hidden).map(([address,market],index) => {
     const spec = market.spec, risk = marketRisk(market), differences: string[] = [];
     const city = normalize(spec.city) === normalize(r.location!);
     const overlaps = spec.start <= r.endDate! && spec.end >= r.startDate!;
     const riskMatch = compatible(r.riskType!,risk);
+    const thresholdMatch = r.thresholdTenths == null || r.thresholdTenths === spec.thresholdTenths;
     if (!city) differences.push(`Different city: ${spec.city}.`);
     if (!overlaps) differences.push('Observation dates do not overlap your request.');
     if (!riskMatch) differences.push(`Measures ${riskLabel(risk)}, not ${r.riskType}.`);
+    if (!thresholdMatch) differences.push(`Different strike: ≥ ${spec.thresholdTenths/10} mm.`);
     const state = states[address];
     let status = 'Live state unavailable';
     if (spec.historicalDemo || spec.endTs <= time) status = 'Not tradeable: trading ended';
@@ -149,7 +161,8 @@ export function suggestHedge(input: string, catalog: HedgeCatalog, states: Recor
       catch {status = 'Live state unavailable';}
     }
     const distance = Math.abs(dateMs(spec.start) - dateMs(r.startDate!))/86400000;
-    return {address,market,differences,status,exact:city && overlaps && riskMatch,score:(city?10000:0)+(overlaps?1000:0)+(riskMatch?100:0)-Math.min(distance,99),index};
+    const thresholdDelta = r.thresholdTenths == null ? 0 : Math.min(Math.abs(spec.thresholdTenths - r.thresholdTenths)/10, 49);
+    return {address,market,differences,status,exact:city && overlaps && riskMatch && thresholdMatch,score:(city?10000:0)+(overlaps?1000:0)+(riskMatch?100:0)+(thresholdMatch&&r.thresholdTenths!=null?50:0)-thresholdDelta-Math.min(distance,99),index};
   }).sort((a,b) => b.score - a.score || a.index - b.index);
   const matches = ranked.filter(e => e.exact);
   for (const match of matches) {
@@ -157,7 +170,7 @@ export function suggestHedge(input: string, catalog: HedgeCatalog, states: Recor
     const q = sizeHedge(states[match.address],r.direction,r.maxPay!,time);
     if (!q) continue;
     const spec = match.market.spec;
-    const reason = `${r.direction === 'usdcToYes' ? 'Yes pays if the measured event reaches the strike' : 'No pays if the measured event stays below the strike'} in ${spec.city}. This market measures ${riskLabel(marketRisk(match.market))} at a strike of ≥ ${spec.thresholdTenths/10} mm for ${spec.start} to ${spec.end}. ${spec.start === r.startDate && spec.end === r.endDate ? 'The observation window matches your dates.' : 'The observation window overlaps your dates; it is not the same window.'} The estimated cost, including the trade fee, fits your budget. Solana network fees are additional.`;
+    const reason = `${r.direction === 'usdcToYes' ? 'Yes pays if the measured event reaches the strike' : 'No pays if the measured event stays below the strike'} in ${spec.city}. This market measures ${riskLabel(marketRisk(match.market))} at a strike of ≥ ${spec.thresholdTenths/10} mm for ${spec.start} to ${spec.end}. ${spec.start === r.startDate && spec.end === r.endDate ? 'The observation window matches your dates.' : 'The observation window overlaps your dates; it is not the same window.'}${r.thresholdTenths != null ? ' The strike matches your request.' : ''} The estimated cost, including the trade fee, fits your budget. Solana network fees are additional.`;
     result.suggestion = {address:match.address,market:match.market,direction:r.direction,q,reason};
     result.message = 'One trade to review.';
     return result;

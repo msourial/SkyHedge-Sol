@@ -15,17 +15,17 @@ export function HedgeHelper({catalog,markets,canReview,busy,onReview}:{catalog:H
   function submit(event: FormEvent) {event.preventDefault();setSubmitted(input.trim());}
   return <section className="pm-helper" aria-labelledby="hedge-helper-title">
     <h2 id="hedge-helper-title">Hedge helper</h2>
-    <p>Describe your location, weather risk, dates and the most you can pay. We’ll look for one trade in the loaded markets.</p>
+    <p>Describe your location, weather risk, dates and the most you can pay. You can also name a millimetre strike, for example over 10 mm. We’ll look for one trade in the loaded markets.</p>
     <form onSubmit={submit}>
       <label htmlFor="hedge-request">Describe your weather hedge</label>
-      <div className="pm-helper-compose"><input id="hedge-request" value={input} onChange={event=>{setInput(event.target.value);setSubmitted('');}} maxLength={2000} placeholder="Montreal, snow, Dec 14 to Dec 16, budget 20 mUSDC" aria-describedby="hedge-parser-note"/><button type="submit" disabled={busy||!input.trim()}>Find a trade</button></div>
+      <div className="pm-helper-compose"><input id="hedge-request" value={input} onChange={event=>{setInput(event.target.value);setSubmitted('');}} maxLength={2000} placeholder="Montreal, snow over 10 mm, Dec 14 to Dec 16, budget 20 mUSDC" aria-describedby="hedge-parser-note"/><button type="submit" disabled={busy||!input.trim()}>Find a trade</button></div>
     </form>
-    <p id="hedge-parser-note" className="pm-small">Parsed with deterministic rules. Yearless dates use 2026; “this week” uses Monday–Sunday in UTC.</p>
+    <p id="hedge-parser-note" className="pm-small">Parsed with deterministic rules. Yearless dates use 2026; “this week” and “next week” use Monday–Sunday in UTC.</p>
     <div aria-live="polite" aria-atomic="true">
       {response && 'error' in response && <p className="pm-error">{response.error}</p>}
       {result && <div className="pm-helper-reply">
         <h3>Parsed request</h3>
-        <dl className="pm-helper-fields"><div><dt>Location</dt><dd>{request?.location ?? 'Needed'}</dd></div><div><dt>Weather risk</dt><dd>{request?.riskType ? riskLabel(request.riskType) : 'Needed'}</dd></div><div><dt>Dates</dt><dd>{request?.startDate && request.endDate ? `${request.startDate} – ${request.endDate}` : 'Needed'}</dd></div><div><dt>Budget</dt><dd>{request?.maxPay ? `${request.maxPay} mUSDC` : 'Needed'}</dd></div></dl>
+        <dl className="pm-helper-fields"><div><dt>Location</dt><dd>{request?.location ?? 'Needed'}</dd></div><div><dt>Weather risk</dt><dd>{request?.riskType ? riskLabel(request.riskType) : 'Needed'}</dd></div><div><dt>Dates</dt><dd>{request?.startDate && request.endDate ? `${request.startDate} – ${request.endDate}` : 'Needed'}</dd></div><div><dt>Strike</dt><dd>{request?.thresholdTenths != null ? `≥ ${request.thresholdTenths/10} mm` : 'Any listed strike'}</dd></div><div><dt>Budget</dt><dd>{request?.maxPay ? `${request.maxPay} mUSDC` : 'Needed'}</dd></div></dl>
         <p>{result.message}</p>
         {!!result.issues.length && <ul>{result.issues.map(issue=><li key={issue}>{issue}</li>)}</ul>}
         {suggestion && <article aria-label="Suggested trade">

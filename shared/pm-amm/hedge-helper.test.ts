@@ -25,20 +25,85 @@ test('Montreal snow suggests only fixture catalog entry, Yes, with a real quote 
   assert.match(result.suggestion!.reason,/strike of ≥ 10 mm/);
 });
 
-test('current catalog returns closest real entries and explains rain-only mismatch', () => {
-  const result = suggestHedge(prompt,catalog,{},now);
-  assert.equal(result.suggestion,undefined);
-  assert.match(result.message,/No exact match/);
-  assert.equal(result.closest.length,3);
-  for (const entry of result.closest) {
-    assert.ok(entry.address in catalog);
-    assert.match(entry.differences.join(' '),/Different city/);
-    assert.match(entry.differences.join(' '),/Measures rain, not snow/);
-  }
+const listed = Object.fromEntries(Object.entries(catalog).filter(([,e])=>!e.hidden)) as typeof catalog;
+const byCityStrike = (city: string, tenths: number) => {
+  const found = Object.entries(listed).find(([,e]) => e.spec.city===city && e.spec.thresholdTenths===tenths);
+  assert.ok(found, `${city} ${tenths/10} mm`);
+  return found[0];
+};
+const montreal10 = byCityStrike('Montreal',100), montreal5 = byCityStrike('Montreal',50);
+const toronto10 = byCityStrike('Toronto',100);
+const openStates = Object.fromEntries(Object.keys(listed).map(address => [address,state]));
+
+test('current catalog suggests the real Montreal 10 mm market for snow', () => {
+  const result = suggestHedge(prompt,catalog,openStates,now);
+  assert.deepEqual(result.issues,[]);
+  assert.equal(result.path,'deterministic');
+  assert.equal(result.suggestion?.address,montreal10);
+  assert.equal(result.suggestion?.direction,'usdcToYes');
+  assert.equal(result.suggestion?.market.spec.city,'Montreal');
+  assert.equal(result.suggestion?.market.spec.thresholdTenths,100);
+  assert.match(result.suggestion!.reason,/rain plus melted snow/);
+  assert.match(result.suggestion!.reason,/strike of ≥ 10 mm/);
+  assert.ok(!result.closest.length);
+  const withoutState = suggestHedge(prompt,catalog,{},now);
+  assert.equal(withoutState.suggestion,undefined);
+  assert.match(withoutState.message,/no positive trade/);
+  assert.equal(withoutState.closest[0].address,montreal10);
   const demo = Object.fromEntries(Object.entries(catalog).filter(([,e])=>'historicalDemo' in e.spec && e.spec.historicalDemo));
   const demoResult = suggestHedge(prompt,demo,{},now);
   assert.equal(demoResult.suggestion,undefined);
   assert.match(demoResult.closest[0].status,/Not tradeable/);
+});
+
+test('parses rain in Toronto next week and Montreal over 10mm', () => {
+  const torontoWeek = parseHedgeRequest('rain in Toronto next week',catalog,now);
+  assert.equal(torontoWeek.request.location,'Toronto');
+  assert.equal(torontoWeek.request.riskType,'rain');
+  assert.equal(torontoWeek.request.startDate,'2026-11-16');
+  assert.equal(torontoWeek.request.endDate,'2026-11-22');
+  assert.equal(torontoWeek.request.thresholdTenths,undefined);
+  assert.ok(torontoWeek.issues.includes('Add a budget in mUSDC.'));
+  const montrealMm = parseHedgeRequest('Montreal over 10mm',catalog,now);
+  assert.equal(montrealMm.request.location,'Montreal');
+  assert.equal(montrealMm.request.thresholdTenths,100);
+  assert.equal(montrealMm.request.riskType,undefined);
+  assert.ok(montrealMm.issues.includes('Add a weather risk (rain, snow, or total precipitation).'));
+  assert.ok(montrealMm.issues.includes('Add a date range.'));
+  assert.ok(montrealMm.issues.includes('Add a budget in mUSDC.'));
+  for (const wording of ['over 10 mm','above 10mm','at least 10 millimetres','>= 10 millimeters','≥ 10 mm','10mm']) {
+    const parsed = parseHedgeRequest(`Montreal snow ${wording} from Dec 14 to Dec 16, budget 20`,catalog,now);
+    assert.deepEqual(parsed.issues,[],wording);
+    assert.equal(parsed.request.thresholdTenths,100,wording);
+  }
+});
+
+test('named millimetre strikes pick the matching visible catalog market', () => {
+  const result = suggestHedge('Montreal rain over 10mm from Dec 14 to Dec 16, budget 20',catalog,openStates,now);
+  assert.equal(result.suggestion?.address,montreal10);
+  assert.match(result.suggestion!.reason,/The strike matches your request/);
+  const five = suggestHedge('Montreal snow over 5 mm from Dec 14 to Dec 16, budget 20',catalog,openStates,now);
+  assert.equal(five.suggestion?.address,montreal5);
+  const missing25 = suggestHedge('Montreal snow over 25 mm from Dec 14 to Dec 16, budget 20',catalog,openStates,now);
+  assert.equal(missing25.suggestion,undefined);
+  assert.match(missing25.message,/No exact match/);
+  assert.equal(missing25.closest[0].market.spec.city,'Montreal');
+  assert.equal(missing25.closest[0].market.spec.thresholdTenths,100);
+  assert.match(missing25.closest[0].differences.join(' '),/Different strike: ≥ 10 mm/);
+  const torontoRain = suggestHedge('rain in Toronto from Dec 14 to Dec 16, budget 20',catalog,openStates,now);
+  assert.equal(torontoRain.suggestion?.address,toronto10);
+  const nextWeek = suggestHedge('rain in Toronto next week, budget 20',catalog,openStates,now);
+  assert.equal(nextWeek.suggestion,undefined);
+  assert.match(nextWeek.message,/No exact match/);
+  assert.equal(nextWeek.closest[0].address,toronto10);
+  assert.match(nextWeek.closest[0].differences.join(' '),/Observation dates do not overlap/);
+  for (const entry of [...missing25.closest,...nextWeek.closest,result.suggestion!]) {
+    assert.ok(entry.address in listed);
+    assert.ok(!catalog[entry.address].hidden);
+  }
+  const hidden = Object.values(catalog).filter(e=>e.hidden);
+  assert.ok(hidden.length);
+  assert.ok(hidden.every(e=>missing25.closest.every(c=>c.market.name!==e.name)));
 });
 
 test('location, risk, named/ISO dates and budget wording variants', () => {
@@ -59,10 +124,12 @@ test('location, risk, named/ISO dates and budget wording variants', () => {
   }
   const week = parseHedgeRequest('Montreal snow from this week to this week, max loss 20 dollars',montreal,now);
   assert.deepEqual(week.issues,[]);assert.equal(week.request.startDate,'2026-11-09');assert.equal(week.request.endDate,'2026-11-15');
+  const next = parseHedgeRequest('Montreal snow next week, max loss 20 dollars',montreal,now);
+  assert.deepEqual(next.issues,[]);assert.equal(next.request.startDate,'2026-11-16');assert.equal(next.request.endDate,'2026-11-22');
 });
 
 test('incomplete, ambiguous and invalid requests never suggest', () => {
-  for (const input of ['', 'Montreal snow', prompt.replace('20','-20'),prompt.replace('20','0'),prompt.replace('20','1.1234567'),prompt.replace('20','1e3'),prompt.replace('20','9,000'),prompt.replace('Dec 14','Feb 30'),prompt.replace('Dec 14','Dec 20'),prompt+' budget 30',prompt+' Toronto',prompt.replace('snow','rain and snow'),prompt+' or Dec 20 to Dec 22',prompt+' or this week',prompt+' or Dec 18',prompt+' or 2026-12-20 to 2026-12-22']) {
+  for (const input of ['', 'Montreal snow', prompt.replace('20','-20'),prompt.replace('20','0'),prompt.replace('20','1.1234567'),prompt.replace('20','1e3'),prompt.replace('20','9,000'),prompt.replace('Dec 14','Feb 30'),prompt.replace('Dec 14','Dec 20'),prompt+' budget 30',prompt+' Toronto',prompt.replace('snow','rain and snow'),prompt+' or Dec 20 to Dec 22',prompt+' or this week',prompt+' or next week',prompt+' this week and next week',prompt+' or Dec 18',prompt+' or 2026-12-20 to 2026-12-22']) {
     const result = suggestHedge(input,montreal,{'fixture-montreal':state},now);
     assert.ok(result.issues.length,input);assert.equal(result.suggestion,undefined,input);
   }

@@ -188,24 +188,44 @@ test('Will It Rain? leaderboard is public, empty until settlement, then scores f
  await expect(board.getByRole('link',{name:'1111…1111'})).toHaveAttribute('href','https://explorer.solana.com/address/11111111111111111111111111111111?cluster=devnet');
 });
 
-test('hedge helper parses Montreal snow with keyboard submit and lists only actual closest markets',async({page})=> {
+test('hedge helper suggests the Montreal 10 mm market from a snow request',async({page})=> {
  await mockChain(page);await page.goto('/app');
  const helper=page.getByRole('region',{name:'Hedge helper'});
  await expect(helper).toBeVisible();
  await helper.getByLabel('Describe your weather hedge').fill("I'm in Montreal, I want to hedge against snow from Dec 14 to Dec 16, max I can pay is 20");
  await helper.getByLabel('Describe your weather hedge').press('Enter');
- await expect(helper.getByText(/No exact match/)).toBeVisible();
+ await expect(helper.getByText('One trade to review.')).toBeVisible();
  await expect(helper.getByText('Montreal',{exact:true})).toBeVisible();
  await expect(helper.getByText('2026-12-14 – 2026-12-16',{exact:true})).toBeVisible();
- await expect(helper.getByText('20 mUSDC',{exact:true})).toBeVisible();
- await expect(helper.getByRole('heading',{name:'Closest markets'})).toBeVisible();
- await expect(helper.getByText('Seattle',{exact:true})).toBeVisible();
- await expect(helper.getByText('Miami',{exact:true})).toBeVisible();
- await expect(helper.getByText('New York',{exact:true})).toBeVisible();
- await expect(helper.getByText('Chicago',{exact:true})).toHaveCount(0);
- await expect(helper.getByText('Measures rain, not snow.').first()).toBeVisible();
- await expect(helper.getByRole('button',{name:'Review this trade'})).toHaveCount(0);
+ await expect(helper.locator('.pm-helper-fields').first().getByText('20 mUSDC',{exact:true})).toBeVisible();
+ const suggested=helper.getByRole('article',{name:'Suggested trade'});
+ await expect(suggested.getByRole('heading',{name:'Montreal · Yes'})).toBeVisible();
+ await expect(suggested.getByText(/strike ≥ 10 mm/)).toBeVisible();
+ await expect(suggested.getByText('total precipitation (rain plus melted snow) · 2026-12-14 – 2026-12-16 · strike ≥ 10 mm')).toBeVisible();
+ await expect(helper.getByRole('button',{name:'Review this trade'})).toBeVisible();
+ await expect(helper.getByRole('heading',{name:'Closest markets'})).toHaveCount(0);
+ await expect(helper.getByText('Seattle',{exact:true})).toHaveCount(0);
+ await expect(helper.getByText('Miami',{exact:true})).toHaveCount(0);
  for(const width of [320,390,1280]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+});
+
+test('hedge helper parses rain in Toronto next week and Montreal over 10mm',async({page})=> {
+ await mockChain(page);await page.goto('/app');
+ const helper=page.getByRole('region',{name:'Hedge helper'});
+ await helper.getByLabel('Describe your weather hedge').fill('rain in Toronto next week');
+ await helper.getByRole('button',{name:'Find a trade'}).click();
+ await expect(helper.getByText('Toronto',{exact:true})).toBeVisible();
+ await expect(helper.getByText('rain',{exact:true})).toBeVisible();
+ await expect(helper.getByText('2026-11-16 – 2026-11-22',{exact:true})).toBeVisible();
+ await expect(helper.getByText('Add a budget in mUSDC.')).toBeVisible();
+ await expect(helper.getByRole('button',{name:'Review this trade'})).toHaveCount(0);
+ await helper.getByLabel('Describe your weather hedge').fill('Montreal over 10mm');
+ await helper.getByRole('button',{name:'Find a trade'}).click();
+ await expect(helper.getByText('Montreal',{exact:true})).toBeVisible();
+ await expect(helper.getByText('≥ 10 mm',{exact:true})).toBeVisible();
+ await expect(helper.getByText('Add a weather risk (rain, snow, or total precipitation).')).toBeVisible();
+ await expect(helper.getByText('Add a date range.')).toBeVisible();
+ await expect(helper.getByRole('article',{name:'Suggested trade'})).toHaveCount(0);
 });
 
 test('hedge helper hands selected market, No and exact amount to existing review without sending',async({page})=> {

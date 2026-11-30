@@ -121,3 +121,7 @@ Reviewer: `m9_review`, isolated read-only EGM implementation-readiness/code pass
 Validation is re-run after rebasing onto mid-December markets and Environment Canada settlement. No mobile, Anchor or API source changed. No secrets added.
 
 Codex finished the helper implementation and review, then hit a usage limit before committing the UI. The operator completed the refresh-assertion fix, conflict resolution, validation, rebase onto `pm-amm-web`, and the draft PR.
+
+## Catalog rebase (November 29, 2026)
+
+Rebased `pm-amm-ai-helper` onto `pm-amm-web` at `1b7b6a6` (Canadian mid-December markets, hidden Seattle/Miami, public leaderboard, burner wallets, ECCC settlement already on the base). The helper stays a deterministic parser with no API keys. Matching now uses the visible catalog only, understands “next week” and optional millimetre strikes, and suggests the real Montreal and Toronto Environment Canada markets when they match. Playwright and shared tests were updated so they no longer expect the pre-Canada closest-rain fallback. Draft PR #32 is left unmerged.
