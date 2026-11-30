@@ -28,10 +28,14 @@ import { requestDevnetFunds } from '../../../shared/pm-amm/faucet.ts';
 import { createBuyReview, submitPmAmmBuy, submitPmAmmClaim, QuoteChangedError, reconcilePendingSend, type PendingMarker } from './transactions.ts';
 import { securePendingStore } from './pending-store.ts';
 import { chance, pmTicket, pmWindowLabel, stationTitle } from './view.ts';
+import { HedgeHelper } from './HedgeHelper.tsx';
+import type { HelperView } from './hedge-helper-view.ts';
+import type { HedgeCatalog } from '../../../shared/pm-amm/hedge-helper.ts';
 
 type Tab = 'catalog'|'protect'|'wallet';
 type Balances = Awaited<ReturnType<typeof loadBalances>>;
 const addresses = Object.keys(mobileListedMarkets);
+const helperCatalog: HedgeCatalog = mobileListedMarkets;
 export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;navigationRevision?:number;onTab:(tab:Tab)=>void;onAbout:()=>void}) {
   const scrollRef=useRef<ScrollView>(null);
   useEffect(()=>{scrollRef.current?.scrollTo({y:0,animated:false});},[tab,navigationRevision]);
@@ -84,6 +88,8 @@ export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;na
   };
   const disconnect = () => {if(busyRef.current)return;resetFunding();owner.current=null;generation.current++;setSession(null);setBalances(null);setPending(null);setPendingStatus(null);setReview(null);void clearWalletSession();};
   const changeMarket = (a:string) => {setSelected(a);setPeril('rain');setReview(null);onTab('protect');};
+  /** Helper suggestions pre-fill the existing trade screen; the user still opens and approves the review. */
+  const reviewSuggestion = (h:NonNullable<HelperView['suggestion']>) => {setSelected(h.value.address);setPeril('rain');setSide(h.value.direction);setAmount(h.amount);setReview(null);setError(null);onTab('protect');};
   let preview:SignReview|null=null,quoteError:string|null=null;
   if(state && amount)try {preview=pmTicket({owner:session?.address??'',market:selected,spec,state,direction:side,amountRaw:rawAmount(amount)});}catch(e){quoteError=e instanceof Error?e.message:'Enter an amount.';}
   const marketStatus=state?marketState(state):null;
@@ -126,6 +132,7 @@ export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;na
           <View style={ms.stats}><View style={ms.stat}><Text style={ms.label}>Yes chance</Text><Text style={ms.statValue}>{state?chance(state):'—'}</Text></View><View style={ms.stat}><Text style={ms.label}>Status</Text><Text style={[ms.statValue,{fontSize:15}]}>{marketStatus?.resolved?'Settled':marketStatus?.expired?'Trading closed':state?'Trading open':'Reading Devnet…'}</Text></View></View>
           <LinePressable onPress={()=>changeMarket(selected)} style={ms.cta}><Text style={ms.ctaText}>Cover {spec.thresholdTenths/10} mm</Text></LinePressable><Text style={ms.note}>Yes chance is the pool price, not a weather forecast.</Text>
         </View>:null}
+        <HedgeHelper catalog={helperCatalog} markets={states} busy={busy} onReview={reviewSuggestion}/>
         {peril==='rain'?cities.map((city,i)=><Section key={city} title={city} count={`${addresses.filter(a=>catalog[a].spec.city===city).length} markets`} index={i} enter={false}>{addresses.filter(a=>catalog[a].spec.city===city).map((a,j)=><MarketRow key={a} peril="rain" title={`${catalog[a].spec.source==='eccc'?'Precipitation':'Rain'} ≥ ${catalog[a].spec.thresholdTenths/10} mm`} subline={`${catalog[a].spec.historicalDemo?'Historical demo · ':''}${stationTitle(catalog[a].spec.stationName)} · ${pmWindowLabel(catalog[a].spec)}`} action={states[a]?marketState(states[a]).resolved?'Settled':marketState(states[a]).expired?'Trading closed':`${chance(states[a])} Yes`:'Reading Devnet…'} divider={j>0} onPress={()=>changeMarket(a)}/>)}</Section>):<View style={[s.hero,{paddingBottom:20}]}><Text style={ui.figure}>Not available yet</Text><Text style={[ui.body,{marginTop:8}]}>Choose Rain to see the Devnet markets.</Text></View>}
         {loading?<Text style={[ui.label,{marginTop:16}]}>Reading Devnet markets…</Text>:null}
       </>:null}
