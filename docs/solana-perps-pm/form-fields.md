@@ -25,6 +25,7 @@ What is live on Solana Devnet today (branch `pm-amm-web`, draft PR #31):
 - Settlement by a single resolver key: NOAA daily rainfall for United States markets, Environment Canada daily total precipitation (rain plus melted snow) for Canadian markets. Public “How to verify” copy links the station, daily values, total, threshold, outcome, evidence hash, and the Devnet resolution transaction. Missing or flagged data delays settlement; there is no void or refund path in this build.
 - A completed known-outcome mechanics demo: New York, October 1–2, threshold ≥ 1.0 mm, NOAA total 0.0 mm, resolved No. The trader collected 10.089787 mUSDC (`docs/pm-amm-web/README.md`).
 - Public activity and a “Will It Rain?” leaderboard computed in the browser from finalized Devnet history (no database). Operator and test wallets in `shared/pm-amm/controlled-wallets.json` are excluded.
+- A deterministic hedge helper on `/app`, merged from PR #32 into `pm-amm-web` (`af13148`, Sunday, Nov 29, 2026, 10:29 PM Eastern). It parses a location, weather risk, dates, optional millimetre strike, and budget in the browser, then suggests one visible catalog trade or the closest real markets. It does not call an AI service and does not need an API key. The user still confirms in the existing review step.
 
 The same Yes/No flow is also implemented for the Solana Seeker in draft PR #33 (`seeker-pm-amm`), using Mobile Wallet Adapter and the existing Line UI. That PR is not merged. It is the mobile path for this entry, not a second product.
 
@@ -45,8 +46,9 @@ End-to-end on Devnet, on `pm-amm-web`:
 - Review a quote (amount in, estimated shares, minimum received, fee, station, window, settlement source), re-fetch pool state before send, then buy Yes or No.
 - After resolution, Collect winning shares. Recorded browser buy: 5 mUSDC in, 9.837940 Yes shares received, above the reviewed 9.739559-share minimum (`docs/pm-amm-web/README.md`, `docs/pm-amm-web/browser.devnet.json`). Recorded operator buy: 5 mUSDC in, 9.762056 No shares.
 - Re-check settlement evidence from the app.
+- Use the deterministic hedge helper on `/app` to describe a weather hedge in plain language and open the existing review step with a suggested trade, or see the closest real markets when no exact match exists.
 
-Not in this web build: a sell control, an LP interface, browser market creation, and the Montreal 25 mm market. The natural-language hedge helper remains a separate stale draft (PR #32) and is not part of this submission unless it is rebased and approved before the Dec 1 feature freeze. Seeker trading (PR #33) works in code and has a coordinator-harness Devnet buy on record; a Miro-approved on-device recording is still outstanding.
+Not in this web build: a sell control, an LP interface, browser market creation, and the Montreal 25 mm market. Seeker trading (PR #33) works in code and has a coordinator-harness Devnet buy on record; a Miro-approved on-device recording is still outstanding.
 
 ## Tech stack
 
@@ -56,7 +58,7 @@ Not in this web build: a sell control, an LP interface, browser market creation,
 - Operator scripts: `scripts/pm-amm/` (create, resolve, collect, verify), with keys kept outside the repo
 - Mobile path (PR #33): existing Expo/React Native Line UI, Mobile Wallet Adapter, `mobile/src/pm-amm/transactions.ts`
 - Settlement data: NOAA GHCN daily rainfall; Environment Canada daily climate totals
-- Hosting for the web preview: Vercel preview deployments of the `skyhedge` project (not production)
+- Hosting for the web demo: Cloudflare Pages project `skyhedge-demo` at https://skyhedge-demo.pages.dev (and `/app`). This is the judge-facing Devnet demo, not production, and not `skyhedge.app`.
 
 ## Links
 
@@ -65,7 +67,7 @@ Not in this web build: a sell control, an LP interface, browser market creation,
 - Draft PR #31 (web, this entry’s primary code): https://github.com/msourial/SkyHedge-Sol/pull/31
 - Draft PR #33 (Seeker / Mobile Wallet Adapter path): https://github.com/msourial/SkyHedge-Sol/pull/33
 - Spike PR #30 (do not merge; feasibility record): https://github.com/msourial/SkyHedge-Sol/pull/30
-- Live demo URL: **TBD** — needs a public URL that does not require a Vercel login. Do not submit `https://skyhedge.app` (production, older engine). Do not submit the current `*.vercel.app` preview aliases while Vercel SSO is on for non-custom domains. Placeholder until a dedicated domain is attached to the `pm-amm-web` preview, or another judge-accessible URL is approved.
+- Live demo URL: https://skyhedge-demo.pages.dev/app — public Cloudflare Pages demo of the `pm-amm-web` build, including the deterministic hedge helper. Do not submit `https://skyhedge.app` (production, older engine).
 - Pitch video: **TBD** (script in `pitch-script-3min.md`; record after Miro approves the script)
 - Technical video: **TBD** (script in `tech-walkthrough-5min.md`)
 - This pack: `docs/solana-perps-pm/` on branch `solana-submission-pack`
@@ -78,4 +80,4 @@ Not in this web build: a sell control, an LP interface, browser market creation,
 
 Select **Best use of the pm-AMM by PREDICT**.
 
-Do not select OrbitFlare unless that RPC was actually used in the demo. Current Devnet RPC for this project is Helius, stored as `SOLANA_RPC_URL` on Vercel; do not paste the URL or key into the form.
+Do not select OrbitFlare unless that RPC was actually used in the demo. The `/app` client currently uses the public Solana Devnet RPC. Do not paste any RPC URL or API key into the form.
