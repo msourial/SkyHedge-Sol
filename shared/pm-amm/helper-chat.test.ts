@@ -19,6 +19,8 @@ test('catalog context lists visible markets only, with stable ids and status', (
   const prompt = systemPrompt(entries, '2026-11-29');
   assert.match(prompt, /montreal-10mm-2026-12-14/);
   assert.match(prompt, /Devnet play money/);
+  assert.match(prompt, /- Toronto: 5 mm \(2026-12-14 to 2026-12-16\), 10 mm \(2026-12-14 to 2026-12-16\), 25 mm/);
+  assert.match(prompt, /- Montreal: 5 mm \(2026-12-14 to 2026-12-16\), 10 mm \(2026-12-14 to 2026-12-16\)\n/);
   assert.match(prompt, /Never use the word "insurance"/);
 });
 

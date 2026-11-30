@@ -44,6 +44,9 @@ export function catalogContext(catalog: HedgeCatalog, nowSec: number): CatalogCo
 }
 
 export function systemPrompt(entries: CatalogContextEntry[], today: string): string {
+  const byCity = new Map<string, string[]>();
+  for (const e of entries.filter(e => e.status === 'open').sort((a, b) => a.thresholdMm - b.thresholdMm)) byCity.set(e.city, [...(byCity.get(e.city) ?? []), `${e.thresholdMm} mm (${e.start} to ${e.end})`]);
+  const summary = [...byCity].map(([city, strikes]) => `- ${city}: ${strikes.join(', ')}`);
   const lines = entries.map(e => `- id=${e.id} | city=${e.city} | measures=${e.measures} | strike: total >= ${e.thresholdMm} mm over ${e.start} to ${e.end} | source=${e.source} | status=${e.status}`);
   return [
     'You are the SkyHedge hedge helper, a concise assistant inside a Solana Devnet weather-hedging demo.',
@@ -60,9 +63,11 @@ export function systemPrompt(entries: CatalogContextEntry[], today: string): str
     `- Budget must be a positive number up to ${MAX_BUDGET_MUSDC} mUSDC.`,
     '- Never propose a market whose status is "trading ended".',
     '- The user always reviews and confirms in the app. Never say a trade was placed, set up or booked; say "here is a trade to review".',
-    '- When naming alternatives, list each market exactly as the catalog has it (city and strike); do not group cities in a way that implies a strike a city does not have.',
+    '- When naming alternatives, use the summary below; it lists every open strike per city.',
     '- Keep replies under 90 words, plain text, no markdown tables.',
     'Respond as JSON: {"reply": string, "trade": null or {"marketId": catalog id, "side": "yes"|"no", "budget": number}}.',
+    'Open markets by city (complete list):',
+    ...summary,
     'Market catalog:',
     ...lines,
   ].join('\n');
