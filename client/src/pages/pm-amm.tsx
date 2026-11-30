@@ -10,8 +10,9 @@ import {CloudRain, ArrowUpRight, CheckCircle2, RefreshCw, Wallet, ChevronRight} 
 import {useBurnerSession} from '@/lib/pm-burner/session';
 import {WalletButton, WalletStatusProvider, useWalletStatus} from '@/components/wallet-button';
 import {HedgeHelper} from '@/components/hedge-helper';
-import {catalog, listedMarkets, connection, evidence, explorer, loadBalances, loadMarkets, units, settledRedemptions} from '@/lib/pm-amm';
-import {quote, rawAmount, marketState, positionValue, payout, quoteStateKey, RPC, PROGRAM, MINT} from '@shared/pm-amm/trading';
+import {catalog, listedMarkets, connection, evidence, explorer, loadBalances, loadMarkets, units, settledRedemptions, RPC} from '@/lib/pm-amm';
+import {quote, rawAmount, marketState, positionValue, payout, quoteStateKey, PROGRAM, MINT} from '@shared/pm-amm/trading';
+import {APP_TITLE} from '@/lib/site';
 import {marketEyebrow, positionEyebrow, strikeShort, awaitingLabel, trustParagraph, missingDataNote, verifyLinkLabel, settlementSource, sourceQueryUrl} from '@shared/pm-amm/copy';
 import '@solana/wallet-adapter-react-ui/styles.css';
 import './pm-amm.css';
@@ -24,6 +25,7 @@ function PhantomProvider({children}:{children:ReactNode}) {
   return <WalletProvider wallets={wallets} autoConnect={false} onError={reportError}><WalletModalProvider>{children}</WalletModalProvider></WalletProvider>;
 }
 export default function PmAmm() {
+  useEffect(()=>{document.title=APP_TITLE;},[]);
   return <WalletStatusProvider><SafeConnection endpoint={RPC}><PhantomProvider><Trading /></PhantomProvider></SafeConnection></WalletStatusProvider>;
 }
 type Review={address:string;direction:SwapDirection;amount:number;q:ReturnType<typeof quote>;owner:string;stateKey:string};

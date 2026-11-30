@@ -1,7 +1,8 @@
 import {Connection, PublicKey} from '@solana/web3.js';
 import {PmAmmClient, type MarketAccount} from '@pm-amm/sdk';
 import {getAssociatedTokenAddressSync, unpackAccount} from '@solana/spl-token';
-import {fetchMarkets, MINT, PROGRAM, RPC} from '@shared/pm-amm/trading';
+import {fetchMarkets, MINT, PROGRAM, PUBLIC_DEVNET_RPC} from '@shared/pm-amm/trading';
+import {createRpcFetch, resolveBrowserRpc} from '@shared/pm-amm/rpc-fetch';
 import {assertCatalogIdentity, type MarketSpec} from '@shared/pm-amm/spec';
 import catalogJson from '@shared/pm-amm/markets.devnet.json';
 import run from '../../../docs/pm-amm-web/run.devnet.json';
@@ -10,7 +11,13 @@ import {visibleCatalog} from '@shared/pm-amm/leaderboard';
 export interface CatalogEntry {spec:MarketSpec;name:string;creator:string;seedMusdc:number;createdTx:string;marketId:number;hidden?:boolean}
 export const catalog = catalogJson as Record<string,CatalogEntry>;
 export const listedMarkets = visibleCatalog(catalog);
-export const connection = new Connection(RPC,{commitment:'confirmed',disableRetryOnRateLimit:true});
+const proxyEnabled = import.meta.env.VITE_RPC_PROXY === 'true';
+export const RPC = resolveBrowserRpc({proxyEnabled, fallback: PUBLIC_DEVNET_RPC});
+export const connection = new Connection(RPC,{
+  commitment:'confirmed',
+  disableRetryOnRateLimit:true,
+  fetch: createRpcFetch({proxyEnabled, proxyUrl: '/api/rpc', fallbackUrl: PUBLIC_DEVNET_RPC}),
+});
 export const readClient = PmAmmClient.readOnly(connection,new PublicKey(PROGRAM),new PublicKey(MINT));
 export const evidence = Object.values(import.meta.glob('../../../shared/pm-amm/evidence/*.json',{eager:true,import:'default'})) as Evidence[];
 export const explorer = (signature:string) => `https://explorer.solana.com/tx/${signature}?cluster=devnet`;

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { BrandMark } from "@/components/brand-mark";
+import { IS_DEMO_HOST } from "@/lib/site";
 
 const EXAMPLE_REQUEST = `GET /api/x402/quote?city=des-moines&observationStart=START&observationEnd=END&thresholdMm=THRESHOLD&operator=gte&protectedAmount=AMOUNT`;
 
@@ -44,14 +45,21 @@ export default function DevelopersPage() {
       <main className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
         <p className="text-sm font-semibold text-[var(--identity)]">Developers</p>
         <h1 className="sky-display mt-2 text-4xl font-bold tracking-tight sm:text-5xl">A quote, if you pay for it.</h1>
+        {IS_DEMO_HOST && (
+          <p className="mt-4 max-w-2xl rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-4 text-sm leading-relaxed text-[var(--muted-foreground)]" role="note">
+            The paid x402 quote endpoint is not live on this public Devnet demo. It is available on request. The notes below describe the intended API; they are not a claim that <span className="sky-mono text-[var(--foreground)]">GET /api/x402/quote</span> is served here.
+          </p>
+        )}
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--muted-foreground)]">
-          HTTP kept status 402 in a drawer for decades. This endpoint finally uses it. One request, one Devnet USDC payment, and the same NOAA rainfall quote the app prices. The payment is for the request. It is not the protection premium, and it is not mainnet.
+          {IS_DEMO_HOST
+            ? "HTTP kept status 402 in a drawer for decades. This API uses it for a paid NOAA rainfall quote. The payment is for the request. It is not the protection premium, and it is not mainnet."
+            : "HTTP kept status 402 in a drawer for decades. This endpoint finally uses it. One request, one Devnet USDC payment, and the same NOAA rainfall quote the app prices. The payment is for the request. It is not the protection premium, and it is not mainnet."}
         </p>
 
         <section className="sky-card mt-8">
           <h2 className="sky-display text-2xl">Request</h2>
           <p className="mt-3 text-sm leading-relaxed text-[var(--muted-foreground)]">
-            <span className="sky-mono text-[var(--foreground)]">GET /api/x402/quote</span> on Solana Devnet. The city has to be one of the NOAA markets. The window has to be a Monday-to-Monday week or a calendar month, UTC. An unknown city or window is a 400, and nothing is charged.
+            <span className="sky-mono text-[var(--foreground)]">GET /api/x402/quote</span> on Solana Devnet{IS_DEMO_HOST ? " (available on request; not served on this demo host)" : ""}. The city has to be one of the NOAA markets. The window has to be a Monday-to-Monday week or a calendar month, UTC. An unknown city or window is a 400, and nothing is charged.
           </p>
           <pre className="sky-mono mt-4 overflow-x-auto rounded-[var(--radius-control)] bg-[var(--surface-2)] p-4 text-xs leading-relaxed text-[var(--foreground)]">{EXAMPLE_REQUEST}</pre>
           <p className="mt-3 text-xs leading-relaxed text-[var(--muted-foreground)]">Example request. Replace the placeholders. <span className="sky-mono">protectedAmount</span> is SKYT base units, six decimals, at most 500 SKYT.</p>
