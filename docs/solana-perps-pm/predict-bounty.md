@@ -10,7 +10,7 @@ Use these answers on the form and in the videos. Cite repo docs for every figure
 
 - **Core use:** Yes/No buys, quotes, settlement collect, and public volume all go through the PREDICT pm-AMM on Solana Devnet via the official SDK 0.2.0. There is no mock AMM in the web trading path on `pm-amm-web`.
 - **Public repo:** https://github.com/msourial/SkyHedge-Sol (web: PR #31 / branch `pm-amm-web`; mobile path: PR #33 / branch `seeker-pm-amm`).
-- **Short demo:** the 3-minute pitch, or a tighter cut of a real Devnet buy and the already-settled New York collect. Live demo: https://skyhedge-demo.pages.dev/app (Cloudflare Pages, `pm-amm-web` build). Do not submit `https://skyhedge.app`.
+- **Short demo:** the 3-minute pitch, or a tighter cut of a real Devnet buy and the already-settled New York collect. Live demo: https://skyhedge.app/app. Backup: https://skyhedge-demo.pages.dev/app.
 
 ## Traction (biggest weight)
 
@@ -29,7 +29,7 @@ No later public snapshot is in the repo. Do not update these numbers unless a ne
 
 This section is a plan. It is not current traction.
 
-1. The **public live demo URL** is already up: https://skyhedge-demo.pages.dev/app, on Cloudflare Pages, pointed at the `pm-amm-web` build, so a visitor gets a burner wallet, faucet funds, and can complete a Yes/No buy. Keep this URL in shares; do not put this build on `skyhedge.app`. Owner: Miro for posts; Grok Bot to redeploy the Pages project after a freeze commit.
+1. The **public live demo URL** is already up: https://skyhedge.app/app (pm-AMM web app, including the Gemini chat helper). Backup: https://skyhedge-demo.pages.dev/app. A visitor gets a burner wallet, faucet funds, and can complete a Yes/No buy with play money on Solana Devnet. Keep the primary URL in shares. Owner: Miro for posts.
 2. On launch day (Dec 1), share that URL and a 30-second how-it-works clip in the PREDICT / Spark Telegram, the hackathon channels, and on X. Ask people to make a real Devnet trade, not to watch a recording only. Owner: Miro.
 3. Keep `controlled-wallets.json` as the only exclusion list. Do not remove operator wallets to inflate the board. New visitor wallets must appear in public stats automatically.
 4. Optional: create the missing Montreal 25 mm market if the official faucet will fund another 400 mUSDC seed, so the Canadian set is complete (`docs/pm-amm-web/canadian-markets.md`). Owner: Miro approval, then operator script on Devnet.

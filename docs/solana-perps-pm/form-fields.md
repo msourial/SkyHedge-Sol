@@ -1,6 +1,6 @@
 # Solana Perps & Prediction Markets — form fields (draft)
 
-Draft answers for the official submission form at [hackathons.solana.com](https://hackathons.solana.com/hackathons/perps-and-prediction-markets). As of Sunday, Nov 29, 2026, the portal still shows “Not yet open for submissions.” Confirm field names and the exact deadline when it opens on Dec 1. Working deadline used here: Saturday, Dec 5, 2026, 4:00 PM Eastern / 3:00 PM Central (21:00 UTC, per third-party listings and prior notes). Late submissions are not accepted.
+Draft answers for the official submission form at [hackathons.solana.com](https://hackathons.solana.com/hackathons/perps-and-prediction-markets). Rechecked Monday, Nov 30, 2026, 9:27 PM Eastern: the event page shows the hackathon launches Dec 1, 2026, with 0 submissions, and `/submit` still says “Not yet open for submissions.” The exact form labels are not visible yet. Official “What to submit” on [how-it-works](https://hackathons.solana.com/how-it-works): GitHub repo, live demo, pitch video (3 min max), technical video (5 min walkthrough), team members, and sponsor tracks (up to 3), all listed as optional. Working deadline used here: Saturday, Dec 5, 2026, 4:00 PM Eastern / 3:00 PM Central (21:00 UTC, per third-party listings and prior notes). The how-it-works page also says “14 days from launch,” which conflicts with the event’s “one week to build”; trust the live form’s cutoff when it opens. Late submissions are not accepted.
 
 All figures below are from repo docs or recorded Devnet receipts, cited in place. Nothing here is Mainnet. Do not paste secrets, private keys, or RPC API keys into the form.
 
@@ -25,11 +25,11 @@ What is live on Solana Devnet today (branch `pm-amm-web`, draft PR #31):
 - Settlement by a single resolver key: NOAA daily rainfall for United States markets, Environment Canada daily total precipitation (rain plus melted snow) for Canadian markets. Public “How to verify” copy links the station, daily values, total, threshold, outcome, evidence hash, and the Devnet resolution transaction. Missing or flagged data delays settlement; there is no void or refund path in this build.
 - A completed known-outcome mechanics demo: New York, October 1–2, threshold ≥ 1.0 mm, NOAA total 0.0 mm, resolved No. The trader collected 10.089787 mUSDC (`docs/pm-amm-web/README.md`).
 - Public activity and a “Will It Rain?” leaderboard computed in the browser from finalized Devnet history (no database). Operator and test wallets in `shared/pm-amm/controlled-wallets.json` are excluded.
-- A deterministic hedge helper on `/app`, merged from PR #32 into `pm-amm-web` (`af13148`, Sunday, Nov 29, 2026, 10:29 PM Eastern). It parses a location, weather risk, dates, optional millimetre strike, and budget in the browser, then suggests one visible catalog trade or the closest real markets. It does not call an AI service and does not need an API key. The user still confirms in the existing review step.
+- A hedge helper on `/app`. The original path, merged from PR #32 into `pm-amm-web`, is a deterministic in-browser parser (location, weather risk, dates, optional millimetre strike, and budget) that suggests one visible catalog trade or the closest real markets. Draft PR #37, now live on the demo, turns that helper into a multi-turn chat: `POST /api/helper/chat` calls Gemini (`gemini-3.5-flash-lite` by default) with a prompt grounded in the visible catalog. The API key is a Pages secret, sent only to Google, and is never logged, returned, or bundled. The model returns structured JSON; the server rejects unknown or ended markets and budgets outside 0–1000 mUSDC. The browser quotes any accepted proposal with the same shared quote path as the ticket. “Review this trade” opens the existing review panel. Nothing trades without Confirm. If Gemini errors, hits a 429 or quota limit, returns invalid output, or the key or function is missing, the browser falls back to the deterministic parser and shows a “Basic mode” note. There is one Gemini call per message, with no retries and no paid or alternate model. Play money on Solana Devnet only.
 
 The same Yes/No flow is also implemented for the Solana Seeker in draft PR #33 (`seeker-pm-amm`), using Mobile Wallet Adapter and the existing Line UI. That PR is not merged. It is the mobile path for this entry, not a second product.
 
-Devnet only. `skyhedge.app` is the existing production site on an older branch and is not this demo.
+Devnet only. Play money only.
 
 ## Why the pm-AMM
 
@@ -46,7 +46,7 @@ End-to-end on Devnet, on `pm-amm-web`:
 - Review a quote (amount in, estimated shares, minimum received, fee, station, window, settlement source), re-fetch pool state before send, then buy Yes or No.
 - After resolution, Collect winning shares. Recorded browser buy: 5 mUSDC in, 9.837940 Yes shares received, above the reviewed 9.739559-share minimum (`docs/pm-amm-web/README.md`, `docs/pm-amm-web/browser.devnet.json`). Recorded operator buy: 5 mUSDC in, 9.762056 No shares.
 - Re-check settlement evidence from the app.
-- Use the deterministic hedge helper on `/app` to describe a weather hedge in plain language and open the existing review step with a suggested trade, or see the closest real markets when no exact match exists.
+- Use the `/app` hedge helper (Gemini chat when the function is available; deterministic “Basic mode” otherwise) to describe a weather hedge in plain language and open the existing review step with a suggested trade, or see the closest real markets when no exact match exists. Nothing trades without Confirm.
 
 Not in this web build: a sell control, an LP interface, browser market creation, and the Montreal 25 mm market. Seeker trading (PR #33) works in code and has a coordinator-harness Devnet buy on record; a Miro-approved on-device recording is still outstanding.
 
@@ -58,7 +58,7 @@ Not in this web build: a sell control, an LP interface, browser market creation,
 - Operator scripts: `scripts/pm-amm/` (create, resolve, collect, verify), with keys kept outside the repo
 - Mobile path (PR #33): existing Expo/React Native Line UI, Mobile Wallet Adapter, `mobile/src/pm-amm/transactions.ts`
 - Settlement data: NOAA GHCN daily rainfall; Environment Canada daily climate totals
-- Hosting for the web demo: Cloudflare Pages project `skyhedge-demo` at https://skyhedge-demo.pages.dev (and `/app`). This is the judge-facing Devnet demo, not production, and not `skyhedge.app`.
+- Hosting for the web demo: https://skyhedge.app/app (live pm-AMM app, including the Gemini chat helper). Backup: https://skyhedge-demo.pages.dev/app (Cloudflare Pages project `skyhedge-demo`). Both are Solana Devnet, play money only.
 
 ## Links
 
@@ -67,7 +67,7 @@ Not in this web build: a sell control, an LP interface, browser market creation,
 - Draft PR #31 (web, this entry’s primary code): https://github.com/msourial/SkyHedge-Sol/pull/31
 - Draft PR #33 (Seeker / Mobile Wallet Adapter path): https://github.com/msourial/SkyHedge-Sol/pull/33
 - Spike PR #30 (do not merge; feasibility record): https://github.com/msourial/SkyHedge-Sol/pull/30
-- Live demo URL: https://skyhedge-demo.pages.dev/app — public Cloudflare Pages demo of the `pm-amm-web` build, including the deterministic hedge helper. Do not submit `https://skyhedge.app` (production, older engine).
+- Live demo URL: https://skyhedge.app/app — judge-facing Devnet demo of the pm-AMM web app, including the Gemini chat helper (draft PR #37, live). Backup: https://skyhedge-demo.pages.dev/app.
 - Pitch video: **TBD** (script in `pitch-script-3min.md`; record after Miro approves the script)
 - Technical video: **TBD** (script in `tech-walkthrough-5min.md`)
 - This pack: `docs/solana-perps-pm/` on branch `solana-submission-pack`
@@ -80,4 +80,4 @@ Not in this web build: a sell control, an LP interface, browser market creation,
 
 Select **Best use of the pm-AMM by PREDICT**.
 
-Do not select OrbitFlare unless that RPC was actually used in the demo. The `/app` client currently uses the public Solana Devnet RPC. Do not paste any RPC URL or API key into the form.
+Do not select OrbitFlare unless that RPC was actually used in the demo. Do not paste any RPC URL, API key, or other secret into the form.
