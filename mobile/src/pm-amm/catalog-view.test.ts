@@ -1,0 +1,135 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import BN from "bn.js";
+import type { MarketAccount } from "@pm-amm/sdk";
+import { mobileListedMarkets } from "../../../shared/pm-amm/client.ts";
+import { chance } from "./view.ts";
+import { C } from "../../../shared/storm-glass.ts";
+import {
+  chipColor, countdownCopy, demoView, orderCities, premiumForPayout, presentMarket, suggestAddress, tenorForSpec, triggerLabel,
+} from "./catalog-view.ts";
+import type { CatalogEntries } from "./catalog-view.ts";
+import type { MarketSpec } from "../../../shared/pm-amm/spec.ts";
+
+const NOW = 1796416200; // 2026-12-04T20:30:00Z
+const DEADLINE = 1796763600; // 2026-12-08T21:00:00Z
+const fixed = (n: number) => new BN(BigInt(Math.round(n * 2 ** 32)).toString()).shln(16);
+
+function stateFor(spec: MarketSpec, now: number, patch: Partial<MarketAccount> = {}): MarketAccount {
+  const seconds = Math.max(spec.endTs - now, 1);
+  return {
+    endTs: new BN(spec.endTs), lastAccrualTs: new BN(now),
+    lZero: fixed(100e6 / 0.3989422804014327 / Math.sqrt(seconds)),
+    reserveYes: fixed(70e6), reserveNo: fixed(120e6), resolved: false, winningSide: 0, ...patch,
+  } as MarketAccount;
+}
+
+const entries = mobileListedMarkets as CatalogEntries;
+
+test("cities lead with New York and Toronto and do not invent Dallas or Dubai", () => {
+  const names = orderCities(Object.values(entries).map((entry) => entry.spec.city));
+  assert.deepEqual(names, ["New York", "Toronto", "Chicago", "Montreal"]);
+  assert.ok(!names.includes("Dallas") && !names.includes("Dubai") && !names.includes("Seattle") && !names.includes("Miami"));
+  assert.deepEqual(orderCities(["Montreal", "Dallas", "Toronto", "New York"]), ["New York", "Toronto", "Dallas", "Montreal"]);
+});
+
+test("rain, wind, snow, heat and cold share one unavailable treatment", () => {
+  const view = demoView({ entries, states: {}, loaded: true, city: "New York", peril: "wind", placeholder: null, selected: null, side: "usdcToYes", now: NOW });
+  assert.deepEqual(view.perils.map((peril) => peril.id), ["rain", "wind", "snow", "heat", "cold"]);
+  const idle = view.perils.filter((peril) => peril.id !== "rain");
+  assert.ok(idle.every((peril) => peril.tone === "soon" && peril.status === "Soon"));
+  for (const peril of idle) {
+    const screen = demoView({ ...{ entries, states: {}, loaded: true, city: "New York", placeholder: null, selected: null, side: "usdcToYes" as const, now: NOW }, peril: peril.id });
+    assert.equal(screen.soon?.body, `No ${peril.label.toLowerCase()} markets in New York yet.`);
+    assert.equal(screen.ladder.length, 0);
+    assert.equal(screen.hero, null);
+  }
+});
+
+test("green is only the live chip color", () => {
+  assert.equal(chipColor("live"), C.mint);
+  assert.notEqual(chipColor("soon"), C.mint);
+  assert.notEqual(chipColor("closed"), C.mint);
+  assert.equal(chipColor("soon"), C.amber);
+  assert.equal(chipColor("closed"), C.dryText);
+});
+
+test("short catalog windows count down while trading and close at endTs", () => {
+  const early = Object.entries(entries).filter(([, entry]) => entry.spec.endTs > NOW && entry.spec.endTs < DEADLINE);
+  assert.ok(early.length >= 1);
+  const [address, entry] = early[0];
+  const open = presentMarket(entry.spec, stateFor(entry.spec, NOW), true, NOW);
+  assert.equal(open.tone, "live");
+  assert.match(open.countdown ?? "", /settles in \d/i);
+  const closed = presentMarket(entry.spec, stateFor(entry.spec, entry.spec.endTs), true, entry.spec.endTs);
+  assert.equal(closed.tone, "closed");
+  assert.equal(closed.label, "Closed");
+  assert.equal(closed.tradable, false);
+  const settled = presentMarket(entry.spec, stateFor(entry.spec, NOW, { resolved: true, winningSide: 1 }), true, NOW);
+  assert.equal(settled.label, "Settled · Yes");
+  assert.equal(settled.tone, "closed");
+  const view = demoView({
+    entries, states: { [address]: stateFor(entry.spec, NOW) }, loaded: true, city: entry.spec.city,
+    peril: "rain", placeholder: null, selected: address, side: "usdcToYes", now: NOW,
+  });
+  const chip = view.expiries.find((item) => item.key === `${entry.spec.start}|${entry.spec.end}`);
+  assert.equal(chip?.tone, "live");
+  assert.match(chip?.label ?? "", /· W$/);
+  assert.match(view.hero?.countdown ?? "", /settles in/i);
+  assert.equal(suggestAddress(entries, NOW), Object.entries(entries).filter(([, item]) => item.spec.city === "New York" && item.spec.endTs > NOW).sort((a, b) => a[1].spec.endTs - b[1].spec.endTs)[0][0]);
+});
+
+test("a catalog entry that is not hardcoded still shows countdown and settle state", () => {
+  const spec: MarketSpec = {
+    city: "New York", station: "USW00094728", stationName: "NY CITY CNTRL PARK", timeZone: "America/New_York",
+    start: "2026-12-05", end: "2026-12-06", thresholdTenths: 20, endTs: NOW + 36 * 3600,
+  };
+  const address = "SynthShortWindow111111111111111111111111111";
+  const withSynth: CatalogEntries = { ...entries, [address]: { spec } };
+  const trading = demoView({
+    entries: withSynth, states: { [address]: stateFor(spec, NOW) }, loaded: true, city: "New York",
+    peril: "rain", placeholder: null, selected: address, side: "usdcToYes", now: NOW,
+  });
+  const row = trading.ladder.find((item) => item.address === address);
+  assert.ok(row);
+  assert.equal(row?.tone, "live");
+  assert.equal(row?.trigger, "2 mm");
+  assert.match(row?.countdown ?? "", /settles in 1d 12h/i);
+  assert.equal(tenorForSpec(spec), "weekly");
+  const after = presentMarket(spec, stateFor(spec, spec.endTs, { resolved: true, winningSide: 2 }), true, spec.endTs);
+  assert.equal(after.label, "Settled · No");
+  assert.equal(countdownCopy(spec, spec.endTs), null);
+});
+
+test("monthly with no markets is soon and weekly strikes use the shared quote", () => {
+  const address = suggestAddress(entries, NOW);
+  const spec = entries[address].spec;
+  const state = stateFor(spec, NOW);
+  const view = demoView({
+    entries, states: { [address]: state }, loaded: true, city: spec.city, peril: "rain",
+    placeholder: null, selected: address, side: "usdcToYes", now: NOW,
+  });
+  assert.ok(view.expiries.some((chip) => chip.placeholder && chip.tenor === "monthly" && chip.tone === "soon"));
+  assert.equal(view.soon, null);
+  const row = view.ladder.find((item) => item.address === address);
+  const priced = premiumForPayout(state, "usdcToYes", NOW);
+  assert.ok(priced);
+  assert.equal(row?.chance, chance(state, "usdcToYes", NOW));
+  assert.equal(row?.price, (priced!.premiumRaw / 1e6).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  assert.equal(row?.multiple, priced!.multiple);
+  assert.notEqual(row?.price, "—");
+  const monthly = demoView({ ...{ entries, states: { [address]: state }, loaded: true, city: spec.city, peril: "rain" as const, selected: address, side: "usdcToYes" as const, now: NOW }, placeholder: "monthly" });
+  assert.equal(monthly.ladder.length, 0);
+  assert.match(monthly.soon?.body ?? "", /No monthly markets/);
+  assert.equal(monthly.hero, null);
+});
+
+test("unread markets stay grey and a 28-day window is monthly", () => {
+  const view = demoView({ entries, states: {}, loaded: false, city: "Toronto", peril: "rain", placeholder: null, selected: null, side: "usdcToNo", now: NOW });
+  assert.ok(view.perils.every((peril) => peril.tone !== "live"));
+  assert.equal(view.cities.find((city) => city.name === "Toronto")?.status, "Reading");
+  const monthly: MarketSpec = { ...entries[Object.keys(entries)[0]].spec, start: "2026-12-01", end: "2026-12-28", endTs: NOW + 40 * 86400 };
+  assert.equal(tenorForSpec(monthly), "monthly");
+  assert.equal(triggerLabel(15), "1.5");
+  assert.equal(triggerLabel(100), "10");
+});
