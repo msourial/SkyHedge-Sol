@@ -20,7 +20,7 @@ import { IS_DEMO_HOST, LANDING_TITLE } from "@/lib/site";
 const steps = [
   {
     name: "Markets",
-    title: "Live weather markets.",
+    title: "Devnet weather markets.",
     copy: "Browse open Devnet markets by city, strike and window. Prices come from the on-chain book.",
     screen: "markets",
     alt: "SkyHedge market list on a 390-pixel phone, showing open weather markets and Yes prices",
@@ -254,7 +254,7 @@ function ProductDemo() {
           {playing ? "Pause walkthrough" : "Play walkthrough"}
         </button>
         <p className="demo-disclaimer">
-          Screens from the live Devnet app, captured at 390px. This public demo uses play money. There is no real-money cover here.
+          These are real screens of the current Devnet web app at /app, captured at 390px. They are not an older phone wizard. This public demo uses play money. There is no real-money cover here.
         </p>
       </div>
       <div
@@ -336,7 +336,7 @@ export default function LandingPage() {
               Simple weather cover for your plans, your work,
               <br className="desktop-break" /> and everything you’re building.
             </p>
-            <div className="hero-signup hero-enter">
+            <div className="hero-signup hero-enter" id={IS_DEMO_HOST ? undefined : "waitlist"}>
               {IS_DEMO_HOST ? (
                 <>
                   <a className="button" href="/app">
@@ -477,14 +477,22 @@ export default function LandingPage() {
           <div className="money-fee">
             <span>
               LPs earn the margin for backing cover. SkyHedge takes{" "}
-              <strong>1–4%</strong>.
+              <strong>1%</strong>.
             </span>
             <span>
-              Clear terms. No claims forms.{" "}
+              Clear terms. The weather reading settles the hedge.{" "}
               <ArrowUpRight aria-hidden="true" size={15} />
             </span>
           </div>
         </section>
+        {IS_DEMO_HOST && <section className="section reveal" id="waitlist" aria-labelledby="waitlist-title">
+          <div>
+            <span className="eyebrow">Launch list.</span>
+            <h2 id="waitlist-title">Get launch updates.</h2>
+            <p className="section-lead">The Devnet app is open now. Join the list for new cities and windows.</p>
+          </div>
+          <WaitlistForm />
+        </section>}
         <section
           className="faq section reveal"
           id="faq"

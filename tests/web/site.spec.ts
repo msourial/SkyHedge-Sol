@@ -1,34 +1,12 @@
-import {AccountLayout} from '@solana/spl-token';
 import {test,expect,type Page} from '@playwright/test';
-import {owner,rpcAccounts,fundMockWallet,activityTransaction,catalog,fixtureQuote} from './pm-fixture';
-export async function mockChain(page:Page,opts?:{settled?:Record<string,number>}) {
-  const accounts=await rpcAccounts(undefined,0,opts?.settled);
- await page.routeWebSocket('wss://api.devnet.solana.com/**',ws=>{ws.onMessage(data=>{const req=JSON.parse(String(data));ws.send(JSON.stringify({jsonrpc:'2.0',id:req.id,result:1}));if(req.method==='signatureSubscribe')ws.send(JSON.stringify({jsonrpc:'2.0',method:'signatureNotification',params:{subscription:1,result:{context:{slot:123},value:{err:null}}}}));});});
-  await page.clock.install({time:new Date('2026-11-11T00:00:00Z')});
-  await page.route('https://pm-amm-devnet.vercel.app/api/faucet',route=>route.fulfill({status:429,json:{error:'Faucet limit reached'}}));
-  await page.route('https://api.devnet.solana.com/**',async route=> {
-    const {id,method,params}=route.request().postDataJSON();
-    let result:any;
-    if(method==='getLatestBlockhash')result={context:{slot:123},value:{blockhash:'11111111111111111111111111111111',lastValidBlockHeight:1000}};
-    else if(method==='sendTransaction')result='1'.repeat(64);
-    else if(method==='getSignatureStatuses')result={context:{slot:123},value:[{slot:123,confirmations:1,err:null,confirmationStatus:'confirmed'}]};
-    else if(method==='getMultipleAccounts')result={context:{slot:123},value:params[0].map((a:string)=>accounts[a]??null)};
-    else if(method==='getAccountInfo')result={context:{slot:123},value:accounts[params[0]]??null};
-    else if(method==='getSignaturesForAddress'){result=[{signature:catalog[params[0]].createdTx,slot:123,err:null,memo:null,blockTime:1794355200}];}
-    else if(method==='getBalance')result={context:{slot:123},value:100000000};
-    else if(method==='getTokenAccountBalance'&&!accounts[params[0]])return route.fulfill({json:{jsonrpc:'2.0',id,error:{code:-32602,message:'No token account'}}});
-    else if(method==='getTokenAccountBalance'){const raw=AccountLayout.decode(Buffer.from(accounts[params[0]].data[0],'base64')).amount;result={context:{slot:123},value:{amount:raw.toString(),decimals:6,uiAmount:Number(raw)/1e6,uiAmountString:String(Number(raw)/1e6)}};}
-    else return route.fulfill({json:{jsonrpc:'2.0',id,error:{code:-32000,message:'Mock RPC unavailable'}}});
-    return route.fulfill({json:{jsonrpc:'2.0',id,result}});
-  });
-  return {accounts,change:async()=>Object.assign(accounts,await rpcAccounts(undefined,5))};
-}
+import {owner,fundMockWallet,activityTransaction,catalog,fixtureQuote} from './pm-fixture';
+import {mockChain} from './mock-chain';
 test('landing keeps app and native download links',async({page})=>{
  await page.goto('/');await expect(page.getByRole('link',{name:'Open app'})).toHaveAttribute('href','/app');await expect(page.getByRole('link',{name:'Download APK'})).toHaveAttribute('href','https://github.com/msourial/SkyHedge-Sol/releases');
 });
 test('app deep links, real catalog strikes, verification and mobile layout',async({page})=>{
  await mockChain(page);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/app');await expect(page.getByRole('heading',{name:'Trade the weather.'})).toBeVisible();
+ await page.goto('/app');await expect(page.getByRole('heading',{name:'Weather on your plans.'})).toBeVisible();
  await expect(page.getByText('50.00¢').first()).toBeVisible();
  for(const entry of Object.values(catalog).filter(e=>!e.hidden)){const s=entry.spec;await expect(page.getByRole('button',{name:`Select ${s.city} ${s.thresholdTenths/10} mm ${s.start} ${s.historicalDemo?'demo':'market'}`,exact:true})).toBeVisible();}
  for(const city of ['Seattle','Miami'])await expect(page.getByRole('button',{name:new RegExp('Select '+city)})).toHaveCount(0);
@@ -45,7 +23,7 @@ test('app deep links, real catalog strikes, verification and mobile layout',asyn
 test('unavailable chain does not invent a price or allow a quote',async({page})=>{
  await page.route('https://pm-amm-devnet.vercel.app/api/faucet',route=>route.fulfill({status:429,json:{error:'Faucet limit reached'}}));
   await page.route('https://api.devnet.solana.com/**',route=>route.fulfill({status:503,body:'Unavailable'}));await page.goto('/app/protect');
- await expect(page.getByRole('heading',{name:'Trade the weather.'})).toBeVisible();await expect(page.getByRole('alert').filter({hasText:'503'}).first()).toBeVisible();await expect(page.getByRole('button',{name:'Review trade'})).toBeDisabled();
+ await expect(page.getByRole('heading',{name:'Weather on your plans.'})).toBeVisible();await expect(page.getByRole('alert').filter({hasText:'503'}).first()).toBeVisible();await expect(page.getByRole('button',{name:'Review trade'})).toBeDisabled();
 });
 
 async function connectPhantom(page:Page) {
@@ -93,6 +71,7 @@ test('burner rate limit is readable, requested once, and wallet export/reset is 
  await page.getByRole('button',{name:'Refresh markets'}).click();expect(requests).toBe(1);
  await page.reload();await expect(page.getByRole('alert').filter({hasText:'already requested'})).toBeVisible();expect(requests).toBe(1);
  await expect(page.getByLabel('Secret devnet key', {exact:false})).toHaveCount(0);
+ await page.getByText('Wallet details',{exact:true}).click();
  await page.getByRole('button',{name:'Export key',exact:true}).click();await expect(page.getByLabel('Secret devnet key', {exact:false})).toBeVisible();await page.getByRole('button',{name:'Hide key'}).click();
  await page.getByRole('button',{name:'New wallet',exact:true}).click();await expect(page.getByText(/Replacing this wallet removes/)).toBeVisible();await page.getByRole('button',{name:'Keep wallet'}).click();expect(requests).toBe(1);
  await page.getByRole('button',{name:'New wallet',exact:true}).click();await page.getByRole('button',{name:'Replace wallet',exact:true}).click();await expect.poll(()=>requests).toBe(2);

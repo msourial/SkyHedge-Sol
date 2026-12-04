@@ -126,5 +126,13 @@ The helper is now a multi-turn chat. `POST /api/helper/chat` (Pages Function `fu
 - **Grounding:** the system prompt lists every visible catalog market (short id, city, strike, window, settlement source, open or ended) plus rules: Devnet play money only, no "insurance", no invented markets or numbers, and prices only from the app's quote engine.
 - **Structured output:** Gemini returns JSON `{reply, trade|null}` with `trade = {marketId, side, budget}`. The server maps `marketId` to a catalog address and rejects unknown or ended markets and budgets outside 0–1000 mUSDC. The browser quotes accepted proposals with the shared `sizeHedge`/`quote` code; "Review this trade" opens the existing review panel. Nothing trades without Confirm.
 - **Limits:** the client sends the last 10 turns; messages are capped at 600 characters and 8,000 in total; a best-effort per-IP limit allows 12 messages per 10 minutes per isolate.
-- **Basic mode:** on any Gemini error, 429/quota exhaustion, invalid output, missing key, or a host without the function (local preview, skyhedge.app), the browser falls back to the deterministic parser and shows a "Basic mode" note. There is exactly one Gemini call per message: no retries and no paid or alternate model.
+- **Basic mode:** on any Gemini error, 429/quota exhaustion, invalid output, missing key, or a local preview without the Pages Function, the browser falls back to the deterministic parser and shows a "Basic mode" note. `POST /api/helper/chat` is part of the Cloudflare Pages app, including skyhedge.app. There is exactly one Gemini call per message: no retries and no paid or alternate model.
+
+## Share a hedge
+
+A quoted suggestion or an open review can copy a link, and mobile web can use the native share sheet. The link is `/app?market=<address>&side=yes|no&budget=<mUSDC>`. Opening it selects that listed market and, once a devnet wallet is ready, opens the existing review panel. It does not send a trade, and the query has no wallet, key or signature. On the Pages host, a shared URL rewrites the page title and social description for that hedge. The image stays the site preview.
+
+## Short window
+
+`shared/pm-amm/markets.short-window.json` plans one Central Park rainfall day, 5 Dec 2026, at the existing 10.0 mm strike. It is not created on-chain in this repo. The operator runbook is [short-window.md](short-window.md). Until `create.ts --short-window --send` writes the account into the catalog, `/app` shows it as Soon, with a countdown to the trading close. After that close, without a catalog entry, the chip is Closed.
 - **Tests:** `shared/pm-amm/helper-chat.test.ts` (mocked Gemini: validation, budget cap, fallback) and Playwright chat/fallback cases in `tests/web/site.spec.ts`.
