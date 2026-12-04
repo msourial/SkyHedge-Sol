@@ -390,17 +390,32 @@ h1 > span {
     0 25px 45px -16px #0009,
     inset 0 0 0 3px #242c38;
 }
+
 .landing-phone__screen {
   overflow: hidden;
   border-radius: 31px;
-  aspect-ratio: 478 / 1024;
+  aspect-ratio: 390 / 844;
   background: #0b1220;
+  position: relative;
 }
 .landing-phone img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: top center;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.landing-phone img.is-active {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-phone img {
+    transition: none;
+  }
 }
 .landing-phone__key {
   position: absolute;
@@ -601,6 +616,7 @@ h2 {
   font-size: 10px;
   margin: 7px 0 0;
 }
+
 .demo-stage {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -611,9 +627,15 @@ h2 {
   gap: 27px;
   padding: 25px 30px;
   min-width: 0;
+  position: relative;
+}
+.stage-caption,
+.stage-bottom {
+  position: static;
+  align-self: stretch;
+  z-index: auto;
 }
 .stage-caption {
-  align-self: stretch;
   display: flex;
   justify-content: space-between;
   color: var(--body);
@@ -1541,4 +1563,56 @@ h3 {
 }
 .footer-social a:hover {
   color: var(--ink, #fff);
+}
+
+.how-it-works {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 72px;
+  align-items: center;
+  border-top: 1px solid var(--border);
+}
+.how-it-works-copy {
+  max-width: 480px;
+}
+.how-it-works-copy h2 {
+  margin: 12px 0 16px;
+}
+.how-it-works-note {
+  color: var(--body);
+  font-size: 12px;
+  margin: 16px 0 20px;
+}
+.how-it-works-stage {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  display: flex;
+  justify-content: center;
+  padding: 24px;
+  min-width: 0;
+}
+.how-it-works-video {
+  width: min(100%, 320px);
+  height: auto;
+  aspect-ratio: 390 / 844;
+  border-radius: 22px;
+  background: #0b1220;
+  display: block;
+}
+@media (max-width: 900px) {
+  .how-it-works {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+  .how-it-works-stage {
+    justify-self: center;
+    width: min(100%, 360px);
+    padding: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .how-it-works-video {
+    /* Autoplay is paused in the component; keep the poster visible. */
+  }
 }
