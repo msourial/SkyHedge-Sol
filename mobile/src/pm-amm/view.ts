@@ -15,7 +15,14 @@ export const pmWindowLabel = (spec: Pick<MarketSpec,'start'|'end'>) => {
 };
 /** Station names arrive upper-case from the source catalog; the app shows them in title case. */
 export const stationTitle = (name: string) => name.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase());
-export const chance = (state: MarketAccount, direction: 'usdcToYes'|'usdcToNo' = 'usdcToYes', now?:number) => {const price=marketState(state,now).price;return `${((direction==='usdcToNo'?1-price:price)*100).toFixed(2)}%`;};
+/** Whole-percent display. No is 100 minus the rounded Yes price, so the two sides add to 100. */
+export const chance = (state: MarketAccount, direction: 'usdcToYes'|'usdcToNo' = 'usdcToYes', now?:number) => {
+  const yes = Math.round(marketState(state, now).price * 100);
+  const pct = Math.min(100, Math.max(0, direction === 'usdcToNo' ? 100 - yes : yes));
+  return `${pct}%`;
+};
+/** Two decimal places plus the token name. Display only; quotes stay in raw units. */
+export const musdc = (raw: number | bigint) => `${(Number(raw) / 1e6).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mUSDC`;
 export function pmTicket(input: {owner: string; market: string; spec: MarketSpec; state: MarketAccount; direction: 'usdcToYes'|'usdcToNo'; amountRaw: number; now?:number}): SignReview {
   const {spec, state, direction, amountRaw} = input, q = quote(state, direction, amountRaw,input.now);
   const side = direction === 'usdcToYes' ? 'Yes' : 'No';
@@ -26,10 +33,10 @@ export function pmTicket(input: {owner: string; market: string; spec: MarketSpec
   const gain = q.out - amountRaw, trigger = spec.thresholdTenths / 10;
   const payoff: PayoffModel = {domain: {loss: amountRaw / 1e6, gain: Math.max(0,gain) / 1e6}, maximum: trigger, openTriggers: [trigger], lossBase: String(amountRaw), gainBase: String(gain), lossPx: 0, gainPx: 0, step: 0, ticks: [trigger], lossLabel: units(amountRaw), gainLabel: units(gain), triggerLabel: `${trigger} mm`, description: `${side} shares win ${direction === 'usdcToYes' ? 'at or above' : 'below'} ${trigger} mm.`};
   const ticket: TicketModel = {loss: figure(amountRaw,true), gain: figure(gain), payout: units(q.out), chance: chance(state,direction,input.now), breakEven: '', fee: units(q.fee), note: missingDataNote(spec), sentence: `Each winning share pays 1 mUSDC. ${side === 'Yes' ? strikeSentence(spec) : `No shares win if ${spec.source === 'eccc' ? 'total precipitation' : 'rainfall'} is below ${trigger} mm at ${spec.stationName} between ${spec.start} and ${spec.end}, inclusive.`}`, salesClose: `Trading closes ${new Date(spec.endTs * 1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}.`, refund: trustParagraph(spec), honesty: null, sheet: null, readOnly: false, payoff, diagram: payoff, signRows: [
-    {label:'You pay',value:`${units(amountRaw)} mUSDC`},
+    {label:'You pay',value:musdc(amountRaw)},
     {label:'You get (estimate)',value:`${units(q.out)} ${side} shares`},
     {label:'Minimum received',value:`${units(q.minimum)} shares`},
-    {label:'Fee (included)',value:`${units(q.fee)} mUSDC`},
+    {label:'Fee (included)',value:musdc(q.fee)},
     {label:'Station',value:stationTitle(spec.stationName)},
     {label:'Window',value:pmWindowLabel(spec)},
     {label:'Settlement source',value:sourceLabel(spec)},

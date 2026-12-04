@@ -247,8 +247,6 @@ export function demoView(input: {
     const be = groups.get(b.key)?.[0][1].spec.endTs ?? 0;
     return ae - be;
   });
-  if (!expiries.some((chip) => chip.tenor === "weekly")) expiries.unshift({ key: "soon:weekly", label: "Weekly", tenor: "weekly", tone: "soon", status: "Soon", countdown: null, placeholder: true });
-  if (!expiries.some((chip) => chip.tenor === "monthly")) expiries.push({ key: "soon:monthly", label: "Monthly", tenor: "monthly", tone: "soon", status: "Soon", countdown: null, placeholder: true });
   const selectedSpec = input.selected ? input.entries[input.selected]?.spec : undefined;
   const selectedKey = input.placeholder ? `soon:${input.placeholder}` : selectedSpec && selectedSpec.city === city ? expiryKey(selectedSpec) : expiries.find((chip) => !chip.placeholder && chip.tone === "live")?.key ?? expiries.find((chip) => !chip.placeholder)?.key ?? null;
   const active = expiries.find((chip) => chip.key === selectedKey) ?? null;

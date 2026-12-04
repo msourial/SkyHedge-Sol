@@ -109,7 +109,7 @@ test("monthly with no markets is soon and weekly strikes use the shared quote", 
     entries, states: { [address]: state }, loaded: true, city: spec.city, peril: "rain",
     placeholder: null, selected: address, side: "usdcToYes", now: NOW,
   });
-  assert.ok(view.expiries.some((chip) => chip.placeholder && chip.tenor === "monthly" && chip.tone === "soon"));
+  assert.equal(view.expiries.some((chip) => chip.placeholder), false);
   assert.equal(view.soon, null);
   const row = view.ladder.find((item) => item.address === address);
   const priced = premiumForPayout(state, "usdcToYes", NOW);
@@ -119,9 +119,7 @@ test("monthly with no markets is soon and weekly strikes use the shared quote", 
   assert.equal(row?.multiple, priced!.multiple);
   assert.notEqual(row?.price, "—");
   const monthly = demoView({ ...{ entries, states: { [address]: state }, loaded: true, city: spec.city, peril: "rain" as const, selected: address, side: "usdcToYes" as const, now: NOW }, placeholder: "monthly" });
-  assert.equal(monthly.ladder.length, 0);
-  assert.match(monthly.soon?.body ?? "", /No monthly markets/);
-  assert.equal(monthly.hero, null);
+  assert.equal(monthly.expiries.some((chip) => chip.placeholder || chip.label === "Monthly"), false);
 });
 
 test("unread markets stay grey and a 28-day window is monthly", () => {
