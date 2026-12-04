@@ -213,14 +213,14 @@ test('hedge helper parses rain in Toronto next week and Montreal over 10mm',asyn
  await mockChain(page);await page.goto('/app');
  const helper=page.getByRole('region',{name:'Hedge helper'});
  await helper.getByLabel('Describe your weather hedge').fill('rain in Toronto next week');
- await helper.getByRole('button',{name:'Find a trade'}).click();
+ await helper.getByRole('button',{name:'Send'}).click();
  await expect(helper.getByText('Toronto',{exact:true})).toBeVisible();
  await expect(helper.getByText('rain',{exact:true})).toBeVisible();
  await expect(helper.getByText('2026-11-16 – 2026-11-22',{exact:true})).toBeVisible();
  await expect(helper.getByText('Add a budget in mUSDC.')).toBeVisible();
  await expect(helper.getByRole('button',{name:'Review this trade'})).toHaveCount(0);
  await helper.getByLabel('Describe your weather hedge').fill('Montreal over 10mm');
- await helper.getByRole('button',{name:'Find a trade'}).click();
+ await helper.getByRole('button',{name:'Send'}).click();
  await expect(helper.getByText('Montreal',{exact:true})).toBeVisible();
  await expect(helper.getByText('≥ 10 mm',{exact:true})).toBeVisible();
  await expect(helper.getByText('Add a weather risk (rain, snow, or total precipitation).')).toBeVisible();
@@ -235,7 +235,7 @@ test('hedge helper hands selected market, No and exact amount to existing review
  await page.goto('/app');await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
  const helper=page.getByRole('region',{name:'Hedge helper'});
  await helper.getByLabel('Describe your weather hedge').fill('I am in Chicago, hedge against no rainfall from Dec 8 to Dec 9, budget 1.123456 dollars');
- await helper.getByRole('button',{name:'Find a trade'}).click();
+ await helper.getByRole('button',{name:'Send'}).click();
  const suggested=helper.getByRole('article',{name:'Suggested trade'});
  await expect(suggested.getByRole('heading',{name:'Chicago · No'})).toBeVisible();
  const expected=await fixtureQuote(chain.accounts,'4Ti19PT1V5SVYrKZ4XVtYcBHsPUrtVRrSw7RhLgE5VsV','usdcToNo',1123456);
@@ -261,12 +261,49 @@ test('hedge helper hands selected market, No and exact amount to existing review
  await review.getByRole('button',{name:'Back',exact:true}).click();
  await expect(page.getByLabel('Amount · mUSDC')).toHaveValue('1.123456');
  await expect(page.getByRole('button',{name:'No',exact:true})).toHaveAttribute('aria-pressed','true');
- // Editing the prompt clears its previous suggestion; it cannot review stale draft text.
+ // A follow-up message adds a new reply; it never changes the ticket on its own.
  await helper.getByLabel('Describe your weather hedge').fill('Chicago');
- await expect(suggested).toHaveCount(0);
- await helper.getByRole('button',{name:'Find a trade'}).click();
+ await helper.getByRole('button',{name:'Send'}).click();
  await expect(helper.getByText('Add a budget in mUSDC.')).toBeVisible();
  await expect(page.getByLabel('Amount · mUSDC')).toHaveValue('1.123456');expect(sends).toBe(0);
+});
+
+test('hedge helper chat shows a Gemini reply and quotes the proposed market with the app engine',async({page})=> {
+ const chain=await mockChain(page);const bodies:any[]=[];
+ await page.route('**/api/helper/chat',route=>{const body=route.request().postDataJSON();bodies.push(body);
+  const n=bodies.length;
+  return route.fulfill({json:n===1?{mode:'gemini',model:'gemini-3.5-flash-lite',reply:'Montreal 10 mm counts rain plus melted snow. How much do you want to spend?'}
+   :n===2?{mode:'gemini',model:'gemini-3.5-flash-lite',reply:'Here is Montreal 10 mm, Yes, with 20 mUSDC.',trade:{marketId:'montreal-10mm-2026-12-14',address:'HMN86GTepwSTUdLfKTUvk93V9hpph562EXHeoo6vPYqu',side:'yes',budget:'20'}}
+   :{mode:'gemini',model:'gemini-3.5-flash-lite',reply:'Vancouver is not available.',tradeRejected:'That market is not in the listed catalog, so no trade is suggested.'}});});
+ await page.goto('/app');
+ const helper=page.getByRole('region',{name:'Hedge helper'});
+ await helper.getByRole('button',{name:"I'm in Montreal, hedge against snow Dec 14 to Dec 16, max 20"}).click();
+ await expect(helper.getByText('How much do you want to spend?',{exact:false})).toBeVisible();
+ await helper.getByLabel('Describe your weather hedge').fill('20');
+ await helper.getByLabel('Describe your weather hedge').press('Enter');
+ const suggested=helper.getByRole('article',{name:'Suggested trade'});
+ await expect(suggested.getByRole('heading',{name:'Montreal · Yes'})).toBeVisible();
+ await expect(suggested.getByText(/^[\d.,]+ Yes$/)).toBeVisible();
+ await expect(helper.getByText(/Basic mode/)).toHaveCount(0);
+ expect(bodies[1].messages.map((m:any)=>m.role)).toEqual(['user','assistant','user']);
+ await helper.getByLabel('Describe your weather hedge').fill('what about Vancouver');
+ await helper.getByRole('button',{name:'Send'}).click();
+ await expect(helper.getByText('That market is not in the listed catalog, so no trade is suggested.')).toBeVisible();
+ await expect(suggested).toHaveCount(1);
+ expect(JSON.stringify(bodies[2])).toContain('[Proposed trade: montreal-10mm-2026-12-14, yes, budget 20 mUSDC]');
+ for(const width of [390]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+});
+
+test('hedge helper falls back to basic mode when the chat service is over quota',async({page})=> {
+ await mockChain(page);
+ await page.route('**/api/helper/chat',route=>route.fulfill({json:{mode:'basic',reason:'quota'}}));
+ await page.goto('/app');
+ const helper=page.getByRole('region',{name:'Hedge helper'});
+ await helper.getByLabel('Describe your weather hedge').fill("I'm in Montreal, hedge against snow Dec 14 to Dec 16, max 20");
+ await helper.getByRole('button',{name:'Send'}).click();
+ await expect(helper.getByText(/^Basic mode:/)).toBeVisible();
+ await expect(helper.getByText('One trade to review.')).toBeVisible();
+ await expect(helper.getByRole('article',{name:'Suggested trade'}).getByRole('heading',{name:'Montreal · Yes'})).toBeVisible();
 });
 
 test('hedge helper shows unavailable live state without an invented estimate or breaking the ticket',async({page})=> {
@@ -276,7 +313,7 @@ test('hedge helper shows unavailable live state without an invented estimate or 
  await page.goto('/app');
  const helper=page.getByRole('region',{name:'Hedge helper'});
  await helper.getByLabel('Describe your weather hedge').fill('New York rain Dec 8 to Dec 9 budget 20');
- await helper.getByRole('button',{name:'Find a trade'}).click();
+ await helper.getByRole('button',{name:'Send'}).click();
  await expect(helper.getByText(/no positive trade can be quoted/)).toBeVisible();
  await expect(helper.getByRole('article',{name:'Suggested trade'})).toHaveCount(0);
  await expect(helper.getByRole('button',{name:'Review this trade'})).toHaveCount(0);

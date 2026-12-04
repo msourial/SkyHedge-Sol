@@ -2,7 +2,8 @@ import type {MarketAccount} from '@pm-amm/sdk';
 import {dateMs, type MarketSpec} from './spec';
 import {marketState, quote, rawAmount} from './trading';
 
-export type RiskType = 'rain' | 'snow' | 'total precipitation';
+import {marketRisk, riskLabel, type RiskType} from './hedge-risk';
+export {marketRisk, riskLabel, type RiskType};
 export type BuyDirection = 'usdcToYes' | 'usdcToNo';
 /** Explicit risk metadata wins; legacy RAIN/DEMO names describe rain only. */
 export interface HedgeMarket {
@@ -101,12 +102,6 @@ export function parseHedgeRequest(input: string, catalog: HedgeCatalog, now = ne
   return {request,issues,path:'deterministic'};
 }
 
-export function marketRisk(entry: HedgeMarket): RiskType | undefined {
-  if (entry.spec.riskType) return entry.spec.riskType;
-  if (entry.spec.source === 'eccc' || /^PREC:/.test(entry.name)) return 'total precipitation';
-  if (/^(RAIN|DEMO):/.test(entry.name)) return 'rain';
-}
-export const riskLabel = (risk?: RiskType) => risk === 'total precipitation' ? 'total precipitation (rain plus melted snow)' : risk ?? 'unspecified weather risk';
 const compatible = (wanted: RiskType, actual?: RiskType) => wanted === actual || actual === 'total precipitation' || wanted === 'total precipitation' && actual === 'snow';
 
 /** Gross input includes the shared quote's fee. Try the full budget first, then
