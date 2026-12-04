@@ -1,23 +1,25 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type FC, type ReactNode} from 'react';
-import {Link, useLocation} from 'react-router-dom';
+import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {ConnectionProvider, WalletProvider, useWallet, type ConnectionProviderProps} from '@solana/wallet-adapter-react';
 import {PhantomWalletAdapter} from '@solana/wallet-adapter-phantom';
 import {WalletModalProvider} from '@solana/wallet-adapter-react-ui';
 import {AnchorProvider} from '@anchor-lang/core';
 import {PmAmmClient, type MarketAccount, type SwapDirection} from '@pm-amm/sdk';
 import {PublicKey} from '@solana/web3.js';
-import {CloudRain, ArrowUpRight, CheckCircle2, RefreshCw, Wallet} from 'lucide-react';
+import {RefreshCw, Wallet} from 'lucide-react';
 import {useBurnerSession} from '@/lib/pm-burner/session';
 import {WalletButton, WalletStatusProvider, useWalletStatus} from '@/components/wallet-button';
 import {HedgeHelper} from '@/components/hedge-helper';
-import {PmMarketList} from '@/components/pm-market-list';
 import {ShareHedge} from '@/components/share-hedge';
+import {AppHome, type AppTab} from '@/components/app-home/app-home';
+import {placeName} from '@/components/app-home/present';
+import {WaitlistForm} from '@/components/waitlist-form';
 import {catalog, listedMarkets, connection, evidence, explorer, loadBalances, loadMarkets, units, settledRedemptions, RPC} from '@/lib/pm-amm';
 import {quote, rawAmount, marketState, positionValue, payout, quoteStateKey, PROGRAM, MINT} from '@shared/pm-amm/trading';
 import {APP_TITLE} from '@/lib/site';
-import {positionEyebrow, strikeShort, awaitingLabel, trustParagraph, missingDataNote, verifyLinkLabel, settlementSource, sourceQueryUrl} from '@shared/pm-amm/copy';
+import {positionEyebrow, strikeShort, awaitingLabel, trustParagraph, verifyLinkLabel, sourceQueryUrl, marketEyebrow} from '@shared/pm-amm/copy';
 import {parseHedgeShare} from '@shared/pm-amm/share-link';
-import {countdownLabel, plannedStatus} from '@shared/pm-amm/market-status';
+import {countdownLabel, plannedStatus, chainStatus} from '@shared/pm-amm/market-status';
 import {plannedShortWindow} from '@shared/pm-amm/short-window';
 import '@solana/wallet-adapter-react-ui/styles.css';
 import './pm-amm.css';
@@ -36,6 +38,7 @@ export default function PmAmm() {
 type Review={address:string;direction:SwapDirection;amount:number;q:ReturnType<typeof quote>;owner:string;stateKey:string};
 function Trading() {
   const wallet=useWallet();
+  const navigate=useNavigate();
   const burner=useBurnerSession();
   const [walletMode,setWalletMode]=useState<'burner'|'phantom'>('burner');
   const [exported,setExported]=useState<string|null>(null),[resetReview,setResetReview]=useState(false);
@@ -51,7 +54,6 @@ function Trading() {
   const [pending,setPending]=useState<string|null>(null);
   const [storageError,setStorageError]=useState('');
   const [lastTx,setLastTx]=useState<Record<string,string>>({});
-  const [sheetOpen,setSheetOpen]=useState(false);
   const location=useLocation(), positions=location.pathname.endsWith('/positions');
   const planned=useMemo(()=>plannedShortWindow(catalog),[]);
   const share=useMemo(()=>parseHedgeShare(location.search),[location.search]);
@@ -86,7 +88,7 @@ function Trading() {
   const reviewTrade=(address=selected,direction=side,pay=amount)=> {
     if(busy||actionInFlight.current)return;
     setSelected(address);setSide(direction);setAmount(pay);setReview(null);
-    try {const state=markets[address];if(!state)throw Error('Live market state unavailable');const raw=rawAmount(pay);if(!owner||!sdk)throw Error('Wait for demo wallet funding or connect Phantom to trade');setReview({address,direction,amount:raw,q:quote(state,direction,raw),owner:owner.toBase58(),stateKey:quoteStateKey(state)});setError('');setNotice('');}catch(e){setError(message(e));}
+    try {const state=markets[address];if(!state)throw Error('Live market state unavailable');const raw=rawAmount(pay);if(!owner||!sdk)throw Error('Wait for demo wallet funding or connect Phantom to trade');setReview({address,direction,amount:raw,q:quote(state,direction,raw),owner:owner.toBase58(),stateKey:quoteStateKey(state)});setError('');setNotice('');navigate('/app/protect');}catch(e){setError(message(e));}
   };
   useEffect(()=>{
     if(!share||!listedMarkets[share.market])return;
@@ -123,9 +125,9 @@ function Trading() {
     try {const ownerAtSend=owner.toBase58();const signature=await perform(()=>sdk.send.claimWinnings(new PublicKey(address)),address);if(activeOwner.current!==ownerAtSend)return;setLastTx(t=>({...t,[address]:signature}));setNotice('Collected on devnet.');await refresh();if(burnerActive)await burner.refresh();}catch(e){setError(`${message(e)} Check your wallet history before trying again.`);}finally{setBusy(false);}
   }
   const now=Math.floor(Date.now()/1000);
-  const shortChip=viewingPlanned&&planned?plannedStatus(planned.spec.endTs,now):null;
-  const openTicket=()=>setSheetOpen(true);
-  useEffect(()=>{if(!sheetOpen)return;document.getElementById('pm-ticket')?.scrollIntoView({behavior:'auto',block:'start'});},[sheetOpen,selected]);
+  const plannedChip=planned?plannedStatus(planned.spec.endTs,now):null;
+  const shortChip=viewingPlanned?plannedChip:null;
+  const tab:AppTab=location.pathname.endsWith('/activity')?'activity':positions?'wallet':location.pathname.endsWith('/protect')?'protect':'markets';
   let reviewReason='';
   if(!viewingPlanned){
     if(burnerActive&&(burner.status==='loading'||burner.status==='funding')) reviewReason='Setting up your Devnet wallet. Review opens when play-money funding finishes.';
@@ -135,29 +137,59 @@ function Trading() {
     else if(!amount.trim()) reviewReason='Enter an amount in mUSDC to review.';
     else {try{rawAmount(amount);if(!owner||!sdk)reviewReason='Wait for the Devnet wallet, or use Phantom.';}catch(e){reviewReason=message(e);}}
   }
-  return <div className="pm-app"><header className="pm-header"><Link to="/" className="pm-brand"><CloudRain aria-hidden="true"/>SkyHedge</Link><Link className="pm-waitlist" to="/#waitlist">Join waitlist</Link><span className="pm-devnet">Devnet · play money</span><div className="pm-wallet-tabs"><button aria-pressed={burnerActive} disabled={busy} onClick={()=>{setWalletMode('burner');setReview(null);}}>Demo wallet</button><button aria-pressed={!burnerActive} disabled={busy} onClick={()=>{setWalletMode('phantom');setReview(null);setExported(null);}}>Use Phantom</button></div>{!burnerActive&&<WalletButton/>}</header>
-    <main className="pm-main"><nav className="pm-nav" aria-label="Trading"><Link aria-current={!positions?'page':undefined} to="/app">Markets</Link><Link aria-current={positions?'page':undefined} to="/app/positions">Positions</Link><button onClick={()=>void refresh()} aria-label="Refresh markets"><RefreshCw size={16}/></button></nav>
-    {balances&&<div className="pm-balance"><Wallet size={18}/><span>{units(balances.musdc)} mUSDC available</span>{owner&&<small title={owner.toBase58()}>{owner.toBase58().slice(0,4)}…{owner.toBase58().slice(-4)}</small>}</div>}
-    {(burner.status==='funding'||burner.status==='loading')&&burnerActive&&<p role="status">Setting up your devnet wallet…</p>}
-    {burner.error&&burnerActive&&<div className="pm-banner" role="alert"><p>{burner.error}</p>{burner.fundBlock==='unreachable'&&<button type="button" onClick={()=>burner.retryFunding()}>Try funding again</button>}{burner.fundBlock==='hour'&&<button type="button" onClick={()=>void burner.refresh()}>Check balance</button>}</div>}
-    <details className="pm-wallet-panel"><summary>Wallet details</summary>{burnerActive&&<><p>mUSDC is Devnet play money for these markets. SKYT is a separate Devnet test token used in the phone app. This browser wallet is saved here. Clearing storage loses it unless you export the key.</p>{burner.balances&&burner.status==='ready'&&<p>{burner.balances.usdc.toLocaleString()} mUSDC · {burner.balances.sol.toLocaleString(undefined,{maximumFractionDigits:9})} devnet SOL</p>}<div className="pm-wallet-actions"><button disabled={busy||!burner.publicKey} onClick={()=>setExported(burner.exportKey())}>Export key</button><button disabled={busy||burner.status==='funding'} onClick={()=>setResetReview(true)}>New wallet</button></div>{exported&&<div><label htmlFor="burner-secret">Secret devnet key — anyone with this key can use this wallet</label><textarea id="burner-secret" readOnly value={exported}/><button onClick={()=>setExported(null)}>Hide key</button></div>}{resetReview&&<div role="alert"><p>Export first. Replacing this wallet removes this browser's access to its positions. A new wallet does not bypass faucet limits.</p><button disabled={busy} onClick={()=>{setExported(null);if(burner.reset())setResetReview(false);}}>Replace wallet</button><button onClick={()=>setResetReview(false)}>Keep wallet</button></div>}</>}</details>
-    <div className="pm-title"><p className="pm-eyebrow">SKYHEDGE · DEVNET</p><h1>{positions?'Your weather positions':'Weather on your plans.'}</h1><p>For any person or business. Rain, snow, wind, heat and cold sit in one list. You review every hedge before it is sent.</p></div>
-    {storageError&&<p role="alert" className="pm-error">{storageError}</p>}{pending&&owner&&<div className="pm-error"><p>A previous wallet action needs checking. Open your <a href={`https://explorer.solana.com/address/${owner.toBase58()}?cluster=devnet`} target="_blank" rel="noreferrer">devnet wallet activity</a> before trying again. Repeating an uncertain send can duplicate a trade.</p><button disabled={busy} onClick={()=>{try{localStorage.removeItem('skyhedge-pm-pending:'+owner.toBase58());setPending(null);}catch{setStorageError('Browser storage is unavailable; previous action still needs checking.');}}}>I checked activity; allow another action</button></div>}
-    {error&&<p role="alert" className="pm-error">{error}</p>}{notice&&<p role="status" className="pm-notice">{notice}</p>}
-    {positions ? <section aria-label="Positions" className="pm-grid">{!owner?<p>Connect a wallet to see your positions.</p>:!balances?<p>Position balances unavailable. Refresh to try again.</p>:Object.entries(catalog).map(([address,entry])=> {
+  const helper=<HedgeHelper catalog={listedMarkets} markets={markets} busy={busy} canReview={!!owner&&!!sdk} onReview={suggestion=>{
+    const raw=BigInt(suggestion.q.amount),pay=`${raw/1000000n}.${String(raw%1000000n).padStart(6,'0')}`;
+    reviewTrade(suggestion.address,suggestion.direction,pay);
+  }}/>;
+  const demos=Object.entries(catalog).filter(([,entry])=>entry.spec.historicalDemo&&!entry.hidden);
+  return <AppHome
+    tab={tab}
+    entries={Object.entries(listedMarkets)}
+    markets={markets}
+    loaded={Object.keys(markets).length>0||!!error}
+    selected={selected}
+    side={side}
+    amount={amount}
+    now={now}
+    busy={busy}
+    reason={reviewReason}
+    onPick={id=>{setSelected(id);setReview(null);setNotice('');}}
+    onOpen={id=>{setSelected(id);setReview(null);setNotice('');navigate('/app/protect');}}
+    onSide={setSide}
+    onAmount={setAmount}
+    onReview={()=>reviewTrade()}
+    verify={address=><Verification address={address}/>}
+    tools={<div className="pm-wallet-tabs"><button aria-pressed={burnerActive} disabled={busy} onClick={()=>{setWalletMode('burner');setReview(null);}}>Demo wallet</button><button aria-pressed={!burnerActive} disabled={busy} onClick={()=>{setWalletMode('phantom');setReview(null);setExported(null);}}>Use Phantom</button><button type="button" onClick={()=>void refresh()} aria-label="Refresh markets"><RefreshCw size={16}/></button></div>}
+    balance={balances&&<div className="pm-balance"><Wallet size={18}/><span>{units(balances.musdc)} mUSDC available</span>{owner&&<small title={owner.toBase58()}>{owner.toBase58().slice(0,4)}…{owner.toBase58().slice(-4)}</small>}</div>}
+    alerts={<>
+      {!burnerActive&&<WalletButton/>}
+      {(burner.status==='funding'||burner.status==='loading')&&burnerActive&&<p role="status">Setting up your devnet wallet…</p>}
+      {burner.error&&burnerActive&&<div className="pm-banner" role="alert"><p>{burner.error}</p>{burner.fundBlock==='unreachable'&&<button type="button" onClick={()=>burner.retryFunding()}>Try funding again</button>}{burner.fundBlock==='hour'&&<button type="button" onClick={()=>void burner.refresh()}>Check balance</button>}</div>}
+      {storageError&&<p role="alert" className="pm-error">{storageError}</p>}
+      {pending&&owner&&<div className="pm-error"><p>A previous wallet action needs checking. Open your <a href={`https://explorer.solana.com/address/${owner.toBase58()}?cluster=devnet`} target="_blank" rel="noreferrer">devnet wallet activity</a> before trying again. Repeating an uncertain send can duplicate a trade.</p><button disabled={busy} onClick={()=>{try{localStorage.removeItem('skyhedge-pm-pending:'+owner.toBase58());setPending(null);}catch{setStorageError('Browser storage is unavailable; previous action still needs checking.');}}}>I checked activity; allow another action</button></div>}
+      {error&&<p role="alert" className="pm-error">{error}</p>}
+      {notice&&<p role="status" className="pm-notice">{notice}</p>}
+      {lastTx[selected]&&<a href={explorer(lastTx[selected])} target="_blank" rel="noreferrer">View transaction ↗</a>}
+    </>}
+    review={review?<section aria-label="Review trade"><h3 id="pm-review-title" tabIndex={-1}>Review your trade</h3><p>{strikeShort(catalog[review.address].spec)} · {catalog[review.address].spec.start} – {catalog[review.address].spec.end} inclusive</p><dl><dt>You pay</dt><dd>{units(review.amount)} mUSDC</dd><dt>You get (estimate)</dt><dd>{units(review.q.out)} {review.direction==='usdcToYes'?'Yes':'No'} shares</dd><dt>Minimum received</dt><dd>{units(review.q.minimum)} shares</dd><dt>Fee (included)</dt><dd>{units(review.q.fee)} mUSDC</dd></dl><p>Each winning share pays 1 mUSDC. Minimum received allows 1% slippage. Solana network fees are additional.</p><ShareHedge market={review.address} side={review.direction==='usdcToYes'?'yes':'no'} budget={amount}/><button className="pm-primary" disabled={busy||!sdk} onClick={()=>void send()}>{busy?'Confirming…':'Confirm trade'}</button><button disabled={busy} onClick={()=>setReview(null)}>Back</button>{lastTx[review.address]&&<a href={explorer(lastTx[review.address])} target="_blank" rel="noreferrer">View transaction ↗</a>}</section>:null}
+    helper={helper}
+    walletTools={<><details className="pm-wallet-panel"><summary>Wallet details</summary>{burnerActive&&<><p>mUSDC is play money for these markets. This browser wallet is saved here. Clearing storage loses it unless you export the key.</p>{burner.balances&&burner.status==='ready'&&<p>{burner.balances.usdc.toLocaleString()} mUSDC · {burner.balances.sol.toLocaleString(undefined,{maximumFractionDigits:9})} devnet SOL</p>}<div className="pm-wallet-actions"><button disabled={busy||!burner.publicKey} onClick={()=>setExported(burner.exportKey())}>Export key</button><button disabled={busy||burner.status==='funding'} onClick={()=>setResetReview(true)}>New wallet</button></div>{exported&&<div><label htmlFor="burner-secret">Secret devnet key — anyone with this key can use this wallet</label><textarea id="burner-secret" readOnly value={exported}/><button onClick={()=>setExported(null)}>Hide key</button></div>}{resetReview&&<div role="alert"><p>Export first. Replacing this wallet removes this browser's access to its positions. A new wallet does not bypass faucet limits.</p><button disabled={busy} onClick={()=>{setExported(null);if(burner.reset())setResetReview(false);}}>Replace wallet</button><button onClick={()=>setResetReview(false)}>Keep wallet</button></div>}</>}</details><section className="appx-card" aria-label="Waitlist"><h2>Get launch updates</h2><WaitlistForm variant="compact"/></section></>}
+    wallet={<section aria-label="Positions"><h1>Your weather positions</h1>{!owner?<p>Connect a wallet to see your positions.</p>:!balances?<p>Position balances unavailable. Refresh to try again.</p>:<>{Object.entries(catalog).map(([address,entry])=>{
       const state=markets[address],b=balances.positions[address];if(!state||!b||b.yes+b.no===0n)return null;
       const value=positionValue(state,Number(b.yes),Number(b.no)); const winning=payout(state,b.yes,b.no);
-      return <article className="pm-card" key={address}><p className="pm-eyebrow">{positionEyebrow(entry.spec)}</p><h2>{entry.spec.city}</h2><p>{strikeShort(entry.spec)}</p><p>{entry.spec.start} – {entry.spec.end}</p><div className="pm-stats"><div><small>Yes shares</small><strong>{units(b.yes)}</strong></div><div><small>No shares</small><strong>{units(b.no)}</strong></div></div><p>{value.estimate?'Estimated current value':'Winning payout'} <strong>{units(value.raw)} mUSDC</strong></p><p>{state.resolved?'Settled':marketState(state).expired?awaitingLabel(entry.spec):'Trading open'}</p>{winning>0n&&<button className="pm-primary" disabled={busy} onClick={()=>void collect(address)}>Collect {units(winning)} mUSDC</button>}{lastTx[address]&&<a href={explorer(lastTx[address])} target="_blank" rel="noreferrer">View transaction ↗</a>}<Verification address={address}/></article>;
-    })}{balances&&Object.values(balances.positions).every(b=>b.yes+b.no===0n)&&<p>No outcome tokens in this wallet yet. <Link to="/app">Browse markets →</Link></p>}</section>:
-    <div className={`pm-workspace${sheetOpen?' pm-sheet-open':''}`}><PmMarketList entries={Object.entries(listedMarkets)} markets={markets} selected={selected} planned={planned} onSelect={id=>{setSelected(id);setReview(null);setNotice('');openTicket();}} verify={address=><Verification address={address}/>}/>
-    <aside className="pm-ticket" id="pm-ticket"><button type="button" className="pm-sheet-close" onClick={()=>setSheetOpen(false)}>Close</button><p className="pm-eyebrow">MAKE YOUR CALL</p><h2>{ticketSpec.city}</h2><p data-testid="ticket-strike">{strikeShort(ticketSpec)}</p><p>{ticketSpec.start} – {ticketSpec.end}</p>
-    {viewingPlanned&&planned?<section aria-label="Planned market"><p className={`pm-status pm-status-${shortChip?.kind}`}>{shortChip?.label}</p><p className="pm-countdown">{countdownLabel(planned.spec.endTs,now)}</p><p>{shortChip?.kind==='soon'?'This Devnet market is not created yet. Review and trading stay closed until the operator create succeeds. Nothing is sent from this screen.':'This window closed before the market was created on Devnet.'}</p></section>:review?<section aria-label="Review trade"><h3 id="pm-review-title" tabIndex={-1}>Review your trade</h3><p>{strikeShort(catalog[review.address].spec)} · {catalog[review.address].spec.start} – {catalog[review.address].spec.end} inclusive</p><dl><dt>You pay</dt><dd>{units(review.amount)} mUSDC</dd><dt>You get (estimate)</dt><dd>{units(review.q.out)} {review.direction==='usdcToYes'?'Yes':'No'} shares</dd><dt>Minimum received</dt><dd>{units(review.q.minimum)} shares</dd><dt>Fee (included)</dt><dd>{units(review.q.fee)} mUSDC</dd></dl><p>Each winning share pays 1 mUSDC. Minimum received allows 1% slippage. Solana network fees are additional.</p><ShareHedge market={review.address} side={review.direction==='usdcToYes'?'yes':'no'} budget={amount}/><button className="pm-primary" disabled={busy||!sdk} onClick={()=>void send()}>{busy?'Confirming…':'Confirm trade'}</button><button disabled={busy} onClick={()=>setReview(null)}>Back</button></section>:<><div className="pm-sides"><button aria-pressed={side==='usdcToYes'} onClick={()=>setSide('usdcToYes')}>Yes</button><button aria-pressed={side==='usdcToNo'} onClick={()=>setSide('usdcToNo')}>No</button></div><label htmlFor="pm-amount">Amount · mUSDC</label><input id="pm-amount" inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter amount"/><p>Each winning share pays 1 mUSDC. Prices move as people trade.</p><button className="pm-primary" disabled={busy||!!reviewReason} onClick={()=>reviewTrade()}>Review trade <ArrowUpRight size={18}/></button>{reviewReason&&<p className="pm-review-reason" role="status">{reviewReason}</p>}</>}<div className="pm-trust"><CheckCircle2 size={18}/><p>{trustParagraph(ticketSpec)}</p></div><p className="pm-small">{missingDataNote(ticketSpec)}</p>{!viewingPlanned&&lastTx[selected]&&<a href={explorer(lastTx[selected])} target="_blank" rel="noreferrer">View transaction ↗</a>}</aside></div>}
-    {!positions&&<HedgeHelper catalog={listedMarkets} markets={markets} busy={busy} canReview={!!owner&&!!sdk} onReview={suggestion=>{
-      const raw=BigInt(suggestion.q.amount),pay=`${raw/1000000n}.${String(raw%1000000n).padStart(6,'0')}`;
-      reviewTrade(suggestion.address,suggestion.direction,pay);
-    }}/>}
-    {!positions&&<><PmActivity/><PmLeaderboard markets={markets}/></>}
-    <footer className="pm-footer">SkyHedge · Devnet play money. mUSDC is the test dollar in these markets. SKYT is the test token in the phone app.</footer></main></div>;
+      return <article className="pm-card appx-card" key={address}><p className="pm-eyebrow">{positionEyebrow(entry.spec)}</p><h2>{entry.spec.city}</h2><p>{strikeShort(entry.spec)}</p><p>{entry.spec.start} – {entry.spec.end}</p><div className="pm-stats"><div><small>Yes shares</small><strong>{units(b.yes)}</strong></div><div><small>No shares</small><strong>{units(b.no)}</strong></div></div><p>{value.estimate?'Estimated current value':'Winning payout'} <strong>{units(value.raw)} mUSDC</strong></p><p>{state.resolved?'Settled':marketState(state).expired?awaitingLabel(entry.spec):'Trading open'}</p>{winning>0n&&<button className="pm-primary" disabled={busy} onClick={()=>void collect(address)}>Collect {units(winning)} mUSDC</button>}{lastTx[address]&&<a href={explorer(lastTx[address])} target="_blank" rel="noreferrer">View transaction ↗</a>}<Verification address={address}/></article>;
+    })}{Object.values(balances.positions).every(b=>b.yes+b.no===0n)&&<p>No outcome tokens in this wallet yet. <Link to="/app">Browse markets →</Link></p>}</>}</section>}
+    activity={<>
+      {planned&&<article><div className="pm-card-top"><span className="pm-eyebrow">{marketEyebrow(planned.spec)} · SHORT WINDOW</span>{plannedChip&&<span className={`pm-status pm-status-${plannedChip.kind}`}>{plannedChip.label}</span>}</div><h2>{planned.spec.city}</h2><p>{planned.spec.stationName}</p><p className="pm-countdown">{countdownLabel(planned.spec.endTs,now)}</p><button type="button" aria-label={`Select ${planned.spec.city} ${planned.spec.thresholdTenths/10} mm ${planned.spec.start} market`} onClick={()=>{setSelected(planned.id);setReview(null);}}>View plan</button></article>}
+      {viewingPlanned&&planned&&<section aria-label="Planned market"><p className={`pm-status pm-status-${shortChip?.kind}`}>{shortChip?.label}</p><p className="pm-countdown">{countdownLabel(planned.spec.endTs,now)}</p><p>{shortChip?.kind==='soon'?'This Devnet market is not created yet. Review and trading stay closed until the operator create succeeds. Nothing is sent from this screen.':'This window closed before the market was created on Devnet.'}</p></section>}
+      {!!demos.length&&<section aria-label="Completed example"><h2>See a completed payout</h2><p>This settled market is an example of a finished hedge. It is not open for trading.</p>{demos.map(([address,entry])=>{
+        const state=markets[address];let view:ReturnType<typeof marketState>|null=null;if(state){try{view=marketState(state,now);}catch{view=null;}}
+        const chip=chainStatus(view);const winner=view?.winner==='yes'?'Yes won':view?.winner==='no'?'No won':null;
+        return <article key={address}><div className="pm-card-top"><span className="pm-eyebrow">{marketEyebrow(entry.spec)}</span><span className={`pm-status pm-status-${chip.kind}`}>{chip.label}</span></div><h2>{entry.spec.city}</h2><p>{placeName(entry.spec.stationName)}</p><p>{strikeShort(entry.spec)}</p><strong>{winner??'Settled'}</strong><button type="button" aria-label={`Select ${entry.spec.city} ${entry.spec.thresholdTenths/10} mm ${entry.spec.start} demo`}>View result</button><Verification address={address}/></article>;
+      })}</section>}
+      <PmActivity/><PmLeaderboard markets={markets}/>
+    </>}
+  />;
 }
 
 function Verification({address}:{address:string}) {
