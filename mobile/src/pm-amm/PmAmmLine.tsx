@@ -105,9 +105,8 @@ export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;na
       if(!url)return;
       const parsed=parseShareLink(url, Object.keys(mobileListedMarkets));
       if(!parsed)return;
-      setSelected(parsed.market);setPeril('rain');setReview(null);
+      setSelected(parsed.market);setPeril('rain');setReview(null);setAmount(parsed.budget??'');
       if(parsed.side)setSide(parsed.side==='no'?'usdcToNo':'usdcToYes');
-      if(parsed.budget)setAmount(parsed.budget);
       onTabRef.current('protect');
     };
     void Linking.getInitialURL().then(apply).catch(()=>{});
@@ -127,7 +126,7 @@ export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;na
   const share = async () => {
     const budget=budgetParam(amount);
     const url=shareHedgeUrl({market:selected,side:side==='usdcToNo'?'no':'yes',budget});
-    const message=shareMessage({city:spec.city,side:side==='usdcToNo'?'No':'Yes',trigger:`${spec.thresholdTenths/10} mm`,window:pmWindowLabel(spec),url,budget});
+    const message=shareMessage({city:spec.city,kind:spec.source==='eccc'?'precipitation':'rain',side:side==='usdcToNo'?'No':'Yes',trigger:`${spec.thresholdTenths/10} mm`,window:pmWindowLabel(spec),url,budget});
     try {await Share.share({message});} catch {/* The sheet can close without sharing. */}
   };
   /** Helper suggestions pre-fill the existing trade screen; the user still opens and approves the review. */
@@ -135,9 +134,10 @@ export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;na
   let preview:SignReview|null=null,quoteError:string|null=null;
   if(state && amount)try {preview=pmTicket({owner:session?.address??'',market:selected,spec,state,direction:side,amountRaw:rawAmount(amount)});}catch(e){quoteError=e instanceof Error?e.message:'Enter an amount.';}
   const marketStatus=state?marketState(state):null;
-  const canTrade=!!state&&!marketStatus?.expired&&!marketStatus?.resolved&&peril==='rain';
+  const canTrade=!!state&&!marketStatus?.expired&&!marketStatus?.resolved&&peril==='rain'&&!pending;
   const openReview = () => {
     if(!session){void connect();return;}
+    if(pending){onTab('wallet');return;}
     if(!preview||!state||!canTrade)return;
     if(!balances){setError('Refresh your wallet balance before reviewing.');return;}
     const raw=rawAmount(amount);
@@ -224,7 +224,7 @@ export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;na
         <Group style={{marginTop:20}}><View style={{padding:16}}><Text style={ui.figure}>Devnet funding</Text><Text style={[ui.body,{marginTop:8}]}>Use test mUSDC for shares and Devnet SOL for fees. The official PREDICT faucet has limits; wait before retrying a refused request.</Text><LinePressable disabled={funding==='Asking the faucet…'} onPress={()=>{if(!session){void connect();return;}const wallet=session.address,id=++fundingRequest.current;setFunding('Asking the faucet…');void requestDevnetFunds(wallet).then(r=>{if(!mounted.current||id!==fundingRequest.current||owner.current!==wallet)return;setFunding(r.funded?`Faucet sent${r.usdc!=null?` ${r.usdc} mUSDC`:' test mUSDC'}${r.sol?` and ${r.sol} Devnet SOL`:''}.`:`${r.reason}${r.retryAfterSecs?` Try again in about ${Math.ceil(r.retryAfterSecs/60)} min.`:''}`);void refresh();}).catch(()=>{if(mounted.current&&id===fundingRequest.current&&owner.current===wallet)setFunding('Faucet unreachable. Check your connection and try again.');});}} style={s.textButton}><Text style={s.link}>{session?'Get Devnet mUSDC':'Connect wallet to get Devnet mUSDC'}</Text></LinePressable>{funding?<Text accessibilityLiveRegion="polite" style={ui.label}>{funding}</Text>:null}<LinePressable onPress={()=>{void Linking.openURL('https://faucet.solana.com/');}} style={s.textButton}><Text style={s.link}>Get Devnet SOL</Text></LinePressable></View></Group>
       </>:null}
     </ScreenTransition></ScrollView>
-    {tab==='protect'?<View style={s.pay}><View style={s.payFigs}><Text style={ui.label}>Max loss <Text style={ui.figure}>{preview?`−${units(rawAmount(amount))}`:'—'}</Text></Text><Text style={ui.label}>Max gain <Text style={ui.figure}>{preview?`${preview.ticket.gain.sign}${preview.ticket.gain.whole}.${preview.ticket.gain.fraction}`:'—'}</Text> mUSDC</Text></View><LinePressable disabled={!!session&&(!canTrade||!preview)} onPress={openReview} style={[ui.cta,!!session&&(!canTrade||!preview)&&{backgroundColor:C.surface2}]}><Text style={ui.ctaText}>{!session?'Connect wallet':peril!=='rain'?'Not available yet':marketStatus?.resolved?'Settled':marketStatus?.expired?'Trading closed':preview?`Protect for ${units(rawAmount(amount))} mUSDC`:'Enter amount'}</Text></LinePressable></View>:null}
+    {tab==='protect'?<View style={s.pay}><View style={s.payFigs}><Text style={ui.label}>Max loss <Text style={ui.figure}>{preview?`−${units(rawAmount(amount))}`:'—'}</Text></Text><Text style={ui.label}>Max gain <Text style={ui.figure}>{preview?`${preview.ticket.gain.sign}${preview.ticket.gain.whole}.${preview.ticket.gain.fraction}`:'—'}</Text> mUSDC</Text></View><LinePressable disabled={!!session&&!pending&&(!canTrade||!preview)} onPress={openReview} style={[ui.cta,!!session&&!pending&&(!canTrade||!preview)&&{backgroundColor:C.surface2}]}><Text style={ui.ctaText}>{!session?'Connect wallet':pending?'Check your last transaction':peril!=='rain'?'Not available yet':marketStatus?.resolved?'Settled':marketStatus?.expired?'Trading closed':preview?`Protect for ${units(rawAmount(amount))} mUSDC`:'Enter amount'}</Text></LinePressable></View>:null}
     {sheet==='city'?<LineSheet title="Choose city" onClose={()=>setSheet(null)}>{cities.map(city=><Row key={city} onPress={()=>{setSelected(suggestAddress(mobileListedMarkets,now,city,states));setSheet(null);}}><Text style={ui.figure}>{city}</Text></Row>)}</LineSheet>:null}
     {verification?<LineSheet title="Settlement information" onClose={()=>setVerify(null)}><Text style={ui.body}>{verification.trust}</Text><Group style={{marginTop:12}}>{[{label:'Source',value:verification.source},{label:'Station',value:verification.station},{label:verification.stationIdLabel,value:verification.stationId},{label:'Window',value:verification.window},...verification.days.map(d=>({label:d.date,value:`${d.mm} mm`})),{label:'Total',value:verification.totalMm==null?'Not published':`${verification.totalMm} mm`},{label:'Threshold',value:`${verification.thresholdMm} mm`},{label:'Outcome',value:verification.outcome??'Awaiting settlement'}].map((r,i)=><TicketRow key={r.label} {...r} divider={i>0}/>)}</Group><Text selectable style={[ui.label,{marginTop:12}]}>Evidence SHA-256: {verification.sha256??'Not published'}</Text>{verification.resolutionUrl?<LinePressable onPress={()=>{void Linking.openURL(verification.resolutionUrl!);}} style={s.textButton}><Text style={s.link}>View resolution transaction</Text></LinePressable>:null}<LinePressable onPress={()=>{void Linking.openURL(verification.sourceUrl);}} style={s.textButton}><Text style={s.link}>{verification.verifyLabel}</Text></LinePressable><Text style={ui.body}>{verification.missingData}</Text></LineSheet>:null}
     {review?<SignSheet review={review.sign} signature={signature} onClose={()=>setReview(null)} onWallet={()=>onTab('wallet')} onMarkets={()=>onTab('catalog')} onApprove={async(_,onStep)=>{

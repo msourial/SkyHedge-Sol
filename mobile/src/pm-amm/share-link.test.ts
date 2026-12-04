@@ -17,6 +17,8 @@ test("share link carries market, side and budget and no wallet", () => {
   assert.deepEqual(parsed, { market, side: "yes", budget: "25.5" });
   assert.equal(JSON.stringify(parsed).includes(wallet), false);
   const message = shareMessage({ city: "New York", side: "Yes", trigger: "10 mm", window: "Dec 8–9", url, budget: "25.5" });
+  assert.match(message, /New York rain hedge/);
+  assert.match(shareMessage({ city: "Toronto", kind: "precipitation", side: "Yes", trigger: "10 mm", window: "Dec 14–16", url }), /Toronto precipitation hedge/);
   assert.match(message, /Solana Devnet only/);
   assert.equal(message.includes(wallet), false);
   assert.equal(message.includes("wallet"), false);
