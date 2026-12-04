@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SkyHedge living sky — design direction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,560;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="sky.css">
+</head>
+<body>
+<svg width="0" height="0" hidden aria-hidden="true">
+  <symbol id="g-rain" viewBox="0 0 24 24"><path fill="#7CC4FF" d="M8 4c.6 2.2-.2 3.4-1.4 4.2C5.2 9 4 10.2 4 12.2 4 14.8 6 16.6 8.6 16.6h6.2c2.2 0 4.2-1.8 4.2-4.1 0-2.1-1.4-3.6-3.2-4.1C15.2 6.2 13.6 4.6 12.2 4.6 10.6 4.6 9.2 5.6 8.6 7.2 8.4 6 8.2 4.8 8 4z"/><path fill="#7CC4FF" d="M9 18.2c0 1 .6 1.8 1.2 1.8s.8-1.2.4-2.2c-.3.6-1.6.2-1.6.4zm4.2-.2c.4 1 .2 2.2-.6 2.2-.6 0-1-.8-1-1.6 0-.3 1.2-.8 1.6-.6z"/></symbol>
+  <symbol id="g-wind" viewBox="0 0 24 24"><path fill="none" stroke="#86D1B5" stroke-width="1.8" stroke-linecap="round" d="M4 9h11a2.2 2.2 0 1 0-2-2.2M4 13h14a2.4 2.4 0 1 1-2.2 2.4M4 17h7"/></symbol>
+  <symbol id="g-snow" viewBox="0 0 24 24"><path fill="none" stroke="#DCE6F0" stroke-width="1.6" stroke-linecap="round" d="M12 4v16M5.5 7.5l13 9M18.5 7.5l-13 9"/></symbol>
+  <symbol id="g-heat" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="#E8795A"/><path fill="none" stroke="#E8795A" stroke-width="1.6" stroke-linecap="round" d="M12 5.2v1.8M12 17v1.8M5.2 12h1.8M17 12h1.8M7.2 7.2l1.2 1.2M15.6 15.6l1.2 1.2M16.8 7.2l-1.2 1.2M8.4 15.6l-1.2 1.2"/></symbol>
+  <symbol id="g-cold" viewBox="0 0 24 24"><path fill="none" stroke="#A8B8FF" stroke-width="1.6" stroke-linecap="round" d="M12 4v16M12 8l-3-2M12 8l3-2M12 16l-3 2M12 16l3 2M6 12h12M8 12l-1-3M8 12l-1 3M16 12l1-3M16 12l1 3"/></symbol>
+</svg>
+
+<main class="board" id="board">
+  <figure class="shot">
+    <div class="phone welcome">
+      <div class="screen">
+        <div class="head"><span class="city"><span class="badge">SH</span><b>SkyHedge</b></span><span class="devnet"><i></i>Devnet</span></div>
+        <h1>Weather hedging for anyone</h1>
+        <p class="lead">Rain, wind, snow, heat, and cold. For any person or business.</p>
+        <div class="step"><i>1</i><div><strong>Pick your weather</strong><p>A city, then rain, wind, snow, heat, or cold.</p></div></div>
+        <div class="step"><i>2</i><div><strong>Know your payout</strong><p>What you pay, and what you get back.</p></div></div>
+        <div class="step"><i>3</i><div><strong>Collect if it hits</strong><p>The official reading settles it on Solana.</p></div></div>
+        <button class="cta" type="button">Get started</button>
+        <p class="note">Use a mobile wallet, including on Solana Seeker.</p>
+      </div>
+    </div>
+    <figcaption>Welcome</figcaption>
+  </figure>
+
+  <figure class="shot">
+    <div class="phone">
+      <div class="screen">
+        <div class="head">
+          <button class="city" type="button" aria-label="Choose city, New York"><span class="badge">NY</span><b>New York</b><span class="caret">▾</span></button>
+          <span class="devnet"><i></i>Devnet</span>
+        </div>
+        <div class="perils" role="group" aria-label="Weather">
+          <button class="tile" type="button" aria-pressed="true" aria-label="Rain, Live"><span class="glyph" style="background:#1E3550"><svg width="16" height="16"><use href="#g-rain"/></svg></span><span>Rain</span><i class="dot live"></i></button>
+          <button class="tile" type="button" aria-pressed="false" aria-label="Wind, Soon"><span class="glyph" style="background:#1B3A36"><svg width="16" height="16"><use href="#g-wind"/></svg></span><span>Wind</span><i class="dot soon"></i></button>
+          <button class="tile" type="button" aria-pressed="false" aria-label="Snow, Soon"><span class="glyph" style="background:#2E3644"><svg width="16" height="16"><use href="#g-snow"/></svg></span><span>Snow</span><i class="dot soon"></i></button>
+          <button class="tile" type="button" aria-pressed="false" aria-label="Heat, Soon"><span class="glyph" style="background:#432A26"><svg width="16" height="16"><use href="#g-heat"/></svg></span><span>Heat</span><i class="dot soon"></i></button>
+          <button class="tile" type="button" aria-pressed="false" aria-label="Cold, Soon"><span class="glyph" style="background:#2A3052"><svg width="16" height="16"><use href="#g-cold"/></svg></span><span>Cold</span><i class="dot soon"></i></button>
+        </div>
+        <section class="hero" data-sky="rain" aria-label="Selected market">
+          <p class="kicker">Rain in New York</p>
+          <p class="place">Central Park, NYC</p>
+          <p class="numeral"><strong>10</strong><em>mm or more</em></p>
+          <p class="kicker">Dec 8–9</p>
+          <div class="chips" role="group" aria-label="Expiry">
+            <button class="chip" type="button" aria-pressed="true">Dec 8–9</button>
+            <button class="chip" type="button" aria-pressed="false">Dec 14–16</button>
+          </div>
+          <div class="chips" role="group" aria-label="Trigger">
+            <button class="chip" type="button" aria-pressed="true">10 mm</button>
+          </div>
+          <div class="stats">
+            <div><small>Chance</small><b>50%</b></div>
+            <div><small>mUSDC for 100</small><b>53.05</b></div>
+            <div><small>Status</small><b class="live">Live</b></div>
+          </div>
+          <button class="cta" type="button">Cover 10 mm</button>
+          <p class="note">Pool price, not a forecast. 53.05 mUSDC is quoted to receive 100.00.</p>
+          <details class="source"><summary>Resolution source</summary><p>Catalog station name: NY CITY CNTRL PARK. Station id USW00094728. NOAA daily precipitation.</p></details>
+        </section>
+      </div>
+      <nav class="tabs" aria-label="Main"><a href="#markets" aria-current="page">Markets</a><a href="#protect">Protect</a><a href="#wallet">Wallet</a></nav>
+    </div>
+    <figcaption>Markets</figcaption>
+  </figure>
+
+  <figure class="shot">
+    <div class="phone">
+      <div class="screen">
+        <div class="head">
+          <button class="city" type="button"><span class="badge">NY</span><b>New York</b><span class="caret">▾</span></button>
+          <span class="devnet"><i></i>Devnet</span>
+        </div>
+        <p class="place">Central Park, NYC · Dec 8–9</p>
+        <div class="perils" role="group" aria-label="Weather">
+          <button class="tile" type="button" aria-pressed="true"><span class="glyph" style="background:#1E3550"><svg width="16" height="16"><use href="#g-rain"/></svg></span><span>Rain</span><i class="dot live"></i></button>
+          <button class="tile" type="button" aria-pressed="false"><span class="glyph" style="background:#1B3A36"><svg width="16" height="16"><use href="#g-wind"/></svg></span><span>Wind</span><i class="dot soon"></i></button>
+          <button class="tile" type="button" aria-pressed="false"><span class="glyph" style="background:#2E3644"><svg width="16" height="16"><use href="#g-snow"/></svg></span><span>Snow</span><i class="dot soon"></i></button>
+          <button class="tile" type="button" aria-pressed="false"><span class="glyph" style="background:#432A26"><svg width="16" height="16"><use href="#g-heat"/></svg></span><span>Heat</span><i class="dot soon"></i></button>
+          <button class="tile" type="button" aria-pressed="false"><span class="glyph" style="background:#2A3052"><svg width="16" height="16"><use href="#g-cold"/></svg></span><span>Cold</span><i class="dot soon"></i></button>
+        </div>
+        <div class="chips" role="group" aria-label="Expiry">
+          <button class="chip" type="button" aria-pressed="true">Dec 8–9 · W</button>
+          <button class="chip" type="button" aria-pressed="false">Dec 14–16 · W</button>
+        </div>
+        <div class="ladder" role="table" aria-label="Strike ladder">
+          <div class="ladder-head"><span>Trigger</span><span>Chance</span><span>Price for 100</span><span>Multiple</span></div>
+          <button class="strike" type="button" aria-pressed="true"><span><b>10 mm</b><small class="live" style="display:block">Live</small></span><span>50%</span><span>53.05</span><span>1.8×</span></button>
+        </div>
+        <p class="place" style="margin-top:16px">Pays out at 10 mm or more</p>
+        <details class="source"><summary>Resolution source</summary><p>Catalog station name: NY CITY CNTRL PARK. Station id USW00094728.</p></details>
+      </div>
+      <div class="ticket">
+        <div class="payline"><div><small>Pay</small><strong>53.05</strong></div><div><small>Get</small><strong class="gold">100.00</strong></div></div>
+        <p class="if">if 10 mm or more falls · mUSDC</p>
+        <button class="cta" type="button" style="margin-top:0">Protect 10 mm</button>
+      </div>
+      <nav class="tabs" aria-label="Main"><a href="#markets">Markets</a><a href="#protect" aria-current="page">Protect</a><a href="#wallet">Wallet</a></nav>
+    </div>
+    <figcaption>Protect</figcaption>
+  </figure>
+
+  <figure class="shot">
+    <div class="phone">
+      <div class="screen" style="opacity:.35">
+        <div class="head"><span class="city"><span class="badge">NY</span><b>New York</b></span></div>
+        <p class="numeral"><strong>10</strong><em>mm or more</em></p>
+      </div>
+      <div class="sheet-dim">
+        <div class="sheet" role="dialog" aria-label="Review your trade">
+          <h2>Review your trade</h2>
+          <p class="kicker">Yes · Central Park, NYC · Dec 8–9</p>
+          <div class="ticket-row"><span>You pay</span><b>53.05 mUSDC</b></div>
+          <div class="ticket-row"><span>If 10 mm or more falls</span><b>100.00 mUSDC</b></div>
+          <div class="ticket-row"><span>Chance</span><b>50%</b></div>
+          <details class="source" open><summary>Resolution source</summary><p>Catalog station name: NY CITY CNTRL PARK. Station id USW00094728. NOAA daily precipitation.</p></details>
+          <button class="cta" type="button">Confirm trade</button>
+          <button class="link" type="button">Back</button>
+        </div>
+      </div>
+    </div>
+    <figcaption>Review</figcaption>
+  </figure>
+
+  <figure class="shot">
+    <div class="phone">
+      <div class="screen">
+        <div class="head"><b style="font-size:28px;letter-spacing:-.6px">Wallet</b><span class="devnet"><i></i>Devnet</span></div>
+        <section class="hero" data-sky="rain" style="padding:16px">
+          <p class="kicker">Balance</p>
+          <p class="place" style="font-size:22px;line-height:28px;margin:12px 0 16px">Connect to see balance</p>
+          <button class="cta" type="button" style="margin-top:0">Connect wallet</button>
+        </section>
+        <h2 class="section">Connect wallet</h2>
+        <button class="choice" type="button"><strong>Demo wallet</strong><small>Saved in this browser. Test mUSDC only.</small></button>
+        <button class="choice" type="button"><strong>Phantom</strong><small>Use the wallet you already have.</small></button>
+        <h2 class="section">Your covers</h2>
+        <p class="kicker">Your shares will appear here after a trade.</p>
+      </div>
+    </div>
+    <figcaption>Wallet</figcaption>
+  </figure>
+
+  <figure class="shot">
+    <div class="phone">
+      <div class="screen">
+        <div class="head">
+          <button class="city" type="button"><span class="badge">NY</span><b>New York</b><span class="caret">▾</span></button>
+          <span class="devnet"><i></i>Devnet</span>
+        </div>
+        <div class="perils" role="group" aria-label="Weather">
+          <button class="tile" type="button" aria-pressed="false"><span class="glyph" style="background:#1E3550"><svg width="16" height="16"><use href="#g-rain"/></svg></span><span>Rain</span><i class="dot live"></i></button>
+          <button class="tile" type="button" aria-pressed="true"><span class="glyph" style="background:#1B3A36"><svg width="16" height="16"><use href="#g-wind"/></svg></span><span>Wind</span><i class="dot soon"></i></button>
+          <button class="tile" type="button" aria-pressed="false"><span class="glyph" style="background:#2E3644"><svg width="16" height="16"><use href="#g-snow"/></svg></span><span>Snow</span><i class="dot soon"></i></button>
+          <button class="tile" type="button" aria-pressed="false"><span class="glyph" style="background:#432A26"><svg width="16" height="16"><use href="#g-heat"/></svg></span><span>Heat</span><i class="dot soon"></i></button>
+          <button class="tile" type="button" aria-pressed="false"><span class="glyph" style="background:#2A3052"><svg width="16" height="16"><use href="#g-cold"/></svg></span><span>Cold</span><i class="dot soon"></i></button>
+        </div>
+        <section class="soon" role="status">
+          <span class="glyph" style="background:#1B3A36;width:44px;height:44px;border-radius:22px"><svg width="22" height="22"><use href="#g-wind"/></svg></span>
+          <h2>No wind markets in New York yet.</h2>
+          <p>Wind is not in the Devnet catalog for New York. The rain markets in New York are the ones you can open.</p>
+          <button class="cta" type="button">See live rain market</button>
+          <button class="link" type="button">Notify me</button>
+          <p class="note">This preview does not send alerts.</p>
+        </section>
+      </div>
+      <nav class="tabs" aria-label="Main"><a href="#markets" aria-current="page">Markets</a><a href="#protect">Protect</a><a href="#wallet">Wallet</a></nav>
+    </div>
+    <figcaption>Soon</figcaption>
+  </figure>
+</main>
+
+<section class="desk" id="desk">
+  <div class="word"><svg width="16" height="16" aria-hidden="true"><use href="#g-rain"/></svg> SkyHedge</div>
+  <div class="frame">
+    <div class="screen">
+      <div class="head">
+        <button class="city" type="button"><span class="badge">NY</span><b>New York</b><span class="caret">▾</span></button>
+        <span class="devnet"><i></i>Devnet</span>
+      </div>
+      <div class="perils">
+        <button class="tile" type="button" aria-pressed="true"><span class="glyph" style="background:#1E3550"><svg width="16" height="16"><use href="#g-rain"/></svg></span><span>Rain</span><i class="dot live"></i></button>
+        <button class="tile" type="button" aria-pressed="false"><span class="glyph" style="background:#1B3A36"><svg width="16" height="16"><use href="#g-wind"/></svg></span><span>Wind</span><i class="dot soon"></i></button>
+        <button class="tile" type="button" aria-pressed="false"><span class="glyph" style="background:#2E3644"><svg width="16" height="16"><use href="#g-snow"/></svg></span><span>Snow</span><i class="dot soon"></i></button>
+        <button class="tile" type="button" aria-pressed="false"><span class="glyph" style="background:#432A26"><svg width="16" height="16"><use href="#g-heat"/></svg></span><span>Heat</span><i class="dot soon"></i></button>
+        <button class="tile" type="button" aria-pressed="false"><span class="glyph" style="background:#2A3052"><svg width="16" height="16"><use href="#g-cold"/></svg></span><span>Cold</span><i class="dot soon"></i></button>
+      </div>
+      <section class="hero" data-sky="rain">
+        <p class="kicker">Rain in New York</p>
+        <p class="place">Central Park, NYC</p>
+        <p class="numeral"><strong>10</strong><em>mm or more</em></p>
+        <p class="kicker">Dec 8–9</p>
+        <div class="stats">
+          <div><small>Chance</small><b>50%</b></div>
+          <div><small>mUSDC for 100</small><b>53.05</b></div>
+          <div><small>Status</small><b class="live">Live</b></div>
+        </div>
+        <button class="cta" type="button">Cover 10 mm</button>
+      </section>
+    </div>
+    <nav class="tabs" aria-label="Main"><a href="#markets" aria-current="page">Markets</a><a href="#protect">Protect</a><a href="#wallet">Wallet</a></nav>
+  </div>
+  <p class="foot">Solana Devnet. Test mUSDC, no real money.</p>
+</section>
+</body>
+</html>
