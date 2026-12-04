@@ -39,5 +39,8 @@ test('window labels use the app date style', () => {
   assert.equal(windowLabelForTest({start:'2026-12-14',end:'2026-12-16'}), 'Dec 14–16');
   assert.equal(windowLabelForTest({start:'2026-12-31',end:'2027-01-02'}), 'Dec 31 – Jan 2');
   assert.equal(windowLabelForTest({start:'2026-10-01',end:'2026-10-01'}), 'Oct 1');
-  assert.equal(stationTitleForTest('TORONTO INTL A'), 'Toronto Intl A');
+  assert.equal(stationTitleForTest('NY CITY CNTRL PARK'), 'Central Park, NYC');
+  assert.equal(stationTitleForTest('TORONTO INTL A'), 'Pearson, Toronto');
+  assert.equal(stationTitleForTest('MONTREAL INTL A'), 'Trudeau, Montreal');
+  assert.equal(stationTitleForTest('CHICAGO OHARE INTL AP'), "O'Hare, Chicago");
 });

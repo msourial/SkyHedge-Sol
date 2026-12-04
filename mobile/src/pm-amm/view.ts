@@ -13,8 +13,16 @@ export const pmWindowLabel = (spec: Pick<MarketSpec,'start'|'end'>) => {
   const [am, ad] = a.split(' '), [bm, bd] = b.split(' ');
   return am === bm && ad && bd ? `${am} ${ad}–${bd}` : `${a} – ${b}`;
 };
-/** Station names arrive upper-case from the source catalog; the app shows them in title case. */
-export const stationTitle = (name: string) => name.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase());
+/** Public names for catalog station codes. Unknown names stay title case. */
+const PUBLIC_STATIONS: Record<string, string> = {
+  "NY CITY CNTRL PARK": "Central Park, NYC",
+  "CHICAGO OHARE INTL AP": "O'Hare, Chicago",
+  "SEATTLE TACOMA AP": "Sea-Tac, Seattle",
+  "MIAMI INTL AP": "Miami International",
+  "TORONTO INTL A": "Pearson, Toronto",
+  "MONTREAL INTL A": "Trudeau, Montreal",
+};
+export const stationTitle = (name: string) => PUBLIC_STATIONS[name.trim().toUpperCase()] ?? name.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase());
 /** Whole-percent display. No is 100 minus the rounded Yes price, so the two sides add to 100. */
 export const chance = (state: MarketAccount, direction: 'usdcToYes'|'usdcToNo' = 'usdcToYes', now?:number) => {
   const yes = Math.round(marketState(state, now).price * 100);
@@ -32,7 +40,7 @@ export function pmTicket(input: {owner: string; market: string; spec: MarketSpec
   };
   const gain = q.out - amountRaw, trigger = spec.thresholdTenths / 10;
   const payoff: PayoffModel = {domain: {loss: amountRaw / 1e6, gain: Math.max(0,gain) / 1e6}, maximum: trigger, openTriggers: [trigger], lossBase: String(amountRaw), gainBase: String(gain), lossPx: 0, gainPx: 0, step: 0, ticks: [trigger], lossLabel: units(amountRaw), gainLabel: units(gain), triggerLabel: `${trigger} mm`, description: `${side} shares win ${direction === 'usdcToYes' ? 'at or above' : 'below'} ${trigger} mm.`};
-  const ticket: TicketModel = {loss: figure(amountRaw,true), gain: figure(gain), payout: units(q.out), chance: chance(state,direction,input.now), breakEven: '', fee: units(q.fee), note: missingDataNote(spec), sentence: `Each winning share pays 1 mUSDC. ${side === 'Yes' ? strikeSentence(spec) : `No shares win if ${spec.source === 'eccc' ? 'total precipitation' : 'rainfall'} is below ${trigger} mm at ${spec.stationName} between ${spec.start} and ${spec.end}, inclusive.`}`, salesClose: `Trading closes ${new Date(spec.endTs * 1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}.`, refund: trustParagraph(spec), honesty: null, sheet: null, readOnly: false, payoff, diagram: payoff, signRows: [
+  const ticket: TicketModel = {loss: figure(amountRaw,true), gain: figure(gain), payout: units(q.out), chance: chance(state,direction,input.now), breakEven: '', fee: units(q.fee), note: missingDataNote(spec), sentence: `Each winning share pays 1 mUSDC. ${side === 'Yes' ? strikeSentence(spec).replace(spec.stationName, stationTitle(spec.stationName)) : `No shares win if ${spec.source === 'eccc' ? 'total precipitation' : 'rainfall'} is below ${trigger} mm at ${stationTitle(spec.stationName)} between ${spec.start} and ${spec.end}, inclusive.`}`, salesClose: `Trading closes ${new Date(spec.endTs * 1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}.`, refund: trustParagraph(spec), honesty: null, sheet: null, readOnly: false, payoff, diagram: payoff, signRows: [
     {label:'You pay',value:musdc(amountRaw)},
     {label:'You get (estimate)',value:`${units(q.out)} ${side} shares`},
     {label:'Minimum received',value:`${units(q.minimum)} shares`},
