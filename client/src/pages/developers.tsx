@@ -45,6 +45,7 @@ export default function DevelopersPage() {
       <main className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
         <p className="text-sm font-semibold text-[var(--identity)]">Developers</p>
         <h1 className="sky-display mt-2 text-4xl font-bold tracking-tight sm:text-5xl">A quote, if you pay for it.</h1>
+        <p className="mt-4 max-w-2xl text-sm font-semibold text-[var(--foreground)]" role="note">Solana Devnet only. This is not mainnet and not a production trading system.</p>
         {IS_DEMO_HOST && (
           <p className="mt-4 max-w-2xl rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-4 text-sm leading-relaxed text-[var(--muted-foreground)]" role="note">
             The paid x402 quote endpoint is not live on this public Devnet demo. It is available on request. The notes below describe the intended API; they are not a claim that <span className="sky-mono text-[var(--foreground)]">GET /api/x402/quote</span> is served here.
@@ -52,8 +53,8 @@ export default function DevelopersPage() {
         )}
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--muted-foreground)]">
           {IS_DEMO_HOST
-            ? "HTTP kept status 402 in a drawer for decades. This API uses it for a paid NOAA rainfall quote. The payment is for the request. It is not the protection premium, and it is not mainnet."
-            : "HTTP kept status 402 in a drawer for decades. This endpoint finally uses it. One request, one Devnet USDC payment, and the same NOAA rainfall quote the app prices. The payment is for the request. It is not the protection premium, and it is not mainnet."}
+            ? "HTTP kept status 402 in a drawer for decades. On Devnet, this API uses it for a paid NOAA rainfall quote. The payment is for the request. It is Devnet USDC, not a hedge premium, and it is not mainnet."
+            : "HTTP kept status 402 in a drawer for decades. On Devnet, one request can take one Devnet USDC payment and return the same NOAA rainfall quote the app prices. The payment is for the request. It is not a hedge premium, and it is not mainnet."}
         </p>
 
         <section className="sky-card mt-8">

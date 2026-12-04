@@ -4,6 +4,8 @@ import {marketRisk, riskLabel, sizeHedge, suggestHedge, type BuyDirection, type 
 import {MAX_MESSAGES, MAX_MESSAGE_CHARS, type ChatMessage, type ChatResult, type ProposedTrade} from '@shared/pm-amm/helper-chat';
 import {marketState} from '@shared/pm-amm/trading';
 import {units} from '@/lib/pm-amm';
+import {ShareHedge} from '@/components/share-hedge';
+import {formatBudget} from '@shared/pm-amm/share-link';
 
 type UiMessage =
   | {id: number; role: 'user'; text: string}
@@ -59,6 +61,7 @@ function SuggestionCard({suggestion, canReview, busy, onReview}: {suggestion: He
     <dl className="pm-helper-fields"><div><dt>You pay (estimate)</dt><dd>{units(suggestion.q.amount)} mUSDC</dd></div><div><dt>Shares (estimate)</dt><dd>{units(suggestion.q.out)} {side}</dd></div><div><dt>Fee included (estimate)</dt><dd>{units(suggestion.q.fee)} mUSDC</dd></div></dl>
     <p className="pm-small">Quote from the app’s Devnet pricing engine. This is a suggestion; nothing trades until you review and confirm.</p>
     <button type="button" className="pm-primary" disabled={busy || !canReview} onClick={() => onReview(suggestion)}>Review this trade</button>
+    <ShareHedge market={suggestion.address} side={suggestion.direction === 'usdcToYes' ? 'yes' : 'no'} budget={formatBudget(suggestion.q.amount)}/>
     {!canReview && <p className="pm-small">Wait for the demo wallet or connect Phantom to review this trade.</p>}
   </article>;
 }
@@ -130,6 +133,6 @@ export function HedgeHelper({catalog, markets, canReview, busy, onReview}: {cata
       <label htmlFor="hedge-request">Describe your weather hedge</label>
       <div className="pm-helper-compose"><input id="hedge-request" value={input} onChange={event => setInput(event.target.value)} maxLength={MAX_MESSAGE_CHARS} placeholder="Toronto, rain mid December, budget 20 mUSDC" aria-describedby="hedge-parser-note" autoComplete="off"/><button type="submit" disabled={busy || pending || !input.trim()}>Send</button></div>
     </form>
-    <p id="hedge-parser-note" className="pm-small">AI replies use Gemini on our server and can be wrong; check the market details before you confirm. Devnet play money only. If the AI is unavailable, a rule-based parser answers instead (yearless dates use 2026; “next week” is Monday–Sunday UTC).</p>
+    <p id="hedge-parser-note" className="pm-small">Check the market before you confirm. Devnet play money only. If the assistant is unavailable, a built-in parser answers instead.</p>
   </section>;
 }

@@ -1,6 +1,6 @@
 # SkyHedge: weather hedging you buy from your phone
 
-> **Parametric weather hedging on Solana, for any person or business whose plans depend on the weather.** Pick a place and a weather risk, see a quote priced from NOAA data, approve it in your wallet, and collect a fixed on-chain payout with one tap when NOAA data shows the trigger was hit. No claims adjuster, no paperwork.
+> **Parametric weather hedging on Solana, for any person or business whose plans depend on the weather.** Pick a place and a weather risk, see a quote priced from NOAA data, approve it in your wallet, and collect a fixed on-chain payout with one tap when NOAA data shows the trigger was hit. No paperwork. The published weather reading settles the hedge.
 >
 > **Encode Club Solana Hackathon 2026** entry · native React Native Android app (built for the Solana Seeker) · Solana Devnet · Mobile Wallet Adapter.
 
@@ -22,9 +22,33 @@
 
 > **History:** SkyHedge was first built for the Solana Mobile **Clock In** hackathon (October 2026). That entry's notes remain in [docs/clock-in-readiness.md](docs/clock-in-readiness.md) and [docs/clock-in-submission-draft.md](docs/clock-in-submission-draft.md).
 
+## Solana Perps & Prediction Markets hackathon (Dec 2026)
+
+Demo (Solana Devnet only): **https://skyhedge.app/app**
+
+Deadline: **Tuesday 8 Dec 2026, 4:00 PM Eastern**.
+
+Devnet program IDs already recorded above and in `shared/pm-amm/trading.ts`:
+
+| | |
+|---|---|
+| Anchor weather program | `5hGLEG1ts46iER4pfWnP1fMb8sG5nxSinNY1pjYnNPWx` |
+| PREDICT pm-AMM | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` |
+| mUSDC mint | `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ` |
+| SKYT test token | `3Y1SaGnJiPez3hkcHom2gimtVEm7W7R8imeRMPTUaK9g` |
+
+**Before 1 Dec 2026.** The Devnet product already had the phone and web hedge flow, the Anchor program, NOAA settlement, the pm-AMM `/app` (markets, demo wallet, Phantom, review and confirm, positions, collect), Environment Canada markets for Montreal and Toronto, public activity, the Will It Rain? leaderboard, and the deterministic hedge helper. Those commits are dated through 29 Nov 2026.
+
+**1–8 Dec 2026 (event week).**
+
+- **4 Dec:** merged the Gemini multi-turn hedge chat ([PR #37](https://github.com/msourial/SkyHedge-Sol/pull/37), branch opened 29 Nov) and the live 390px landing screens ([PR #36](https://github.com/msourial/SkyHedge-Sol/pull/36)) into `pm-amm-web`. `POST /api/helper/chat` is on skyhedge.app. If Gemini is unavailable the helper uses Basic mode and does not invent a market.
+- **Share a hedge:** from a quoted suggestion or the review panel, copy a link or use the mobile share sheet. It opens `/app` with that market, side and budget in the normal review panel. It does not trade, and the URL has no wallet data.
+- **Short window:** a planned Central Park rain market for **5 Dec 2026**, 10.0 mm, trading close `2026-12-05T04:59:59Z`. It is not created on-chain in this repo. Runbook: [docs/pm-amm-web/short-window.md](docs/pm-amm-web/short-window.md).
+- **Copy:** the landing fee line matches the program's hard-coded 1% protocol fee (`PROTOCOL_FEE_BPS = 100`). Pages say Devnet only.
+
 ## For judges
 
-**What it is.** SkyHedge sells parametric weather protection: a fixed payout that becomes claimable when public NOAA weather data crosses a threshold fixed before purchase (for example, at least 50 mm of rain in Des Moines over a 7-day window). There is no claims process; the data decides.
+**What it is.** SkyHedge sells parametric weather protection: a fixed payout that becomes collectable when public NOAA weather data crosses a threshold fixed before purchase (for example, at least 50 mm of rain in Des Moines over a 7-day window). The published reading settles it.
 
 **Quick start.**
 1. Open **https://skyhedge.app** (waitlist) or **https://skyhedge.app/app** (Devnet product). Or install the Android APK on a Seeker / Android phone ([Releases](https://github.com/msourial/SkyHedge-Sol/releases)).
@@ -40,12 +64,12 @@
 - **Settlement:** the final NOAA observation is normalized, hashed and committed on-chain; if the trigger is hit the buyer claims the payout, and if data is unavailable premiums are refundable. `settle_market` and `mark_data_unavailable` are permissionless once their on-chain gates pass; the Devnet program was upgraded with them on 16 Oct 2026 ([docs/devnet-ops.md](docs/devnet-ops.md)). See [How settlement works](#how-settlement-works-and-why-you-can-trust-it).
 
 **Current live status (Devnet).**
-- **Website:** https://skyhedge.app — Storm Glass waitlist; product UI at `/app`. MapTiler key configured in Vercel production. Waitlist: `DATABASE_URL` + migrations `0002`/`0003`, plus `ADMIN_TOKEN` / `IP_HASH_SALT` for export — see `docs/waitlist-backend.md`.
+- **Website:** https://skyhedge.app — Storm Glass waitlist; product UI at `/app`. MapTiler key configured for the Devnet site. Waitlist: `DATABASE_URL` + migrations `0002`/`0003`, plus `ADMIN_TOKEN` / `IP_HASH_SALT` for export — see `docs/waitlist-backend.md`.
 - **New York:** the Encode camera path. On 18 Oct 2026 the Seeker showed New York **Open**, with **Nov 1 · W** as the priced weekly expiry. Read the live row for the trigger, chance, and price. Do not copy a number from this README onto a later recording if the screen has moved.
 - **Des Moines:** still has open Devnet windows in the status API. It is not the demo path.
 - **Soon on the first Markets screen (18 Oct 2026):** Chicago, Miami, Dallas–Fort Worth, Los Angeles. Toronto stays closed. Wind, snow, and heat have no prices.
 
-**x402 (Best Use of x402 track).** The production endpoint at https://skyhedge.app/api/x402/quote is live and returns HTTP 402 with x402 V2 `exact` terms (0.01 Devnet USDC) for a valid unpaid quote window. It sells one NOAA rainfall quote on Solana Devnet. The facilitator at `https://x402.org/facilitator` verifies and settles, and pays the Solana fee, so the server stores no signing key. A submitted transfer that Devnet has not finalized yet is HTTP 202 `SETTLEMENT_PENDING`: the same payment is retried, not a second charge. Notes: [developers docs](https://skyhedge.app/developers). Filming preparation: [x402 recording checklist](docs/submission/x402-recording-checklist.md). x402-paid WeatherXM data is still not used for settlement.
+**x402 (Best Use of x402 track).** The Devnet endpoint at https://skyhedge.app/api/x402/quote returns HTTP 402 with x402 V2 `exact` terms (0.01 Devnet USDC) for a valid unpaid quote window. It is not mainnet. It sells one NOAA rainfall quote on Solana Devnet. The facilitator at `https://x402.org/facilitator` verifies and settles, and pays the Solana fee, so the server stores no signing key. A submitted transfer that Devnet has not finalized yet is HTTP 202 `SETTLEMENT_PENDING`: the same payment is retried, not a second charge. Notes: [developers docs](https://skyhedge.app/developers). Filming preparation: [x402 recording checklist](docs/submission/x402-recording-checklist.md). x402-paid WeatherXM data is still not used for settlement.
 
 No traction numbers are claimed; SkyHedge is pre-launch.
 
