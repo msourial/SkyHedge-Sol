@@ -113,18 +113,18 @@ test("walkthrough works with keyboard and respects reduced motion", async ({
   await page.goto("/");
   await page.getByRole("link", { name: "Watch demo" }).click();
   await expect(page).toHaveURL(/#demo$/);
-  const first = page.getByRole("tab", { name: /01 Choose/ });
+  const first = page.getByRole("tab", { name: /01 Markets/ });
   await first.focus();
   await page.keyboard.press("ArrowDown");
-  const second = page.getByRole("tab", { name: /02 Protect/ });
+  const second = page.getByRole("tab", { name: /02 Ticket/ });
   await expect(second).toBeFocused();
   await expect(second).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel").getByRole("img")).toHaveAttribute(
     "src",
-    "/mockups/landing/protect.webp",
+    "/mockups/landing/ticket.webp",
   );
   await page.keyboard.press("End");
-  await expect(page.getByRole("tab", { name: /03 Collect/ })).toHaveAttribute(
+  await expect(page.getByRole("tab", { name: /04 Activity/ })).toHaveAttribute(
     "aria-selected",
     "true",
   );
@@ -142,12 +142,17 @@ test("walkthrough playback advances and stops at the final screen", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Play walkthrough" }).click();
   await page.clock.fastForward(5100);
-  await expect(page.getByRole("tab", { name: /02 Protect/ })).toHaveAttribute(
+  await expect(page.getByRole("tab", { name: /02 Ticket/ })).toHaveAttribute(
     "aria-selected",
     "true",
   );
   await page.clock.fastForward(5100);
-  await expect(page.getByRole("tab", { name: /03 Collect/ })).toHaveAttribute(
+  await expect(page.getByRole("tab", { name: /03 Helper/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.clock.fastForward(5100);
+  await expect(page.getByRole("tab", { name: /04 Activity/ })).toHaveAttribute(
     "aria-selected",
     "true",
   );
