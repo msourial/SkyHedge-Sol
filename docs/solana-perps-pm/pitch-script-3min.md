@@ -2,7 +2,7 @@
 
 Spoken draft for the official pitch video (limit: 3 minutes). Target length is about 400 spoken words, at a calm pace.
 
-**Miro reviews and approves this script before the final recording.** Record from the latest approved app build. Prefer the mobile app for on-screen footage; use the `pm-amm-web` `/app` flow at a phone-sized viewport if Seeker footage is not yet approved. Do not cover buttons, numbers, charts, or sheet text with captions. On-screen text should be short labels only. This is Solana Devnet. Do not describe Mainnet. Keep the language as weather hedging for anyone, not a single-event product.
+**Status:** Miro approved this 3-minute script. A pitch v2 revision is still pending. Do not record over this script until that revision lands, unless Miro says to use this cut. Record from the latest approved app build. Prefer the mobile app for on-screen footage; use the `pm-amm-web` `/app` flow at a phone-sized viewport if Seeker footage is not yet approved. Do not cover buttons, numbers, charts, or sheet text with captions. On-screen text should be short labels only. This is Solana Devnet. Do not describe Mainnet. Keep the language as weather hedging for anyone, not a single-event product.
 
 The how-it-works clip previously embedded on the landing page was reverted on `pm-amm-web` (commit `1b7b6a6`, “wrong UI; re-record from mobile app”). Do not reuse that clip.
 

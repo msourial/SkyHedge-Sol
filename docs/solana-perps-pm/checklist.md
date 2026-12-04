@@ -1,6 +1,6 @@
 # Submission checklist (Dec 1–5)
 
-Owners are named so work does not stall. **Miro** approves anything irreversible (merges, production, domain DNS, phone recording, the official form submit, public posts). **Grok Bot** drafts and prepares. **Codex on the Mac** is the implementation owner for SkyHedge code, if Miro asks for a code change. Feature freeze: **Tuesday, Dec 1, 2026**. Official portal: [hackathons.solana.com/hackathons/perps-and-prediction-markets](https://hackathons.solana.com/hackathons/perps-and-prediction-markets). Rechecked Monday, Nov 30, 2026, 9:27 PM Eastern: form not open yet; launches Dec 1. Working submit deadline: **Saturday, Dec 5, 2026, 4:00 PM Eastern / 3:00 PM Central** (21:00 UTC). Confirm the cutoff on the official form when it opens. Late submissions are not accepted.
+Owners are named so work does not stall. **Miro** approves anything irreversible (merges, production, domain DNS, phone recording, the official form submit, public posts). **Grok Bot** drafts and prepares. **Codex on the Mac** is the implementation owner for SkyHedge code, if Miro asks for a code change. Feature freeze: **Tuesday, Dec 1, 2026**. Official portal: [hackathons.solana.com/hackathons/perps-and-prediction-markets](https://hackathons.solana.com/hackathons/perps-and-prediction-markets). Rechecked Monday, Nov 30, 2026, 9:27 PM Eastern: form not open yet; launches Dec 1. Working submit deadline: **Tuesday, Dec 8, 2026, 4:00 PM Eastern / 3:00 PM Central** (21:00 UTC). This replaces the earlier Saturday Dec 5 working cutoff. Confirm the cutoff on the official form if it differs. Late submissions are not accepted.
 
 Do not merge PRs, change production, or install anything on the Seeker unless Miro says so. Devnet only. No secrets in the form, videos, or repo docs.
 
@@ -26,7 +26,7 @@ Do not merge PRs, change production, or install anything on the Seeker unless Mi
 | Optional: create Montreal 25 mm (400 mUSDC seed) | Miro approves; Codex or Grok Bot runs the operator script | Only if the official faucet can fund it. Do not shrink the seed. |
 | Confirm the live demo matches the frozen build | Miro / Grok Bot | Judges should use https://skyhedge.app/app; keep https://skyhedge-demo.pages.dev/app as backup. Further production or proxy changes still need Miro’s yes. |
 | Freeze the web build | Miro | After the preview matches the frozen commit, stop feature work. |
-| Approve the pitch and technical scripts in this folder | Miro | Record only after approval. |
+| Approve the pitch and technical scripts in this folder | Miro | Approved. The 3-minute pitch and the 5-minute tech script are approved. A pitch v2 revision is still pending. |
 
 ## Tuesday, Dec 1 — portal opens, freeze holds
 
@@ -50,13 +50,13 @@ Do not merge PRs, change production, or install anything on the Seeker unless Mi
 | Watch public stats; if visitors traded, commit a fresh `stats.devnet.json` snapshot | Grok Bot or Codex, after Miro says go | If still zero, keep the November 10 figures and say so. |
 | Confirm the live demo still funds a burner and completes a buy | Grok Bot (read-only check) | Report breakage; do not hotfix past freeze unless Miro approves. |
 
-## Saturday, Dec 5 — submit early, not at the cutoff
+## Tuesday, Dec 8 — submit before 4:00 PM Eastern
 
 | Step | Owner | Notes |
 | --- | --- | --- |
 | Final pass of description, links, PREDICT answers, and honest traction | Miro | Use `predict-bounty.md`. Do not invent user counts. |
 | Select the PREDICT sponsor track | Miro | |
-| Submit the project on the official portal | **Miro only** | Working cutoff 4:00 PM Eastern / 3:00 PM Central, unless the official form says otherwise. Keep a screenshot of the confirmation. |
+| Submit the project on the official portal | **Miro only** | Working cutoff Tuesday, Dec 8, 2026, 4:00 PM Eastern / 3:00 PM Central, unless the official form says otherwise. Keep a screenshot of the confirmation. |
 | Do not rely on a last-hour deploy, merge, or domain change | Everyone | |
 
 ## Out of scope unless Miro re-opens it

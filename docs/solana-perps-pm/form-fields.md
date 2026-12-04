@@ -1,6 +1,6 @@
 # Solana Perps & Prediction Markets — form fields (draft)
 
-Draft answers for the official submission form at [hackathons.solana.com](https://hackathons.solana.com/hackathons/perps-and-prediction-markets). Rechecked Monday, Nov 30, 2026, 9:27 PM Eastern: the event page shows the hackathon launches Dec 1, 2026, with 0 submissions, and `/submit` still says “Not yet open for submissions.” The exact form labels are not visible yet. Official “What to submit” on [how-it-works](https://hackathons.solana.com/how-it-works): GitHub repo, live demo, pitch video (3 min max), technical video (5 min walkthrough), team members, and sponsor tracks (up to 3), all listed as optional. Working deadline used here: Saturday, Dec 5, 2026, 4:00 PM Eastern / 3:00 PM Central (21:00 UTC, per third-party listings and prior notes). The how-it-works page also says “14 days from launch,” which conflicts with the event’s “one week to build”; trust the live form’s cutoff when it opens. Late submissions are not accepted.
+Draft answers for the official submission form at [hackathons.solana.com](https://hackathons.solana.com/hackathons/perps-and-prediction-markets). Rechecked Monday, Nov 30, 2026, 9:27 PM Eastern: the event page shows the hackathon launches Dec 1, 2026, with 0 submissions, and `/submit` still says “Not yet open for submissions.” The exact form labels are not visible yet. Official “What to submit” on [how-it-works](https://hackathons.solana.com/how-it-works): GitHub repo, live demo, pitch video (3 min max), technical video (5 min walkthrough), team members, and sponsor tracks (up to 3), all listed as optional. Working deadline used here: Tuesday, Dec 8, 2026, 4:00 PM Eastern / 3:00 PM Central (21:00 UTC). This replaces the earlier Saturday Dec 5 working cutoff. Trust the live form if its cutoff differs. Late submissions are not accepted.
 
 All figures below are from repo docs or recorded Devnet receipts, cited in place. Nothing here is Mainnet. Do not paste secrets, private keys, or RPC API keys into the form.
 
@@ -67,9 +67,10 @@ Not in this web build: a sell control, an LP interface, browser market creation,
 - Draft PR #31 (web, this entry’s primary code): https://github.com/msourial/SkyHedge-Sol/pull/31
 - Draft PR #33 (Seeker / Mobile Wallet Adapter path): https://github.com/msourial/SkyHedge-Sol/pull/33
 - Spike PR #30 (do not merge; feasibility record): https://github.com/msourial/SkyHedge-Sol/pull/30
-- Live demo URL: https://skyhedge.app/app — judge-facing Devnet demo of the pm-AMM web app, including the Gemini chat helper (draft PR #37, live). Backup: https://skyhedge-demo.pages.dev/app.
-- Pitch video: **TBD** (script in `pitch-script-3min.md`; record after Miro approves the script)
-- Technical video: **TBD** (script in `tech-walkthrough-5min.md`)
+- Live demo URL: https://skyhedge.app/app — judge-facing Devnet demo. Backup: https://skyhedge-demo.pages.dev/app. The live host still serves the build from before the Dec 4 consumer pass until that build is deployed.
+- Code now on `pm-amm-web`: Gemini chat (PR #37), live 390px landing screens (PR #36), and the consumer /app pass (PR #38: city and weather-risk list, trade panel, share link, Central Park 5 Dec plan). PR #33 remains the Seeker path.
+- Pitch video: script approved (`pitch-script-3min.md`). A pitch v2 revision is still pending. Recording is not done.
+- Technical video: script approved (`tech-walkthrough-5min.md`). Recording is not done.
 - This pack: `docs/solana-perps-pm/` on branch `solana-submission-pack`
 
 ## Team

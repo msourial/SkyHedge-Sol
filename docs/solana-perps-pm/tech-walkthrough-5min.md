@@ -1,6 +1,8 @@
 # Technical walkthrough script (5 minutes max)
 
-Spoken and on-screen guide for the official technical video (limit: 5 minutes). Walk the public repo, not a slide rewrite of the pitch. Branches: `pm-amm-web` (PR #31) for web, resolver, burners, and leaderboard; `seeker-pm-amm` (PR #33) for Mobile Wallet Adapter. Do not open `.env` files, `~/.config/skyhedge-pmamm/`, or any key material. Do not print RPC URLs that contain API keys.
+**Status:** Miro approved this 5-minute script.
+
+Spoken and on-screen guide for the official technical video (limit: 5 minutes). Walk the public repo, not a slide rewrite of the pitch. Branch `pm-amm-web` now includes the Gemini chat (PR #37), the live 390px landing screens (PR #36), and the consumer /app pass (PR #38: markets first, city and weather-risk filters, share link, Central Park 5 Dec plan in `docs/pm-amm-web/short-window.md`). `seeker-pm-amm` (PR #33) is still the Mobile Wallet Adapter path. Do not open `.env` files, `~/.config/skyhedge-pmamm/`, or any key material. Do not print RPC URLs that contain API keys.
 
 Aim to finish at or under 5:00. This cut is about 600 spoken words, leaving room for pauses and path names. If time is still tight, shorten the burner section first.
 

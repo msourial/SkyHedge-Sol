@@ -9,7 +9,7 @@ Use these answers on the form and in the videos. Cite repo docs for every figure
 ## Eligibility
 
 - **Core use:** Yes/No buys, quotes, settlement collect, and public volume all go through the PREDICT pm-AMM on Solana Devnet via the official SDK 0.2.0. There is no mock AMM in the web trading path on `pm-amm-web`.
-- **Public repo:** https://github.com/msourial/SkyHedge-Sol (web: PR #31 / branch `pm-amm-web`; mobile path: PR #33 / branch `seeker-pm-amm`).
+- **Public repo:** https://github.com/msourial/SkyHedge-Sol (web on `pm-amm-web`, including PRs #36, #37, and #38; mobile path: PR #33 / branch `seeker-pm-amm`).
 - **Short demo:** the 3-minute pitch, or a tighter cut of a real Devnet buy and the already-settled New York collect. Live demo: https://skyhedge.app/app. Backup: https://skyhedge-demo.pages.dev/app.
 
 ## Traction (biggest weight)
@@ -33,7 +33,7 @@ This section is a plan. It is not current traction.
 2. On launch day (Dec 1), share that URL and a 30-second how-it-works clip in the PREDICT / Spark Telegram, the hackathon channels, and on X. Ask people to make a real Devnet trade, not to watch a recording only. Owner: Miro.
 3. Keep `controlled-wallets.json` as the only exclusion list. Do not remove operator wallets to inflate the board. New visitor wallets must appear in public stats automatically.
 4. Optional: create the missing Montreal 25 mm market if the official faucet will fund another 400 mUSDC seed, so the Canadian set is complete (`docs/pm-amm-web/canadian-markets.md`). Owner: Miro approval, then operator script on Devnet.
-5. On Dec 4 or early Dec 5, run a fresh `stats.ts` scan, commit the snapshot beside the November 10 files, and paste the new public wallet, swap, volume, and fee counts into the form. If the numbers are still zero, submit the zero. Owner: Grok Bot or Codex, after Miro says go.
+5. Before the Tuesday, Dec 8, 2026, 4:00 PM Eastern cutoff, run a fresh stats scan, commit the snapshot beside the November 10 files, and paste the new public wallet, swap, volume, and fee counts into the form. If the numbers are still zero, submit the zero. Owner: Grok Bot or Codex, after Miro says go.
 6. The leaderboard will still be empty until a Montreal or Toronto market settles (those windows are mid-December, after this deadline). Do not treat an empty board as hidden traction.
 
 ## Why the pm-AMM

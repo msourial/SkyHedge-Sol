@@ -4,7 +4,7 @@ Paste these answers into [the Perps and Prediction Markets form](https://hackath
 
 **Portal status (checked Monday, Nov 30, 2026, 9:27 PM Eastern):** the event page shows the hackathon **launches Dec 1, 2026**, with **0 submissions**. The `/submit` URL still says **“Not yet open for submissions.”** Exact form field labels were not visible yet. The list below follows the official “What to submit” items on [how-it-works](https://hackathons.solana.com/how-it-works), plus the usual project name / one-liner / description text. Confirm labels and the cutoff when the form opens.
 
-**Working deadline:** Saturday, Dec 5, 2026, 4:00 PM Eastern / 3:00 PM Central (21:00 UTC), from third-party listings and prior notes. The how-it-works page also says “14 days from launch,” which conflicts with the event’s “one week to build.” Trust the live form. Late submissions are not accepted.
+**Working deadline:** Tuesday, Dec 8, 2026, 4:00 PM Eastern / 3:00 PM Central (21:00 UTC). This replaces the earlier Saturday Dec 5 working cutoff. Trust the live form if it prints a different cutoff. Late submissions are not accepted.
 
 Devnet only. Play money only. Do not paste secrets, private keys, RPC URLs, or API keys.
 
@@ -76,7 +76,7 @@ Both are Solana Devnet, play money only.
 
 ## Pitch video (3 min max)
 
-TBD — record after Miro approves the script in `docs/solana-perps-pm/pitch-script-3min.md`. Film from the real app at https://skyhedge.app/app (backup: https://skyhedge-demo.pages.dev/app). Do not invent footage.
+Script approved. A pitch v2 revision is still pending. Film from the real app at https://skyhedge.app/app (backup: https://skyhedge-demo.pages.dev/app) after that revision, or from the approved script if v2 is not ready. Do not invent footage.
 
 ## Technical video (5 min walkthrough)
 
