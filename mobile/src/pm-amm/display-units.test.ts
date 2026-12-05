@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CITY_INDEX } from "../../../shared/cities.ts";
-import { formatTrigger, US_CITIES, usesImperial } from "./display-units.ts";
+import { formatTrigger, replyInCityUnits, US_CITIES, usesImperial } from "./display-units.ts";
 
 test("every US city in the shared index uses imperial, and other cities stay metric", () => {
   for (const city of CITY_INDEX) {
@@ -28,6 +28,17 @@ test("Canada and other cities keep whole millimetres", () => {
   assert.equal(toronto.more, "mm or more");
   assert.equal(formatTrigger("Montreal", "snow", 2.5).label, "2.5 mm");
   assert.equal(formatTrigger("Dubai", "rain", 10).label, "10 mm");
+});
+
+test("a Gemini reply uses inches for US cities and millimetres for Canada", () => {
+  const reply = "Chicago (5 mm and 10 mm). Toronto and Montreal feature 5 mm, 10 mm, and 25 mm. New York and Chicago have 10 mm rain markets for Dec 8-9, plus New York has a 25 mm market and Chicago has a 5 mm market.";
+  const shown = replyInCityUnits(reply);
+  assert.match(shown, /Chicago \(0\.20 in and 0\.39 in\)/);
+  assert.match(shown, /Toronto and Montreal feature 5 mm, 10 mm, and 25 mm/);
+  assert.match(shown, /have 0\.39 in rain markets for Dec 8-9/);
+  assert.match(shown, /New York has a 0\.98 in market/);
+  assert.match(shown, /Chicago has a 0\.20 in market/);
+  assert.doesNotMatch(shown, /Chicago \(5 mm/);
 });
 
 test("US temperature is whole degrees Fahrenheit and wind is whole miles per hour", () => {

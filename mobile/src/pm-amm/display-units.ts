@@ -46,3 +46,30 @@ export function formatTrigger(city: string, peril: PerilId, metric: number): Tri
   const degrees = plain(metric);
   return face(degrees, "°C", `${degrees}°C`);
 }
+
+/** Cities the helper names. Non-US names keep the following millimetres in millimetres. */
+const REPLY_CITIES = [...US_CITIES, "Toronto", "Montreal", "Dubai"].sort((a, b) => b.length - a.length);
+const cityPattern = new RegExp(REPLY_CITIES.map((city) => city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
+
+/**
+ * The server catalog is millimetres. Rewrite strike amounts that belong to a US
+ * city into the same inches the screen shows. Toronto and Montreal stay in millimetres.
+ */
+export function replyInCityUnits(text: string): string {
+  const mentions: { index: number; city: string }[] = [];
+  for (const match of text.matchAll(cityPattern)) {
+    const city = REPLY_CITIES.find((name) => name.toLowerCase() === match[0].toLowerCase());
+    if (city && match.index != null) mentions.push({ index: match.index, city });
+  }
+  return text.replace(/(\d+(?:\.\d+)?)\s*mm\b/gi, (original, raw: string, offset: number) => {
+    let city: string | undefined;
+    for (const mention of mentions) {
+      if (mention.index < offset) city = mention.city;
+      else break;
+    }
+    if (!city || !usesImperial(city)) return original;
+    const mm = Number(raw);
+    if (!Number.isFinite(mm)) return original;
+    return formatTrigger(city, "rain", mm).label;
+  });
+}

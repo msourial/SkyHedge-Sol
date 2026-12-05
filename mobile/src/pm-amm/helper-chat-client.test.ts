@@ -28,6 +28,15 @@ test("a Gemini reply is returned without calling any other host", async () => {
   assert.deepEqual(result, { mode: "gemini", reply: "Dallas has no heat market.", trade: undefined, tradeRejected: undefined });
 });
 
+test("a Gemini reply converts US millimetre strikes before the phone shows it", async () => {
+  const result = await requestHelperChat(messages, async () => json(200, {
+    mode: "gemini",
+    reply: "Chicago (5 mm and 10 mm) and Toronto (10 mm).",
+  }), "https://skyhedge.app");
+  assert.equal(result.mode, "gemini");
+  if (result.mode === "gemini") assert.equal(result.reply, "Chicago (0.20 in and 0.39 in) and Toronto (10 mm).");
+});
+
 test("quota, errors, a missing function, and a bad payload fall back", async () => {
   assert.deepEqual(await requestHelperChat(messages, async () => json(429, { error: "Too many helper messages." }), "https://skyhedge.app"), { mode: "basic", reason: "quota" });
   assert.deepEqual(await requestHelperChat(messages, async () => json(404, { error: "not found" }), "https://skyhedge.app"), { mode: "basic", reason: "unavailable" });

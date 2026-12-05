@@ -1,4 +1,5 @@
 import { apiOrigin } from "../api-origin.ts";
+import { replyInCityUnits } from "./display-units.ts";
 
 /** Matches the server chat limits. The key stays on the server. */
 export const MAX_MESSAGE_CHARS = 600;
@@ -34,7 +35,7 @@ export async function requestHelperChat(messages: ChatMessage[], fetchImpl: type
     try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
     if (!res.ok) return { mode: "basic", reason: res.status === 429 ? "quota" : "unavailable" };
     if (data?.mode === "gemini" && typeof data.reply === "string" && data.reply.trim()) {
-      return { mode: "gemini", reply: data.reply, trade: data.trade, tradeRejected: data.tradeRejected };
+      return { mode: "gemini", reply: replyInCityUnits(data.reply), trade: data.trade, tradeRejected: data.tradeRejected ? replyInCityUnits(data.tradeRejected) : data.tradeRejected };
     }
     if (data?.mode === "basic") return { mode: "basic", reason: data.reason ?? "unavailable" };
     return { mode: "basic", reason: "invalid-output" };
