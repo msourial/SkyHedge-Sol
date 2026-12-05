@@ -87,6 +87,7 @@ test('short window, status colors and weather filters at 390px', async ({page}) 
   await page.getByRole('group', {name: 'Weather risk'}).getByRole('button', {name: 'Cold', exact: true}).click();
   await expect(page.getByText(/No cold markets in New York yet/)).toBeVisible();
   await page.getByRole('group', {name: 'Weather risk'}).getByRole('button', {name: 'Rain', exact: true}).click();
+  await page.getByRole('button', {name: 'Choose city, New York'}).click();
   await page.getByRole('group', {name: 'City'}).getByRole('button', {name: 'Toronto', exact: true}).click();
   await expect(page.getByRole('heading', {level: 1})).toContainText('Toronto');
   await expect(page.getByRole('button', {name: /Select Toronto/}).first()).toBeVisible();

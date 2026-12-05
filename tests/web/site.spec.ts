@@ -35,7 +35,7 @@ async function connectPhantom(page:Page) {
  },{address:owner.toBase58(),bytes:Array.from(owner.toBytes())});
 }
 test('Phantom review shows fee/minimum, rejection and token positions',async({page})=> {
- const chain=await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('button',{name:'Use Phantom',exact:true}).click();
+ const chain=await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();
  await page.getByRole('button',{name:'Connect wallet',exact:true}).click();
  await page.getByRole('button',{name:/Phantom/}).last().click();
  await page.locator('.wallet-adapter-button-trigger').click();
@@ -51,7 +51,7 @@ test('Phantom review shows fee/minimum, rejection and token positions',async({pa
 });
 
 test('uncertain action survives polling and reload until acknowledged',async({page})=> {
- await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
+ await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
  await page.evaluate(()=>{(window as any).signMode='uncertain';});await page.getByRole('link',{name:'Protect',exact:true}).click();await page.getByLabel('Amount · mUSDC').fill('5');await page.getByRole('button',{name:'Review trade',exact:true}).click();await page.getByRole('button',{name:'Confirm trade',exact:true}).click();
  await expect(page.getByText(/A previous wallet action needs checking/)).toBeVisible();await page.getByRole('button',{name:'Refresh markets'}).click();await expect(page.getByText(/A previous wallet action needs checking/)).toBeVisible();
  expect(await page.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('skyhedge-pm-pending:')))).toBe(true);
@@ -60,7 +60,7 @@ test('uncertain action survives polling and reload until acknowledged',async({pa
 test('successful SDK buy and Collect show devnet receipts and refresh',async({page})=> {
  await mockChain(page);await connectPhantom(page);
 
- await page.goto('/app');await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();await expect(page.getByText('1,000 mUSDC available')).toBeVisible();await page.evaluate(()=>{(window as any).signMode='success';});
+ await page.goto('/app');await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();await expect(page.getByText('1,000 mUSDC available')).toBeVisible();await page.evaluate(()=>{(window as any).signMode='success';});
  await page.getByRole('link',{name:'Protect',exact:true}).click();await page.getByLabel('Amount · mUSDC').fill('5');await page.getByRole('button',{name:'Review trade',exact:true}).click();await page.getByRole('button',{name:'Confirm trade',exact:true}).click();await expect(page.getByRole('status')).toContainText('Trade confirmed');
  await expect(page.getByRole('link',{name:'View transaction ↗'})).toHaveAttribute('href',/cluster=devnet/);
  await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Collect 5 mUSDC'}).click();await expect(page.getByRole('status')).toContainText('Collected');
@@ -90,14 +90,14 @@ test('official burner faucet funds once and enables shared-code quote review',as
 test('storage denial leaves markets and Phantom readable without exposing a key',async({page})=> {
  await mockChain(page);await connectPhantom(page);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{Storage.prototype.getItem=()=>{throw Error('Storage denied');};Storage.prototype.setItem=()=>{throw Error('Storage denied');};});
- await page.goto('/app');await expect(page.getByRole('alert').filter({hasText:'Browser storage is unavailable'}).first()).toBeVisible();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();
+ await page.goto('/app');await expect(page.getByRole('alert').filter({hasText:'Browser storage is unavailable'}).first()).toBeVisible();await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();
  await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();await expect(page.getByText('1,000 mUSDC available')).toBeVisible();expect(errors).toEqual([]);
 });
 test('positive burner funds survive a refused top-up; signer switch clears review and positions',async({page})=> {
  const chain=await mockChain(page);await connectPhantom(page);
  await page.route('https://pm-amm-devnet.vercel.app/api/faucet',route=>{fundMockWallet(chain.accounts,route.request().postDataJSON().wallet,5000000n);return route.fulfill({status:429,json:{error:'Wait for faucet'}});});
  await page.goto('/app');await expect(page.getByText('5 mUSDC available')).toBeVisible();await expect(page.getByRole('alert').filter({hasText:'Wait for faucet'})).toBeVisible();
- await page.getByRole('link',{name:'Protect',exact:true}).click();await page.getByLabel('Amount · mUSDC').fill('1');await page.getByRole('button',{name:'Review trade',exact:true}).click();await expect(page.getByRole('heading',{name:'Review your trade'})).toBeVisible();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await expect(page.getByRole('heading',{name:'Review your trade'})).toHaveCount(0);await expect(page.getByText('5 mUSDC available')).toHaveCount(0);
+ await page.getByRole('link',{name:'Protect',exact:true}).click();await page.getByLabel('Amount · mUSDC').fill('1');await page.getByRole('button',{name:'Review trade',exact:true}).click();await expect(page.getByRole('heading',{name:'Review your trade'})).toBeVisible();await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await expect(page.getByText('5 mUSDC available')).toHaveCount(0);await page.getByRole('link',{name:'Protect',exact:true}).click();await expect(page.getByRole('heading',{name:'Review your trade'})).toHaveCount(0);
 });
 
 
@@ -138,7 +138,7 @@ test('slow history times out without blocking market cards',async({page})=>{
 });
 
 test('mid-December New York and Chicago thresholds stay explicit in ticket, review and positions',async({page})=>{
- await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();
+ await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();
  await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
  for(const {city,threshold,station} of [{city:'New York',threshold:25,station:'NY CITY CNTRL PARK'},{city:'Chicago',threshold:5,station:'CHICAGO OHARE INTL AP'}]){
   await page.getByRole('link',{name:'Markets',exact:true}).click();await page.getByRole('button',{name:`Select ${city} ${threshold} mm 2026-12-14 market`,exact:true}).click();
