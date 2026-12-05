@@ -6,24 +6,25 @@ test('landing keeps app and native download links',async({page})=>{
 });
 test('app deep links, real catalog strikes, verification and mobile layout',async({page})=>{
  await mockChain(page);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/app');await expect(page.getByRole('heading',{name:'Weather on your plans.'})).toBeVisible();
- await expect(page.getByText('50.00¢').first()).toBeVisible();
- for(const entry of Object.values(catalog).filter(e=>!e.hidden)){const s=entry.spec;await expect(page.getByRole('button',{name:`Select ${s.city} ${s.thresholdTenths/10} mm ${s.start} ${s.historicalDemo?'demo':'market'}`,exact:true})).toBeVisible();}
+ await page.goto('/app');await expect(page.getByRole('heading',{level:1,name:'New York'})).toBeVisible();
+ await expect(page.getByText('Central Park, NYC').first()).toBeVisible();
+ await expect(page.getByText('50%',{exact:true}).first()).toBeVisible();
+ for(const entry of Object.values(catalog).filter(e=>!e.hidden&&!e.spec.historicalDemo)){const s=entry.spec;await expect(page.getByRole('button',{name:`Select ${s.city} ${s.thresholdTenths/10} mm ${s.start} market`,exact:true})).toBeVisible();}
  for(const city of ['Seattle','Miami'])await expect(page.getByRole('button',{name:new RegExp('Select '+city)})).toHaveCount(0);
- await expect(page.getByText('CHICAGO OHARE INTL AP',{exact:true}).first()).toBeVisible();
- await page.getByRole('article').filter({hasText:'KNOWN-OUTCOME MECHANICS DEMO'}).getByText('How to verify',{exact:true}).click();await expect(page.getByRole('link',{name:'Re-check NOAA observations ↗'})).toHaveAttribute('href',/ncei.noaa.gov/);
+ await expect(page.getByText("O'Hare",{exact:true}).first()).toBeVisible();
  await page.getByRole('article').filter({hasText:'TORONTO INTL A'}).filter({hasText:'10 mm'}).first().getByText('How to verify',{exact:true}).click();
  await expect(page.getByRole('link',{name:'Re-check Environment Canada observations ↗'}).first()).toHaveAttribute('href',/weather\.gc\.ca/);
-
+ await page.goto('/app/activity');
+ await page.getByRole('article').filter({hasText:'KNOWN-OUTCOME MECHANICS DEMO'}).getByText('How to verify',{exact:true}).click();await expect(page.getByRole('link',{name:'Re-check NOAA observations ↗'})).toHaveAttribute('href',/ncei.noaa.gov/);
  await expect(page.getByRole('link',{name:'Resolution transaction ↗'})).toHaveAttribute('href',/cluster=devnet/);
- await page.getByRole('link',{name:'Positions',exact:true}).click();await expect(page).toHaveURL(/\/app\/positions$/);await page.reload();await expect(page.getByRole('heading',{name:'Your weather positions'})).toBeVisible();
+ await page.getByRole('link',{name:'Wallet',exact:true}).click();await expect(page).toHaveURL(/\/app\/positions$/);await page.reload();await expect(page.getByRole('heading',{name:'Your weather positions'})).toBeVisible();await expect(page.getByRole('form',{name:'Get SkyHedge launch updates'})).toBeVisible();
  for(const width of [320,390,1280]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
  expect(errors).toEqual([]);
 });
 test('unavailable chain does not invent a price or allow a quote',async({page})=>{
  await page.route('https://pm-amm-devnet.vercel.app/api/faucet',route=>route.fulfill({status:429,json:{error:'Faucet limit reached'}}));
   await page.route('https://api.devnet.solana.com/**',route=>route.fulfill({status:503,body:'Unavailable'}));await page.goto('/app/protect');
- await expect(page.getByRole('heading',{name:'Weather on your plans.'})).toBeVisible();await expect(page.getByRole('alert').filter({hasText:'503'}).first()).toBeVisible();await expect(page.getByRole('button',{name:'Review trade'})).toBeDisabled();
+ await expect(page.getByRole('heading',{level:1,name:'New York'})).toBeVisible();await expect(page.getByRole('alert').filter({hasText:'503'}).first()).toBeVisible();await expect(page.getByRole('button',{name:'Review trade'})).toBeDisabled();
 });
 
 async function connectPhantom(page:Page) {
@@ -34,23 +35,24 @@ async function connectPhantom(page:Page) {
  },{address:owner.toBase58(),bytes:Array.from(owner.toBytes())});
 }
 test('Phantom review shows fee/minimum, rejection and token positions',async({page})=> {
- const chain=await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('button',{name:'Use Phantom',exact:true}).click();
+ const chain=await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();
  await page.getByRole('button',{name:'Connect wallet',exact:true}).click();
  await page.getByRole('button',{name:/Phantom/}).last().click();
  await page.locator('.wallet-adapter-button-trigger').click();
 
  await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
+ await page.getByRole('link',{name:'Protect',exact:true}).click();
  await page.getByLabel('Amount · mUSDC').fill('10');await page.getByRole('button',{name:'Review trade',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Review your trade'})).toBeVisible();await expect(page.getByText('0.2 mUSDC',{exact:true})).toBeVisible();await expect(page.getByText('Minimum received',{exact:true})).toBeVisible();
  await chain.change();await page.getByRole('button',{name:'Confirm trade',exact:true}).click();await expect(page.getByRole('status')).toContainText('The quote changed');
  await page.getByRole('button',{name:'Confirm trade',exact:true}).click();await expect(page.getByRole('alert').filter({hasText:'User rejected'})).toBeVisible();
- await page.getByRole('link',{name:'Positions',exact:true}).click();await expect(page.getByText('Yes shares').first()).toBeVisible();await expect(page.getByRole('button',{name:'Collect 5 mUSDC'})).toBeVisible();await page.getByRole('button',{name:'Collect 5 mUSDC'}).click();await expect(page.getByRole('alert').filter({hasText:'User rejected'})).toBeVisible();
- await page.getByRole('link',{name:'Markets',exact:true}).click();await page.getByRole('button',{name:'No',exact:true}).click();await page.getByRole('button',{name:'Review trade',exact:true}).click();await expect(page.getByText(/No shares$/)).toBeVisible();
+ await page.getByRole('link',{name:'Wallet',exact:true}).click();await expect(page.getByText('Yes shares').first()).toBeVisible();await expect(page.getByRole('button',{name:'Collect 5 mUSDC'})).toBeVisible();await page.getByRole('button',{name:'Collect 5 mUSDC'}).click();await expect(page.getByRole('alert').filter({hasText:'User rejected'})).toBeVisible();
+ await page.getByRole('link',{name:'Protect',exact:true}).click();await page.getByRole('button',{name:'No',exact:true}).click();await page.getByRole('button',{name:'Review trade',exact:true}).click();await expect(page.getByText(/No shares$/)).toBeVisible();
 });
 
 test('uncertain action survives polling and reload until acknowledged',async({page})=> {
- await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
- await page.evaluate(()=>{(window as any).signMode='uncertain';});await page.getByLabel('Amount · mUSDC').fill('5');await page.getByRole('button',{name:'Review trade',exact:true}).click();await page.getByRole('button',{name:'Confirm trade',exact:true}).click();
+ await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
+ await page.evaluate(()=>{(window as any).signMode='uncertain';});await page.getByRole('link',{name:'Protect',exact:true}).click();await page.getByLabel('Amount · mUSDC').fill('5');await page.getByRole('button',{name:'Review trade',exact:true}).click();await page.getByRole('button',{name:'Confirm trade',exact:true}).click();
  await expect(page.getByText(/A previous wallet action needs checking/)).toBeVisible();await page.getByRole('button',{name:'Refresh markets'}).click();await expect(page.getByText(/A previous wallet action needs checking/)).toBeVisible();
  expect(await page.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('skyhedge-pm-pending:')))).toBe(true);
  await page.evaluate(()=>{(window as any).isPhantomInstalled=true;(window as any).disconnectTest();});await expect(page.getByText('1,000 mUSDC available')).toHaveCount(0);await expect(page.getByRole('heading',{name:'Review your trade'})).toHaveCount(0);
@@ -58,10 +60,10 @@ test('uncertain action survives polling and reload until acknowledged',async({pa
 test('successful SDK buy and Collect show devnet receipts and refresh',async({page})=> {
  await mockChain(page);await connectPhantom(page);
 
- await page.goto('/app');await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();await expect(page.getByText('1,000 mUSDC available')).toBeVisible();await page.evaluate(()=>{(window as any).signMode='success';});
- await page.getByLabel('Amount · mUSDC').fill('5');await page.getByRole('button',{name:'Review trade',exact:true}).click();await page.getByRole('button',{name:'Confirm trade',exact:true}).click();await expect(page.getByRole('status')).toContainText('Trade confirmed');
+ await page.goto('/app');await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();await expect(page.getByText('1,000 mUSDC available')).toBeVisible();await page.evaluate(()=>{(window as any).signMode='success';});
+ await page.getByRole('link',{name:'Protect',exact:true}).click();await page.getByLabel('Amount · mUSDC').fill('5');await page.getByRole('button',{name:'Review trade',exact:true}).click();await page.getByRole('button',{name:'Confirm trade',exact:true}).click();await expect(page.getByRole('status')).toContainText('Trade confirmed');
  await expect(page.getByRole('link',{name:'View transaction ↗'})).toHaveAttribute('href',/cluster=devnet/);
- await page.getByRole('link',{name:'Positions',exact:true}).click();await page.getByRole('button',{name:'Collect 5 mUSDC'}).click();await expect(page.getByRole('status')).toContainText('Collected');
+ await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Collect 5 mUSDC'}).click();await expect(page.getByRole('status')).toContainText('Collected');
 });
 
 test('burner rate limit is readable, requested once, and wallet export/reset is explicit',async({page})=> {
@@ -71,6 +73,7 @@ test('burner rate limit is readable, requested once, and wallet export/reset is 
  await page.getByRole('button',{name:'Refresh markets'}).click();expect(requests).toBe(1);
  await page.reload();await expect(page.getByRole('alert').filter({hasText:'already requested'})).toBeVisible();expect(requests).toBe(1);
  await expect(page.getByLabel('Secret devnet key', {exact:false})).toHaveCount(0);
+ await page.getByRole('link',{name:'Wallet',exact:true}).click();
  await page.getByText('Wallet details',{exact:true}).click();
  await page.getByRole('button',{name:'Export key',exact:true}).click();await expect(page.getByLabel('Secret devnet key', {exact:false})).toBeVisible();await page.getByRole('button',{name:'Hide key'}).click();
  await page.getByRole('button',{name:'New wallet',exact:true}).click();await expect(page.getByText(/Replacing this wallet removes/)).toBeVisible();await page.getByRole('button',{name:'Keep wallet'}).click();expect(requests).toBe(1);
@@ -81,25 +84,25 @@ test('official burner faucet funds once and enables shared-code quote review',as
  const chain=await mockChain(page);let requests=0;
  await page.route('https://pm-amm-devnet.vercel.app/api/faucet',route=>{requests++;fundMockWallet(chain.accounts,route.request().postDataJSON().wallet);return route.fulfill({json:{ok:true,signature:'1'.repeat(64),amount:1000,sol:0.02}});});
  await page.goto('/app');await expect(page.getByText('1,000 mUSDC available')).toBeVisible();expect(requests).toBe(1);
- await page.getByLabel('Amount · mUSDC').fill('5');await page.getByRole('button',{name:'Review trade',exact:true}).click();await expect(page.getByRole('heading',{name:'Review your trade'})).toBeVisible();
+ await page.getByRole('link',{name:'Protect',exact:true}).click();await page.getByLabel('Amount · mUSDC').fill('5');await page.getByRole('button',{name:'Review trade',exact:true}).click();await expect(page.getByRole('heading',{name:'Review your trade'})).toBeVisible();
 });
 
 test('storage denial leaves markets and Phantom readable without exposing a key',async({page})=> {
  await mockChain(page);await connectPhantom(page);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{Storage.prototype.getItem=()=>{throw Error('Storage denied');};Storage.prototype.setItem=()=>{throw Error('Storage denied');};});
- await page.goto('/app');await expect(page.getByRole('alert').filter({hasText:'Browser storage is unavailable'}).first()).toBeVisible();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();
+ await page.goto('/app');await expect(page.getByRole('alert').filter({hasText:'Browser storage is unavailable'}).first()).toBeVisible();await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();
  await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();await expect(page.getByText('1,000 mUSDC available')).toBeVisible();expect(errors).toEqual([]);
 });
 test('positive burner funds survive a refused top-up; signer switch clears review and positions',async({page})=> {
  const chain=await mockChain(page);await connectPhantom(page);
  await page.route('https://pm-amm-devnet.vercel.app/api/faucet',route=>{fundMockWallet(chain.accounts,route.request().postDataJSON().wallet,5000000n);return route.fulfill({status:429,json:{error:'Wait for faucet'}});});
  await page.goto('/app');await expect(page.getByText('5 mUSDC available')).toBeVisible();await expect(page.getByRole('alert').filter({hasText:'Wait for faucet'})).toBeVisible();
- await page.getByLabel('Amount · mUSDC').fill('1');await page.getByRole('button',{name:'Review trade',exact:true}).click();await expect(page.getByRole('heading',{name:'Review your trade'})).toBeVisible();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await expect(page.getByRole('heading',{name:'Review your trade'})).toHaveCount(0);await expect(page.getByText('5 mUSDC available')).toHaveCount(0);
+ await page.getByRole('link',{name:'Protect',exact:true}).click();await page.getByLabel('Amount · mUSDC').fill('1');await page.getByRole('button',{name:'Review trade',exact:true}).click();await expect(page.getByRole('heading',{name:'Review your trade'})).toBeVisible();await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await expect(page.getByText('5 mUSDC available')).toHaveCount(0);await page.getByRole('link',{name:'Protect',exact:true}).click();await expect(page.getByRole('heading',{name:'Review your trade'})).toHaveCount(0);
 });
 
 
 test('public stats show real zero state from empty fixture history and source links',async({page})=>{
- await mockChain(page);await page.goto('/app');const stats=page.getByRole('region',{name:'Public market activity'});
+ await mockChain(page);await page.goto('/app/activity');const stats=page.getByRole('region',{name:'Public market activity'});
  await expect(stats.getByText('No public swaps found after excluding SkyHedge wallets. All figures are zero.')).toBeVisible();
  await expect(stats.getByRole('row').filter({hasText:'All markets'}).getByRole('cell')).toHaveText(['0','0','0','0']);
  await expect(stats.getByRole('link').first()).toHaveAttribute('href',/explorer.solana.com\/address\/.*cluster=devnet/);
@@ -118,33 +121,33 @@ test('public stats sum observed fixture swaps and remain independent on errors',
   const result=method==='getTransaction'?activityTransaction(Object.keys(catalog)[0]):[...(params[0]===Object.keys(catalog)[0]?[{signature:'1'.repeat(64),slot:123,err:null,memo:null,blockTime:1794355200}]:[]),{signature:catalog[params[0]].createdTx,slot:122,err:null,memo:null,blockTime:1794355200}];
   return route.fulfill({json:{jsonrpc:'2.0',id,result}});
  });
- await page.goto('/app');const stats=page.getByRole('region',{name:'Public market activity'});
+ await page.goto('/app/activity');const stats=page.getByRole('region',{name:'Public market activity'});
  await expect(stats.getByRole('row').filter({hasText:'All markets'}).getByRole('cell')).toHaveText(['1','1','5','0.1']);
  broken=true;await stats.getByRole('button',{name:'Refresh stats'}).click();await expect(stats.getByRole('alert')).toContainText('Stats unavailable');
- await expect(page.getByText('CHICAGO OHARE INTL AP',{exact:true}).first()).toBeVisible();
+ await expect(page.getByText('See a completed payout')).toBeVisible();
  broken=false;await stats.getByRole('button',{name:'Retry stats'}).click();await expect(stats.getByRole('row').filter({hasText:'All markets'}).getByRole('cell')).toHaveText(['1','1','5','0.1']);
 });
 
 test('slow history times out without blocking market cards',async({page})=>{
  await mockChain(page);
  await page.route('https://api.devnet.solana.com/**',route=>route.request().postDataJSON().method==='getSignaturesForAddress'?new Promise<void>(()=>{}):route.fallback());
- await page.goto('/app');const stats=page.getByRole('region',{name:'Public market activity'});
+ await page.goto('/app/activity');const stats=page.getByRole('region',{name:'Public market activity'});
  await expect(stats.getByText('Reading on-chain trade history…')).toBeVisible();
  await page.clock.fastForward(20001);await expect(stats.getByRole('alert')).toContainText('took too long');
- await expect(page.getByText('CHICAGO OHARE INTL AP',{exact:true}).first()).toBeVisible();
+ await page.getByRole('link',{name:'Markets',exact:true}).click();await expect(page.getByText("O'Hare",{exact:true}).first()).toBeVisible();await page.getByRole('link',{name:'Public activity',exact:true}).click();
 });
 
 test('mid-December New York and Chicago thresholds stay explicit in ticket, review and positions',async({page})=>{
- await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();
+ await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();
  await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
  for(const {city,threshold,station} of [{city:'New York',threshold:25,station:'NY CITY CNTRL PARK'},{city:'Chicago',threshold:5,station:'CHICAGO OHARE INTL AP'}]){
-  await page.getByRole('button',{name:`Select ${city} ${threshold} mm 2026-12-14 market`,exact:true}).click();
+  await page.getByRole('link',{name:'Markets',exact:true}).click();await page.getByRole('button',{name:`Select ${city} ${threshold} mm 2026-12-14 market`,exact:true}).click();
   await expect(page.getByTestId('ticket-strike')).toHaveText(`Rainfall ≥ ${threshold} mm · ${station}`);
   await page.getByLabel('Amount · mUSDC').fill('5');await page.getByRole('button',{name:'Review trade',exact:true}).click();
   await expect(page.getByRole('region',{name:'Review trade'})).toContainText(`Rainfall ≥ ${threshold} mm · ${station} · 2026-12-14 – 2026-12-16 inclusive`);
   await page.getByRole('button',{name:'Back',exact:true}).click();
  }
- await page.getByRole('link',{name:'Positions',exact:true}).click();
+ await page.getByRole('link',{name:'Wallet',exact:true}).click();
  await expect(page.getByRole('region',{name:'Positions'}).getByText('Rainfall ≥ 25 mm · NY CITY CNTRL PARK',{exact:true})).toBeVisible();
  await expect(page.getByRole('region',{name:'Positions'}).getByText('Rainfall ≥ 5 mm · CHICAGO OHARE INTL AP',{exact:true})).toBeVisible();
 });
@@ -158,7 +161,7 @@ test('Will It Rain? leaderboard is public, empty until settlement, then scores f
   const result=method==='getTransaction'?activityTransaction(toronto,20000000n):[...(params[0]===toronto?[{signature:'1'.repeat(64),slot:123,err:null,memo:null,blockTime:1794355200}]:[]),{signature:catalog[params[0]].createdTx,slot:122,err:null,memo:null,blockTime:1794355200}];
   return route.fulfill({json:{jsonrpc:'2.0',id,result}});
  });
- await page.goto('/app');
+ await page.goto('/app/activity');
  const board=page.getByRole('region',{name:'Will It Rain? leaderboard'});
  await expect(board.getByRole('heading',{name:'Will It Rain?'})).toBeVisible();
  const row=board.getByRole('row').filter({hasText:'1111…1111'});
@@ -169,7 +172,7 @@ test('Will It Rain? leaderboard is public, empty until settlement, then scores f
 
 test('hedge helper suggests the Montreal 10 mm market from a snow request',async({page})=> {
  await mockChain(page);await page.goto('/app');
- const helper=page.getByRole('region',{name:'Hedge helper'});
+ await page.getByText('Ask the hedge helper',{exact:true}).click();const helper=page.getByRole('region',{name:'Hedge helper'});
  await expect(helper).toBeVisible();
  await helper.getByLabel('Describe your weather hedge').fill("I'm in Montreal, I want to hedge against snow from Dec 14 to Dec 16, max I can pay is 20");
  await helper.getByLabel('Describe your weather hedge').press('Enter');
@@ -190,7 +193,7 @@ test('hedge helper suggests the Montreal 10 mm market from a snow request',async
 
 test('hedge helper parses rain in Toronto next week and Montreal over 10mm',async({page})=> {
  await mockChain(page);await page.goto('/app');
- const helper=page.getByRole('region',{name:'Hedge helper'});
+ await page.getByText('Ask the hedge helper',{exact:true}).click();const helper=page.getByRole('region',{name:'Hedge helper'});
  await helper.getByLabel('Describe your weather hedge').fill('rain in Toronto next week');
  await helper.getByRole('button',{name:'Send'}).click();
  await expect(helper.getByText('Toronto',{exact:true})).toBeVisible();
@@ -212,7 +215,7 @@ test('hedge helper hands selected market, No and exact amount to existing review
  await page.route('https://pm-amm-devnet.vercel.app/api/faucet',route=>{fundMockWallet(chain.accounts,route.request().postDataJSON().wallet);return route.fulfill({json:{ok:true,signature:'1'.repeat(64),amount:1000,sol:0.02}});});
  page.on('request',request=>{if(request.url().startsWith('https://api.devnet.solana.com')&&request.postDataJSON()?.method==='sendTransaction')sends++;});
  await page.goto('/app');await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
- const helper=page.getByRole('region',{name:'Hedge helper'});
+ await page.getByText('Ask the hedge helper',{exact:true}).click();const helper=page.getByRole('region',{name:'Hedge helper'});
  await helper.getByLabel('Describe your weather hedge').fill('I am in Chicago, hedge against no rainfall from Dec 8 to Dec 9, budget 1.123456 dollars');
  await helper.getByRole('button',{name:'Send'}).click();
  const suggested=helper.getByRole('article',{name:'Suggested trade'});
@@ -255,7 +258,7 @@ test('hedge helper chat shows a Gemini reply and quotes the proposed market with
    :n===2?{mode:'gemini',model:'gemini-3.5-flash-lite',reply:'Here is Montreal 10 mm, Yes, with 20 mUSDC.',trade:{marketId:'montreal-10mm-2026-12-14',address:'HMN86GTepwSTUdLfKTUvk93V9hpph562EXHeoo6vPYqu',side:'yes',budget:'20'}}
    :{mode:'gemini',model:'gemini-3.5-flash-lite',reply:'Vancouver is not available.',tradeRejected:'That market is not in the listed catalog, so no trade is suggested.'}});});
  await page.goto('/app');
- const helper=page.getByRole('region',{name:'Hedge helper'});
+ await page.getByText('Ask the hedge helper',{exact:true}).click();const helper=page.getByRole('region',{name:'Hedge helper'});
  await helper.getByRole('button',{name:"I'm in Montreal, hedge against snow Dec 14 to Dec 16, max 20"}).click();
  await expect(helper.getByText('How much do you want to spend?',{exact:false})).toBeVisible();
  await helper.getByLabel('Describe your weather hedge').fill('20');
@@ -277,7 +280,7 @@ test('hedge helper falls back to basic mode when the chat service is over quota'
  await mockChain(page);
  await page.route('**/api/helper/chat',route=>route.fulfill({json:{mode:'basic',reason:'quota'}}));
  await page.goto('/app');
- const helper=page.getByRole('region',{name:'Hedge helper'});
+ await page.getByText('Ask the hedge helper',{exact:true}).click();const helper=page.getByRole('region',{name:'Hedge helper'});
  await helper.getByLabel('Describe your weather hedge').fill("I'm in Montreal, hedge against snow Dec 14 to Dec 16, max 20");
  await helper.getByRole('button',{name:'Send'}).click();
  await expect(helper.getByText(/^Basic mode:/)).toBeVisible();
@@ -290,12 +293,13 @@ test('hedge helper shows unavailable live state without an invented estimate or 
  await page.route('https://api.devnet.solana.com/**',route=>route.fulfill({status:503,body:'Unavailable'}));
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/app');
- const helper=page.getByRole('region',{name:'Hedge helper'});
+ await page.getByText('Ask the hedge helper',{exact:true}).click();const helper=page.getByRole('region',{name:'Hedge helper'});
  await helper.getByLabel('Describe your weather hedge').fill('New York rain Dec 8 to Dec 9 budget 20');
  await helper.getByRole('button',{name:'Send'}).click();
  await expect(helper.getByText(/no positive trade can be quoted/)).toBeVisible();
  await expect(helper.getByRole('article',{name:'Suggested trade'})).toHaveCount(0);
  await expect(helper.getByRole('button',{name:'Review this trade'})).toHaveCount(0);
  await expect(page.getByRole('region',{name:'Markets',exact:true})).toBeVisible();
+ await page.getByRole('link',{name:'Protect',exact:true}).click();
  await expect(page.getByRole('button',{name:'Review trade',exact:true})).toBeDisabled();expect(errors).toEqual([]);
 });

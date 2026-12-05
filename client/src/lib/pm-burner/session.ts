@@ -43,6 +43,11 @@ export function useBurnerSession() {
     })().catch(e=>{if(!cancelled){setStatus('error');setError(`Wallet setup unavailable: ${e instanceof Error?e.message:String(e)}. Refresh later or use Phantom.`);}});
     return()=>{cancelled=true;};
   },[publicKey,read,nonce]);
+  useEffect(()=>{
+    if(status!=='funding'&&status!=='loading')return;
+    const timer=setTimeout(()=>{setFundBlock('unreachable');setStatus('error');setError('Wallet setup is taking too long. Try funding again, or use Phantom.');},12000);
+    return()=>clearTimeout(timer);
+  },[status,nonce]);
   const retryFunding=useCallback(()=>{
     if(publicKey){try{localStorage.removeItem('skyhedge-pm-faucet:'+publicKey.toBase58());}catch{/* reported below */}}
     setNonce(n=>n+1);
