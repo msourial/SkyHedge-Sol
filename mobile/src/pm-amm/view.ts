@@ -23,14 +23,11 @@ const PUBLIC_STATIONS: Record<string, string> = {
   "MONTREAL INTL A": "Trudeau, Montreal",
 };
 export const stationTitle = (name: string) => PUBLIC_STATIONS[name.trim().toUpperCase()] ?? name.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase());
-/** Whole-percent display. No is 100 minus the rounded Yes price, so the two sides add to 100. */
-export const chance = (state: MarketAccount, direction: 'usdcToYes'|'usdcToNo' = 'usdcToYes', now?:number) => {
-  const yes = Math.round(marketState(state, now).price * 100);
-  const pct = Math.min(100, Math.max(0, direction === 'usdcToNo' ? 100 - yes : yes));
-  return `${pct}%`;
-};
-/** Two decimal places plus the token name. Display only; quotes stay in raw units. */
-export const musdc = (raw: number | bigint) => `${(Number(raw) / 1e6).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mUSDC`;
+/** Two-decimal pool price, matching the Markets hero (for example 50.77%). */
+export const chance = (state: MarketAccount, direction: 'usdcToYes'|'usdcToNo' = 'usdcToYes', now?:number) => {const price=marketState(state,now).price;return `${((direction==='usdcToNo'?1-price:price)*100).toFixed(2)}%`;};
+/** Two decimal places. Display only; quotes stay in raw units. */
+export const money = (raw: number | bigint) => (Number(raw) / 1e6).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const musdc = (raw: number | bigint) => `${money(raw)} mUSDC`;
 export function pmTicket(input: {owner: string; market: string; spec: MarketSpec; state: MarketAccount; direction: 'usdcToYes'|'usdcToNo'; amountRaw: number; now?:number}): SignReview {
   const {spec, state, direction, amountRaw} = input, q = quote(state, direction, amountRaw,input.now);
   const side = direction === 'usdcToYes' ? 'Yes' : 'No';
