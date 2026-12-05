@@ -6,6 +6,7 @@ import type { MarketAccount } from "@pm-amm/sdk";
 import { mobileListedMarkets } from "../../shared/pm-amm/client.ts";
 import { quote, rawAmount } from "../../shared/pm-amm/trading.ts";
 import { amountText, helperView } from "./pm-amm/hedge-helper-view.ts";
+import { parseHedgeRequest, suggestHedge } from "../../shared/pm-amm/hedge-helper.ts";
 
 const now = new Date("2026-11-10T12:00:00Z"), seconds = now.getTime() / 1000;
 const fixed = (n: number) => new BN(BigInt(Math.round(n * 2 ** 32)).toString()).shln(16);
@@ -40,6 +41,23 @@ describe("native hedge helper", () => {
     assert.equal(view.suggestion, undefined);
     assert.ok(view.closest.length > 0);
     for (const c of view.closest) assert.ok(c.key in mobileListedMarkets);
+  });
+  it("recognizes Dallas, heat, and an imperial strike, then names a listed market", () => {
+    const when = new Date("2026-12-05T12:00:00Z");
+    const parsed = parseHedgeRequest("Dallas heat over 100F next week, budget 20 mUSDC", mobileListedMarkets, when);
+    assert.deepEqual(parsed.issues, []);
+    assert.equal(parsed.request.location, "Dallas");
+    assert.equal(parsed.request.riskType, "heat");
+    assert.equal(parsed.request.strikeLabel, "100°F");
+    assert.equal(parsed.request.maxPay, "20");
+    const result = suggestHedge("Dallas heat over 100F next week, budget 20 mUSDC", mobileListedMarkets, open, when);
+    assert.equal(result.suggestion, undefined);
+    assert.match(result.message, /Dallas has no listed market for heat/);
+    assert.match(result.message, /Nearest listed market:/);
+    assert.equal(parseHedgeRequest("Chicago wind 30 mph next week budget 20", mobileListedMarkets, when).request.riskType, "wind");
+    assert.equal(parseHedgeRequest("Chicago wind 30 mph next week budget 20", mobileListedMarkets, when).request.strikeLabel, "30 mph");
+    assert.equal(parseHedgeRequest("New York rain over 0.39 in from Dec 8 to Dec 9, budget 20", mobileListedMarkets, when).request.thresholdTenths, 99);
+    assert.equal(parseHedgeRequest("Miami cold below 32F next week budget 20", mobileListedMarkets, when).request.riskType, "cold");
   });
   it("asks for missing fields instead of guessing", () => {
     const view = helperView("hedge against rain", mobileListedMarkets, open, now);

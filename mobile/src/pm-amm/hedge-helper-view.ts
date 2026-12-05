@@ -35,7 +35,7 @@ export function helperView(input: string, catalog: HedgeCatalog, states: Record<
       { label: 'Location', value: r.location ?? 'Needed' },
       { label: 'Weather risk', value: r.riskType ? riskLabel(r.riskType) : 'Needed' },
       { label: 'Dates', value: dates(r.startDate, r.endDate) },
-      { label: 'Strike', value: r.thresholdTenths != null ? `≥ ${formatTrigger(r.location ?? '', 'rain', r.thresholdTenths / 10).label}` : 'Any listed strike' },
+      { label: 'Strike', value: r.strikeLabel ? `≥ ${r.strikeLabel}` : r.thresholdTenths != null ? `≥ ${formatTrigger(r.location ?? '', 'rain', r.thresholdTenths / 10).label}` : 'Any listed strike' },
       { label: 'Budget', value: r.maxPay ? `${r.maxPay} mUSDC` : 'Needed' },
     ],
     closest: result.closest.map(c => ({ key: c.address, title: marketTitle(c.market), subline: subline(c.market), status: c.status, differences: c.differences })),

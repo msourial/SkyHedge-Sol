@@ -2,7 +2,7 @@ import type {MarketAccount} from '@pm-amm/sdk';
 import {dateMs, type MarketSpec} from './spec';
 import {marketState, quote, rawAmount} from './trading';
 
-export type RiskType = 'rain' | 'snow' | 'total precipitation';
+export type RiskType = 'rain' | 'snow' | 'total precipitation' | 'heat' | 'cold' | 'wind';
 export type BuyDirection = 'usdcToYes' | 'usdcToNo';
 /** Explicit risk metadata wins; legacy RAIN/DEMO names describe rain only. */
 export interface HedgeMarket {
@@ -17,6 +17,10 @@ export interface HedgeRequest {
   startDate?: string;
   endDate?: string;
   thresholdTenths?: number;
+  /** Extra tenths allowed when an imperial strike rounds back to millimetres. */
+  thresholdSlack?: number;
+  /** Display strike when it is not a millimetre threshold, for example "100°F". */
+  strikeLabel?: string;
   maxPay?: string;
   direction: BuyDirection;
 }
@@ -31,7 +35,8 @@ export function parseHedgeRequest(input: string, catalog: HedgeCatalog, now = ne
   const text = normalize(input).replace(/[–—]/g, '-').replace(/[’]/g, "'");
   const request: HedgeRequest = {direction:'usdcToYes'};
   const issues: string[] = [];
-  const cities = [...new Map(['Montreal','Toronto','New York','Chicago',...Object.values(catalog).map(e => e.spec.city)].map(city => [normalize(city),city])).values()];
+  const known = ['Montreal','Toronto','New York','Chicago','Dallas','Miami','Seattle','Des Moines','Los Angeles','Boston','Austin'];
+  const cities = [...new Map([...known,...Object.values(catalog).map(e => e.spec.city)].map(city => [normalize(city),city])).values()].sort((a,b) => normalize(b).length - normalize(a).length);
   const found = cities.filter(city => new RegExp(`\\b${escape(normalize(city))}\\b`).test(text));
   if (found.length === 1) request.location = found[0];
   else if (found.length > 1) issues.push('Use one location per request.');
@@ -39,10 +44,17 @@ export function parseHedgeRequest(input: string, catalog: HedgeCatalog, now = ne
     const location = text.match(/\b(?:located in|based in|i am in|i'm in|in)\s+([a-z][a-z .'-]*?)(?=,|\s+(?:and|i\b|from|want|for|to hedge|hedg|against|budget|max|with)|$)/)?.[1]?.trim();
     if (location) request.location = location.replace(/\b\w/g, c => c.toUpperCase());
   }
+  const heat = /\b(?:heat|hot)\b/.test(text), cold = /\b(?:cold|freez(?:e|ing))\b/.test(text), wind = /\bwinds?\b/.test(text);
+  const snow = /\bsnow(?:fall|ing)?\b/.test(text), rain = /\brain(?:fall|ing)?\b/.test(text);
+  const namedRisks = [heat && 'heat', cold && 'cold', wind && 'wind', snow && 'snow', rain && 'rain'].filter(Boolean);
   if (/\btotal precipitation\b|\brain (?:plus|and|\+) melted snow\b/.test(text)) request.riskType = 'total precipitation';
-  else if (/\bsnow(?:fall|ing)?\b/.test(text) && /\brain(?:fall|ing)?\b/.test(text)) issues.push('Choose rain, snow, or total precipitation.');
-  else if (/\bsnow(?:fall|ing)?\b/.test(text)) request.riskType = 'snow';
-  else if (/\brain(?:fall|ing)?\b/.test(text)) request.riskType = 'rain';
+  else if (snow && rain) issues.push('Choose rain, snow, or total precipitation.');
+  else if (namedRisks.length > 1) issues.push('Choose one weather risk.');
+  else if (heat) request.riskType = 'heat';
+  else if (cold) request.riskType = 'cold';
+  else if (wind) request.riskType = 'wind';
+  else if (snow) request.riskType = 'snow';
+  else if (rain) request.riskType = 'rain';
   // Absence must be explicit; ordinary “hedge against snow” means buying Yes.
   if (/\b(?:no|without|lack of) (?:rain(?:fall|ing)?|snow(?:fall|ing)?|total precipitation)\b|\b(?:rain|snow)(?:fall)? (?:will not|won't|does not|doesn't) (?:happen|occur|fall)\b|\b(?:won't|will not|doesn't|does not) (?:rain|snow)(?:fall|ing)?\b|\bdry weather\b/.test(text)) {
     request.direction = 'usdcToNo';
@@ -89,12 +101,29 @@ export function parseHedgeRequest(input: string, catalog: HedgeCatalog, now = ne
     try {rawAmount(amount); request.maxPay = amount;}
     catch {issues.push('Enter a positive budget with up to six decimal places.');}
   } else if (amounts.length > 1) issues.push('Use one budget per request.');
-  const strikes = [...text.matchAll(/\b(?:(?:over|above|at least|more than|of)\s+|(?:>=|≥)\s*)?(\d+(?:\.\d+)?)\s*(?:mm|millimet(?:re|er)s?)\b/g)];
-  if (strikes.length === 1) {
-    const tenths = Number(strikes[0][1]) * 10;
+  const lead = '(?:(?:over|above|at least|more than|of)\\s+|(?:>=|≥)\\s*)?';
+  const mmStrikes = [...text.matchAll(new RegExp(`\\b${lead}(\\d+(?:\\.\\d+)?)\\s*(?:mm|millimet(?:re|er)s?|millimeters?)\\b`, 'g'))];
+  const inchStrikes = [...text.matchAll(new RegExp(`\\b${lead}(\\d+(?:\\.\\d+)?)\\s*(?:inches|inch|in)\\b`, 'g'))];
+  const fahrenheit = [...text.matchAll(/\b(\d+(?:\.\d+)?)\s*°?\s*f(?:ahrenheit)?\b/g)];
+  const mph = [...text.matchAll(/\b(\d+(?:\.\d+)?)\s*mph\b/g)];
+  const strikeCount = mmStrikes.length + inchStrikes.length + fahrenheit.length + mph.length;
+  if (strikeCount > 1) issues.push(mmStrikes.length > 1 && strikeCount === mmStrikes.length ? 'Use one millimetre strike per request.' : 'Use one strike per request.');
+  else if (mmStrikes.length === 1) {
+    const tenths = Number(mmStrikes[0][1]) * 10;
     if (!Number.isFinite(tenths) || tenths <= 0 || !Number.isInteger(tenths) || tenths > 1e9) issues.push('Enter a positive millimetre strike that converts to a whole tenth of a millimetre.');
     else request.thresholdTenths = tenths;
-  } else if (strikes.length > 1) issues.push('Use one millimetre strike per request.');
+  } else if (inchStrikes.length === 1) {
+    const inches = Number(inchStrikes[0][1]);
+    const tenths = Math.round(inches * 25.4 * 10);
+    if (!Number.isFinite(tenths) || tenths <= 0) issues.push('Enter a positive inch strike.');
+    else { request.thresholdTenths = tenths; request.thresholdSlack = 2; request.strikeLabel = `${inchStrikes[0][1]} in`; }
+  } else if (fahrenheit.length === 1) {
+    request.strikeLabel = `${fahrenheit[0][1]}°F`;
+    if (!request.riskType) request.riskType = Number(fahrenheit[0][1]) >= 50 ? 'heat' : 'cold';
+  } else if (mph.length === 1) {
+    request.strikeLabel = `${mph[0][1]} mph`;
+    if (!request.riskType) request.riskType = 'wind';
+  }
   for (const [key,label] of [['location','location'],['riskType','weather risk (rain, snow, or total precipitation)'],['startDate','date range'],['maxPay','budget in mUSDC']] as const) {
     if (!request[key]) issues.push(`Add a ${label}.`);
   }
@@ -148,7 +177,7 @@ export function suggestHedge(input: string, catalog: HedgeCatalog, states: Recor
     const city = normalize(spec.city) === normalize(r.location!);
     const overlaps = spec.start <= r.endDate! && spec.end >= r.startDate!;
     const riskMatch = compatible(r.riskType!,risk);
-    const thresholdMatch = r.thresholdTenths == null || r.thresholdTenths === spec.thresholdTenths;
+    const thresholdMatch = r.thresholdTenths == null || Math.abs(spec.thresholdTenths - r.thresholdTenths) <= (r.thresholdSlack ?? 0);
     if (!city) differences.push(`Different city: ${spec.city}.`);
     if (!overlaps) differences.push('Observation dates do not overlap your request.');
     if (!riskMatch) differences.push(`Measures ${riskLabel(risk)}, not ${r.riskType}.`);
@@ -176,7 +205,13 @@ export function suggestHedge(input: string, catalog: HedgeCatalog, states: Recor
     return result;
   }
   result.closest = ranked.slice(0,3).map(({address,market,differences,status}) => ({address,market,differences,status}));
-  result.message = matches.length ? 'A matching market exists, but no positive trade can be quoted with available live state and your budget. Refresh markets or adjust your request.' : 'No exact match in the loaded catalog. These are the closest markets; their city, dates or weather measurement may differ.';
+  const wantedCity = normalize(r.location ?? '');
+  const sameCity = ranked.filter(e => normalize(e.market.spec.city) === wantedCity);
+  const samePeril = sameCity.filter(e => compatible(r.riskType!, marketRisk(e.market)));
+  const nearest = ranked.find(e => e.status === 'Trading open') ?? ranked[0];
+  const nearestText = nearest ? `${nearest.market.spec.city} (${riskLabel(marketRisk(nearest.market))}, ≥ ${nearest.market.spec.thresholdTenths / 10} mm, ${nearest.market.spec.start} to ${nearest.market.spec.end})` : 'none';
   if (!ranked.length) result.message = 'No markets are loaded. No trade can be suggested.';
+  else if (wantedCity && r.riskType && samePeril.length === 0) result.message = sameCity.length ? `${r.location} has no ${riskLabel(r.riskType)} market. Nearest listed market: ${nearestText}.` : `${r.location} has no listed market for ${riskLabel(r.riskType)}. Nearest listed market: ${nearestText}.`;
+  else result.message = matches.length ? 'A matching market exists, but no positive trade can be quoted with available live state and your budget. Refresh markets or adjust your request.' : 'No exact match in the loaded catalog. These are the closest markets; their city, dates or weather measurement may differ.';
   return result;
 }
