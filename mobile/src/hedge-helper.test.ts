@@ -5,7 +5,7 @@ import BN from "bn.js";
 import type { MarketAccount } from "@pm-amm/sdk";
 import { mobileListedMarkets } from "../../shared/pm-amm/client.ts";
 import { quote, rawAmount } from "../../shared/pm-amm/trading.ts";
-import { amountText, helperView } from "./pm-amm/hedge-helper-view.ts";
+import { amountText, helperView, suggestionCard } from "./pm-amm/hedge-helper-view.ts";
 import { parseHedgeRequest, suggestHedge } from "../../shared/pm-amm/hedge-helper.ts";
 
 const now = new Date("2026-11-10T12:00:00Z"), seconds = now.getTime() / 1000;
@@ -64,6 +64,13 @@ describe("native hedge helper", () => {
     assert.equal(view.suggestion, undefined);
     assert.ok(view.issues.includes("Add a location."));
     assert.ok(view.issues.includes("Add a budget in mUSDC."));
+  });
+  it("shows an estimated share count at two decimals", () => {
+    const card = suggestionCard({
+      address: "x", market: { name: "RAIN:x", spec: { city: "New York", start: "2026-12-08", end: "2026-12-09", thresholdTenths: 100, endTs: 1 } },
+      direction: "usdcToYes", q: { amount: 20_000_000, out: 38_090_554, fee: 400_000 } as never, reason: "",
+    });
+    assert.equal(card.rows.find((row) => row.label === "Shares (estimate)")?.value, "38.09 Yes");
   });
   it("amount text round-trips the quoted raw input", () => {
     assert.equal(amountText(20_000_000), "20");

@@ -16,7 +16,7 @@ type Turn =
   | { role: 'assistant'; mode: 'gemini'; text: string; trade?: ChatTrade; rejected?: string }
   | { role: 'assistant'; mode: 'basic'; query: string };
 
-function quoted(trade: ChatTrade, catalog: HedgeCatalog, markets: Record<string, MarketAccount>, reply: string): HedgeSuggestion | string {
+function quoted(trade: ChatTrade, catalog: HedgeCatalog, markets: Record<string, MarketAccount>): HedgeSuggestion | string {
   const market = catalog[trade.address], state = markets[trade.address];
   if (!market || !state) return 'Refresh markets to quote this trade.';
   const now = Math.floor(Date.now() / 1000);
@@ -25,7 +25,7 @@ function quoted(trade: ChatTrade, catalog: HedgeCatalog, markets: Record<string,
   const direction = trade.side === 'yes' ? 'usdcToYes' as const : 'usdcToNo' as const;
   const q = sizeHedge(state, direction, trade.budget, now);
   if (!q) return 'No positive trade can be quoted for this budget right now.';
-  return { address: trade.address, market, direction, q, reason: reply };
+  return { address: trade.address, market, direction, q, reason: '' };
 }
 
 function Suggestion({ suggestion, busy, onReview }: { suggestion: NonNullable<HelperView['suggestion']>; busy: boolean; onReview: (s: NonNullable<HelperView['suggestion']>) => void }) {
@@ -33,7 +33,7 @@ function Suggestion({ suggestion, busy, onReview }: { suggestion: NonNullable<He
     <View style={{ paddingHorizontal: 14 }}><Text style={ui.figure}>{suggestion.title}</Text><Text style={[ui.label, { marginTop: 4 }]}>{suggestion.subline}</Text></View>
     {suggestion.rows.map((row, i) => <TicketRow key={row.label} {...row} divider={i > 0}/>)}
     <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}>
-      <Text style={s.note}>{suggestion.reason}</Text>
+      {suggestion.reason ? <Text style={s.note}>{suggestion.reason}</Text> : null}
       <Text style={s.note}>This is a suggestion. The trade screen shows the latest quote, and nothing is sent until you approve in your wallet.</Text>
       <LinePressable accessibilityRole="button" disabled={busy} onPress={() => onReview(suggestion)} style={[ui.cta, { marginTop: 12 }, busy && { backgroundColor: C.surface2 }]}><Text style={ui.ctaText}>Review this trade</Text></LinePressable>
     </View>
@@ -87,7 +87,7 @@ export function HedgeHelper({ catalog, markets, busy, onReview, city = '' }: { c
     {turns.map((turn, index) => {
       if (turn.role === 'user') return <Text key={index} style={[ui.figure, { marginTop: 12 }]}>{turn.text}</Text>;
       if (turn.mode === 'basic') return <RuleReply key={index} query={turn.query} catalog={catalog} markets={markets} busy={busy} onReview={onReview}/>;
-      const trade = turn.trade ? quoted(turn.trade, catalog, markets, turn.text) : null;
+      const trade = turn.trade ? quoted(turn.trade, catalog, markets) : null;
       return <View key={index}>
         <Text style={[ui.body, { marginTop: 8 }]}>{turn.text}</Text>
         {turn.rejected ? <Text style={s.note}>{turn.rejected}</Text> : null}

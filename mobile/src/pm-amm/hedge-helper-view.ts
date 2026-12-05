@@ -1,7 +1,7 @@
 import type { MarketAccount } from '@pm-amm/sdk';
 import { marketRisk, riskLabel, suggestHedge, type HedgeCatalog, type HedgeResult, type HedgeSuggestion } from '../../../shared/pm-amm/hedge-helper.ts';
 import { units } from '../../../shared/pm-amm/client.ts';
-import { pmWindowLabel, stationTitle } from './view.ts';
+import { money, pmWindowLabel, stationTitle } from './view.ts';
 import { formatTrigger } from './display-units.ts';
 
 export const HELPER_PLACEHOLDER = 'Montreal, snow over 10 mm, Dec 14 to Dec 16, budget 20 mUSDC';
@@ -51,7 +51,7 @@ export function suggestionCard(s: HedgeSuggestion): NonNullable<HelperView['sugg
     subline: subline(s.market),
     rows: [
       { label: 'You pay (estimate)', value: `${units(s.q.amount)} mUSDC` },
-      { label: 'Shares (estimate)', value: `${units(s.q.out)} ${side}` },
+      { label: 'Shares (estimate)', value: `${money(s.q.out)} ${side}` },
       { label: 'Fee included (estimate)', value: `${units(s.q.fee)} mUSDC` },
     ],
     reason: s.reason,
