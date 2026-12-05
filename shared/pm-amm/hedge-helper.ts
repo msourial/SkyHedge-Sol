@@ -17,7 +17,7 @@ export interface HedgeRequest {
   startDate?: string;
   endDate?: string;
   thresholdTenths?: number;
-  /** Extra tenths allowed when an imperial strike rounds back to millimetres. */
+  /** Extra tenths allowed when an imperial strike rounds back to millimetres. A quarter inch covers rounding to the nearest 0.5 in. */
   thresholdSlack?: number;
   /** Display strike when it is not a millimetre threshold, for example "100°F". */
   strikeLabel?: string;
@@ -116,7 +116,7 @@ export function parseHedgeRequest(input: string, catalog: HedgeCatalog, now = ne
     const inches = Number(inchStrikes[0][1]);
     const tenths = Math.round(inches * 25.4 * 10);
     if (!Number.isFinite(tenths) || tenths <= 0) issues.push('Enter a positive inch strike.');
-    else { request.thresholdTenths = tenths; request.thresholdSlack = 2; request.strikeLabel = `${inchStrikes[0][1]} in`; }
+    else { request.thresholdTenths = tenths; request.thresholdSlack = 64; request.strikeLabel = `${inchStrikes[0][1]} in`; }
   } else if (fahrenheit.length === 1) {
     request.strikeLabel = `${fahrenheit[0][1]}°F`;
     if (!request.riskType) request.riskType = Number(fahrenheit[0][1]) >= 50 ? 'heat' : 'cold';

@@ -9,6 +9,7 @@ import { LinePressable } from '../line/pressable.tsx';
 import { protectStyles as s, TicketRow } from '../line/ProtectLine.tsx';
 import { helperView, HELPER_NOTE, HELPER_PLACEHOLDER, RULE_NOTE, suggestionCard, type HelperView } from './hedge-helper-view.ts';
 import { usesImperial } from './display-units.ts';
+import { helperExamples } from './helper-examples.ts';
 import { BASIC_NOTE, MAX_MESSAGE_CHARS, MAX_MESSAGES, requestHelperChat, type ChatMessage, type ChatTrade } from './helper-chat-client.ts';
 
 type Turn =
@@ -65,6 +66,7 @@ function RuleReply({ query, catalog, markets, busy, onReview }: { query: string;
 /** Asks the server chat, then the on-phone rules. A suggestion only pre-fills the trade screen. */
 export function HedgeHelper({ catalog, markets, busy, onReview, city = '' }: { catalog: HedgeCatalog; markets: Record<string, MarketAccount>; busy: boolean; onReview: (s: NonNullable<HelperView['suggestion']>) => void; city?: string }) {
   const [input, setInput] = useState(''), [turns, setTurns] = useState<Turn[]>([]), [pending, setPending] = useState(false);
+  const examples = helperExamples(catalog, city.trim() || 'New York');
   const send = async () => {
     const text = input.trim().slice(0, MAX_MESSAGE_CHARS);
     if (!text || pending) return;
@@ -84,6 +86,7 @@ export function HedgeHelper({ catalog, markets, busy, onReview, city = '' }: { c
       {turns.length ? <LinePressable accessibilityRole="button" accessibilityLabel="New chat" disabled={pending} onPress={() => setTurns([])}><Text style={s.link}>New chat</Text></LinePressable> : null}
     </View>
     <Text style={[ui.body, { marginTop: 6 }]}>{`Describe your city, weather risk, dates and the most you can pay. You can also name a strike, ${usesImperial(city) ? 'like over 0.4 in' : 'like over 10 mm'}. We look for one trade in the markets below.`}</Text>
+    {examples.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>{examples.map((example) => <LinePressable key={example.text} accessibilityRole="button" accessibilityLabel={example.text} onPress={() => { if (!pending) setInput(example.text); }} style={{ minHeight: 48, borderRadius: 999, backgroundColor: C.surface1, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' }}><Text style={[ui.body, { color: C.fg }]}>{example.text}</Text></LinePressable>)}</View> : null}
     {turns.map((turn, index) => {
       if (turn.role === 'user') return <Text key={index} style={[ui.figure, { marginTop: 12 }]}>{turn.text}</Text>;
       if (turn.mode === 'basic') return <RuleReply key={index} query={turn.query} catalog={catalog} markets={markets} busy={busy} onReview={onReview}/>;
