@@ -1,21 +1,31 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { requestHelperChat, type ChatMessage } from "./helper-chat-client.ts";
+import { helperChatPayload, requestHelperChat, type ChatMessage } from "./helper-chat-client.ts";
 
-const messages: ChatMessage[] = [{ role: "user", text: "Which weather markets can I trade?" }];
-const json = (status: number, body: unknown) => Promise.resolve({ ok: status >= 200 && status < 300, status, json: async () => body } as Response);
+const prompt = "Dallas heat over 100F next week, budget 20 mUSDC";
+const messages: ChatMessage[] = [{ role: "user", text: prompt }];
+const json = (status: number, body: unknown) => Promise.resolve({ ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(body) } as Response);
+
+test("the app payload uses role and text, the shape the server accepts", () => {
+  const payload = helperChatPayload(messages);
+  assert.deepEqual(payload, { messages: [{ role: "user", text: prompt }] });
+  assert.equal(JSON.stringify(payload).includes("content"), false);
+});
 
 test("a Gemini reply is returned without calling any other host", async () => {
-  let url = "";
+  let url = "", body = "";
   const result = await requestHelperChat(messages, async (input, init) => {
     url = String(input);
+    body = String(init?.body);
     assert.equal(init?.method, "POST");
-    assert.equal(JSON.parse(String(init?.body)).messages[0].text, messages[0].text);
-    return json(200, { mode: "gemini", model: "gemini-3.5-flash-lite", reply: "Toronto has a 10 mm market." });
+    assert.equal((init?.headers as Record<string, string>)["Content-Type"], "application/json");
+    assert.equal((init?.headers as Record<string, string>).Accept, "application/json");
+    return json(200, { mode: "gemini", model: "gemini-3.5-flash-lite", reply: "Dallas has no heat market." });
   }, "https://skyhedge.app");
   assert.equal(url, "https://skyhedge.app/api/helper/chat");
-  assert.deepEqual(result, { mode: "gemini", reply: "Toronto has a 10 mm market.", trade: undefined, tradeRejected: undefined });
+  assert.equal(body, JSON.stringify(helperChatPayload(messages)));
+  assert.deepEqual(result, { mode: "gemini", reply: "Dallas has no heat market.", trade: undefined, tradeRejected: undefined });
 });
 
 test("quota, errors, a missing function, and a bad payload fall back", async () => {

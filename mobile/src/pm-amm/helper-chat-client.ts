@@ -12,22 +12,35 @@ export type ChatResult =
   | { mode: "gemini"; reply: string; trade?: ChatTrade; tradeRejected?: string }
   | { mode: "basic"; reason: BasicReason };
 
-/** One POST to /api/helper/chat. Any error, quota, or bad payload becomes basic mode. */
+/** The Pages function reads `text`, not `content`. A `content` field is a 400. */
+export function helperChatPayload(messages: ChatMessage[]) {
+  return { messages: messages.map((message) => ({ role: message.role, text: message.text })) };
+}
+
+/** One POST to /api/helper/chat. Hermes uses text()+JSON.parse and an AbortController timeout, not AbortSignal.timeout. Any error, quota, or bad payload becomes basic mode. No retry: a second POST could spend another model call. */
 export async function requestHelperChat(messages: ChatMessage[], fetchImpl: typeof fetch = fetch, origin = apiOrigin): Promise<ChatResult> {
+  const payload = helperChatPayload(messages);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20_000);
   try {
     const res = await fetchImpl(`${origin.replace(/\/$/, "")}/api/helper/chat`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ messages }),
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
     });
+    const raw = await res.text();
+    let data: { mode?: string; reply?: string; trade?: ChatTrade; tradeRejected?: string; reason?: BasicReason } | null = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
     if (!res.ok) return { mode: "basic", reason: res.status === 429 ? "quota" : "unavailable" };
-    const data = await res.json() as { mode?: string; reply?: string; trade?: ChatTrade; tradeRejected?: string; reason?: BasicReason };
-    if (data.mode === "gemini" && typeof data.reply === "string" && data.reply.trim()) {
+    if (data?.mode === "gemini" && typeof data.reply === "string" && data.reply.trim()) {
       return { mode: "gemini", reply: data.reply, trade: data.trade, tradeRejected: data.tradeRejected };
     }
-    if (data.mode === "basic") return { mode: "basic", reason: data.reason ?? "unavailable" };
+    if (data?.mode === "basic") return { mode: "basic", reason: data.reason ?? "unavailable" };
     return { mode: "basic", reason: "invalid-output" };
   } catch {
     return { mode: "basic", reason: "unavailable" };
+  } finally {
+    clearTimeout(timer);
   }
 }
