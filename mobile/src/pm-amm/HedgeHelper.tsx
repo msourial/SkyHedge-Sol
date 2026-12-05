@@ -8,6 +8,7 @@ import { Group, ui } from '../line/primitives.tsx';
 import { LinePressable } from '../line/pressable.tsx';
 import { protectStyles as s, TicketRow } from '../line/ProtectLine.tsx';
 import { helperView, HELPER_NOTE, HELPER_PLACEHOLDER, RULE_NOTE, suggestionCard, type HelperView } from './hedge-helper-view.ts';
+import { usesImperial } from './display-units.ts';
 import { BASIC_NOTE, MAX_MESSAGE_CHARS, MAX_MESSAGES, requestHelperChat, type ChatMessage, type ChatTrade } from './helper-chat-client.ts';
 
 type Turn =
@@ -62,7 +63,7 @@ function RuleReply({ query, catalog, markets, busy, onReview }: { query: string;
 }
 
 /** Asks the server chat, then the on-phone rules. A suggestion only pre-fills the trade screen. */
-export function HedgeHelper({ catalog, markets, busy, onReview }: { catalog: HedgeCatalog; markets: Record<string, MarketAccount>; busy: boolean; onReview: (s: NonNullable<HelperView['suggestion']>) => void }) {
+export function HedgeHelper({ catalog, markets, busy, onReview, city = '' }: { catalog: HedgeCatalog; markets: Record<string, MarketAccount>; busy: boolean; onReview: (s: NonNullable<HelperView['suggestion']>) => void; city?: string }) {
   const [input, setInput] = useState(''), [turns, setTurns] = useState<Turn[]>([]), [pending, setPending] = useState(false);
   const send = async () => {
     const text = input.trim().slice(0, MAX_MESSAGE_CHARS);
@@ -82,7 +83,7 @@ export function HedgeHelper({ catalog, markets, busy, onReview }: { catalog: Hed
       <Text accessibilityRole="header" style={ui.section}>Hedge helper</Text>
       {turns.length ? <LinePressable accessibilityRole="button" accessibilityLabel="New chat" disabled={pending} onPress={() => setTurns([])}><Text style={s.link}>New chat</Text></LinePressable> : null}
     </View>
-    <Text style={[ui.body, { marginTop: 6 }]}>Describe your city, weather risk, dates and the most you can pay. You can also name a strike, like over 10 mm. We look for one trade in the markets below.</Text>
+    <Text style={[ui.body, { marginTop: 6 }]}>{`Describe your city, weather risk, dates and the most you can pay. You can also name a strike, ${usesImperial(city) ? 'like over 0.4 in' : 'like over 10 mm'}. We look for one trade in the markets below.`}</Text>
     {turns.map((turn, index) => {
       if (turn.role === 'user') return <Text key={index} style={[ui.figure, { marginTop: 12 }]}>{turn.text}</Text>;
       if (turn.mode === 'basic') return <RuleReply key={index} query={turn.query} catalog={catalog} markets={markets} busy={busy} onReview={onReview}/>;
