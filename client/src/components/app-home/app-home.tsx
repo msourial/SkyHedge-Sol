@@ -9,7 +9,7 @@ import { money2, orderCities, placeName, pricePerHundred, wholeChance, windowLab
 import { PERILS, PerilAvatar, TabIcon, type Peril } from './glyphs';
 import { Hero, MarketArticle, Soon } from './market-rows';
 import { WalletWaitlist } from './wallet-waitlist';
-import { ChoicePill, PhoneFrame, Rise, Screen, Shimmer, SlidingPills, SuccessMark, TweenText } from './motion';
+import { ChoicePill, PhoneFrame, Rise, Screen, Shimmer, SlidingPills, TweenText } from './motion';
 import './app-home.css';
 
 type Entry = { spec: MarketSpec; name: string };
@@ -87,7 +87,7 @@ export function AppHome(props: {
               {cityOpen ? <CityList cities={cities} city={city} onPick={pickCity} /> : null}
               <PerilTiles value={peril} onChange={setPeril} />
               {peril !== 'rain' ? <Soon peril={peril} city={city} onRain={() => setPeril('rain')} /> : spec && selected && (
-                <section aria-label="Markets" className="appx-markets" key={`${city}-${peril}`}>
+                <section aria-label="Markets" className="appx-markets">
                   <Rise index={0}><Hero spec={spec} state={state} loaded={props.loaded} now={props.now} markets={inCity} selectedId={selected[0]} onPick={props.onPick} onOpen={props.onOpen} /></Rise>
                   {[city, ...cities.filter((name) => name !== city)].map((name, index) => {
                     const rows = live.filter(([, entry]) => entry.spec.city === name);
@@ -116,7 +116,7 @@ export function AppHome(props: {
               <PerilTiles value={peril} onChange={setPeril} />
               {peril !== 'rain' ? <Soon peril={peril} city={city} onRain={() => setPeril('rain')} /> : (
                 <>
-                  <div className="appx-hero appx-sky" key={`${spec.city}-${spec.start}-${spec.thresholdTenths}-${peril}`}>
+                  <div className="appx-hero">
                     <div className="appx-herotop"><PerilAvatar peril={peril} size={44} /><p className="appx-kicker" style={{ margin: 0 }}>{props.side === 'usdcToNo' ? 'Pays out below' : 'Pays out at'}</p></div>
                     <p className="appx-numline"><span className="appx-num">{rainFace(spec).amount}</span><span className="appx-unit">{props.side === 'usdcToNo' ? rainFace(spec).below : rainFace(spec).more}</span></p>
                     <p className="appx-kicker">Rain</p>
@@ -136,21 +136,19 @@ export function AppHome(props: {
                   </div>
                   <div className="appx-ladder" role="table" aria-label="Strike ladder">
                     <div className="appx-lhead"><span>Trigger</span><span>Chance</span><span>Price / 100</span><span>Multiple</span></div>
-                    <div key={`${peril}-${windowKey}`} className="appx-ladder-rows">
-                    {ladder.map(([id, entry], index) => {
+                    <div key={windowKey} className="appx-ladder-rows appx-shift">
+                    {ladder.map(([id, entry]) => {
                       const market = props.markets[id];
                       const view = market ? marketState(market, props.now) : null;
                       const open = !!view && !view.resolved && !view.expired;
                       const priced = market && open ? pricePerHundred(market, props.side, props.now) : null;
                       return (
-                        <Rise key={id} index={index} from="right">
-                        <button type="button" aria-pressed={id === props.selected} aria-label={marketSelectName(entry.spec)} onClick={() => props.onPick(id)}>
+                        <button type="button" key={id} aria-pressed={id === props.selected} aria-label={marketSelectName(entry.spec)} onClick={() => props.onPick(id)}>
                           <span>{rainFace(entry.spec).label}</span>
                           <span><TweenText text={market && open ? wholeChance(market, props.side, props.now) : '—'} /></span>
                           <span><TweenText text={priced ? money2(priced.premiumRaw) : '—'} /></span>
                           <span><TweenText text={priced?.multiple ?? '—'} /></span>
                         </button>
-                        </Rise>
                       );
                     })}
                     </div>
@@ -187,7 +185,6 @@ export function AppHome(props: {
         {props.tab === 'protect' ? props.review : null}
         </div>
         {dock}
-        {props.celebrate ? <SuccessMark payout={props.celebratePayout} /> : null}
         <nav className="appx-tabs" aria-label="Main">
           <Link to="/app" aria-current={props.tab === 'markets' ? 'page' : undefined}><TabIcon name="markets" />Markets</Link>
           <Link to="/app/protect" aria-current={props.tab === 'protect' ? 'page' : undefined}><TabIcon name="protect" />Protect</Link>

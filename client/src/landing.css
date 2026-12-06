@@ -428,7 +428,7 @@ h1 > span {
 }
 .hero-phone {
   transform: rotate(7deg);
-  animation: phone-settle 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: phone-settle 240ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 .rain-card {
   position: absolute;
@@ -850,8 +850,8 @@ h3 {
 }
 @keyframes hero-enter {
   from {
-    opacity: 0.6;
-    transform: translateY(12px);
+    opacity: 0;
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -860,7 +860,8 @@ h3 {
 }
 @keyframes phone-settle {
   from {
-    transform: translateY(14px) rotate(10deg);
+    opacity: 0;
+    transform: translateY(8px) rotate(7deg);
   }
   to {
     transform: translateY(0) rotate(7deg);
@@ -897,7 +898,7 @@ h3 {
     scroll-behavior: smooth;
   }
   .hero-enter {
-    animation: hero-enter 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation: hero-enter 240ms cubic-bezier(0.2, 0, 0, 1) both;
   }
   .hero-copy > .hero-enter:nth-child(2) {
     animation-delay: 60ms;
@@ -917,11 +918,11 @@ h3 {
   .rain-bars rect {
     transform-box: fill-box;
     transform-origin: bottom;
-    animation: bar-grow 1s ease-out both;
+    animation: bar-grow 400ms ease-out both;
   }
   .rain-chart__line {
     stroke-dasharray: 400;
-    animation: chart-draw 1.8s ease-out both;
+    animation: chart-draw 800ms ease-out both;
   }
   .reveal.is-visible {
     animation: section-reveal 0.65s ease-out both;

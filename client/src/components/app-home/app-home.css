@@ -253,122 +253,68 @@
   .appx-col { height: calc(100vh - 48px); margin: 24px auto; border: 1px solid var(--appx-line); border-radius: 28px; }
 }
 
-.appx {
-  --appx-in: cubic-bezier(0.22, 1.35, 0.36, 1);
-  --appx-accel: cubic-bezier(0.4, 0, 1, 1);
-}
+.appx { --appx-ease: cubic-bezier(0.2, 0, 0, 1); }
 .appx-col { position: relative; }
-.appx-rise { width: 100%; }
-@keyframes appx-slide {
-  from { opacity: 0; transform: translate3d(28px, 0, 0); }
-  to { opacity: 1; transform: none; }
-}
-.appx-enter { animation: appx-slide 420ms var(--appx-in) both; }
-.appx-helper-card.appx-enter { animation-name: appx-rise; animation-delay: 70ms; }
-@keyframes appx-rise {
-  from { opacity: 0; transform: translate3d(0, 28px, 0); }
-  to { opacity: 1; transform: none; }
-}
+.appx-rise { width: 100%; animation: appx-rise 240ms var(--appx-ease) both; }
+.appx-enter, .appx-crossfade { animation: appx-fade 180ms var(--appx-ease) both; }
+.appx-shift { display: inline-block; animation: appx-shift 200ms var(--appx-ease) both; }
+@keyframes appx-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes appx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes appx-shift { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .appx-group > * + * .appx-rowbtn { box-shadow: inset 0 1px 0 rgba(169, 180, 194, 0.1); }
-.appx button, .appx-tabs a {
-  transition: transform 80ms linear, opacity 160ms linear;
-}
-.appx button:not(:active), .appx-tabs a:not(:active) {
-  transition: transform 380ms cubic-bezier(0.22, 1.7, 0.36, 1), opacity 180ms linear;
-}
-.appx button:active:not(:disabled), .appx-tabs a:active {
-  transform: scale(0.94);
-  opacity: 0.86;
-}
-.appx-pills { position: relative; }
-.appx-pill { position: relative; }
-.appx-pill-label { position: relative; z-index: 1; }
-.appx-pill-ind {
-  position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  border-radius: 999px; background: var(--appx-fg);
-}
-.appx-pills-ready .appx-pill { background: var(--appx-s2); }
-.appx-pills-ready .appx-pill[aria-pressed=true] { background: transparent; color: var(--appx-bg); }
+.appx button, .appx-tabs a { transition: transform 150ms var(--appx-ease); }
+.appx button:active:not(:disabled), .appx-tabs a:active { transform: scale(0.96); }
 .appx-sheet {
   position: absolute; inset: 0; z-index: 6; margin: 0; padding: 0;
-  display: flex; align-items: flex-end;
-  background: rgba(7, 11, 20, 0.62);
+  display: flex; align-items: flex-end; background: rgba(7, 11, 20, 0.55);
+  animation: appx-fade 180ms var(--appx-ease) both;
 }
 .appx-sheet-panel {
   position: relative; width: 100%; max-height: 86%; overflow: auto;
   background: var(--appx-s1); border-radius: 20px 20px 0 0; padding: 16px 16px 24px;
 }
-.appx-success {
-  position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; align-content: center; gap: 10px;
-  pointer-events: none; background: rgba(11, 18, 32, 0.45);
-}
-.appx-success-mark { position: relative; width: 96px; height: 96px; display: grid; place-items: center; }
-.appx-success-ring {
-  position: absolute; inset: -8px; border-radius: 50%; border: 3px solid var(--appx-glacier);
-  animation: appx-ring 700ms var(--appx-in) forwards;
-}
-.appx-success svg circle { fill: rgba(124, 196, 255, 0.16); stroke: var(--appx-glacier); stroke-width: 2; }
-.appx-success svg path { fill: none; stroke: var(--appx-glacier); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.appx-success-pay { margin: 8px 0 0; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--appx-fg); }
-@keyframes appx-ring { from { transform: scale(0.4); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
-.appx-dot { position: relative; }
-.appx-dot::after {
-  content: ""; position: absolute; inset: -5px; border-radius: 50%;
-  border: 2px solid #86D1B5; animation: appx-ping 1.15s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-@keyframes appx-ping { 0% { transform: scale(0.6); opacity: 0.95; } 100% { transform: scale(3.4); opacity: 0; } }
-.appx-avatar { overflow: hidden; }
-.appx-glyph { width: 68%; height: 68%; display: block; }
-.appx-glyph * { transform-box: fill-box; }
-.appx-rays, .appx-sun, .appx-frost { transform-box: view-box; transform-origin: center; }
-.appx-drops rect { animation: appx-fall 0.9s linear infinite; }
-.appx-drops rect:nth-child(2) { animation-delay: 0.3s; }
-.appx-drops rect:nth-child(3) { animation-delay: 0.55s; }
-@keyframes appx-fall { 0% { transform: translateY(-2px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
-.appx-flakes circle { animation: appx-drift 2.2s ease-in-out infinite; }
-.appx-flakes circle:nth-child(odd) { animation-duration: 2.8s; }
-@keyframes appx-drift { 0%, 100% { transform: translate(0, -2px); } 50% { transform: translate(2px, 4px); } }
-.appx-gusts path { stroke-dasharray: 8 10; animation: appx-streak 0.7s linear infinite; }
-.appx-gusts path:nth-child(2) { animation-duration: 0.55s; }
-.appx-gusts path:nth-child(3) { animation-duration: 0.85s; }
-@keyframes appx-streak { to { stroke-dashoffset: -36; } }
-.appx-rays { transform-origin: 16px 16px; animation: appx-spin 4s linear infinite; }
-.appx-sun { transform-origin: 16px 16px; animation: appx-pulse 1.4s ease-in-out infinite; }
-@keyframes appx-spin { to { transform: rotate(360deg); } }
-@keyframes appx-pulse { 0%, 100% { transform: scale(0.85); opacity: 0.75; } 50% { transform: scale(1.15); opacity: 1; } }
-.appx-frost { transform-origin: 16px 16px; animation: appx-shimmer 1.3s ease-in-out infinite; }
-@keyframes appx-shimmer { 0%, 100% { opacity: 0.45; transform: rotate(-8deg) scale(0.92); } 50% { opacity: 1; transform: rotate(8deg) scale(1.05); } }
-.appx-sky { position: relative; overflow: hidden; }
-.appx-sky::before {
-  content: ""; position: absolute; inset: -60% -20%; z-index: 0; pointer-events: none;
-  background: linear-gradient(115deg, transparent 12%, rgba(124, 196, 255, 0.28) 46%, transparent 78%);
-  background-size: 220% 220%;
-  animation: appx-sky 7s ease-in-out infinite;
-}
-.appx-sky > * { position: relative; z-index: 1; }
-@keyframes appx-sky { 0% { background-position: 0% 40%; } 50% { background-position: 100% 60%; } 100% { background-position: 0% 40%; } }
 .appx-shimmer {
-  display: block; height: 14px; width: min(180px, 55%); border-radius: 999px; margin: 8px 0;
-  background: linear-gradient(90deg, var(--appx-s2) 0%, #3a465c 50%, var(--appx-s2) 100%);
-  background-size: 220% 100%; animation: appx-sheen 1.05s ease-in-out infinite;
+  display: block; height: 12px; width: min(160px, 50%); border-radius: 999px; margin: 8px 0;
+  background: var(--appx-s2);
 }
-@keyframes appx-sheen { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-.appx-helper-typing i { animation: appx-type 1.15s ease-in-out infinite; }
-.appx-helper-typing i:nth-child(2) { animation-delay: 0.14s; }
-.appx-helper-typing i:nth-child(3) { animation-delay: 0.28s; }
-@keyframes appx-type {
-  0%, 80%, 100% { opacity: 0.3; transform: translate3d(0, 0, 0); }
-  40% { opacity: 1; transform: translate3d(0, -4px, 0); }
-}
-.wallet-adapter-modal-overlay { animation: appx-fade 280ms var(--appx-in) both; }
-.wallet-adapter-modal-wrapper { animation: appx-rise 420ms var(--appx-in) both; }
-@keyframes appx-fade { from { opacity: 0; } to { opacity: 1; } }
+.appx-peril { position: relative; }
+.appx-shot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.appx-drops line, .appx-gusts path, .appx-mercury rect { opacity: 0; }
+.appx-rays { opacity: 0; transform-origin: center; }
+.appx-rays path { opacity: 1; }
+.appx-drops line { stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.appx-gusts path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 14; stroke-dashoffset: 14; }
+.appx-rays path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.appx-mercury rect { fill: currentColor; transform-box: fill-box; transform-origin: center bottom; }
+.appx-tile:hover .appx-drops line,
+.appx-tile[aria-pressed=true] .appx-drops line,
+.appx-rowbtn:hover .appx-drops line,
+.appx-hero:hover .appx-drops line { animation: appx-drop 360ms ease-in; }
+.appx-drops line:nth-child(2) { animation-delay: 80ms; }
+.appx-drops line:nth-child(3) { animation-delay: 160ms; }
+@keyframes appx-drop { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(3px); } }
+.appx-tile:hover .appx-peril-snow > svg:first-of-type,
+.appx-tile[aria-pressed=true] .appx-peril-snow > svg:first-of-type,
+.appx-rowbtn:hover .appx-peril-snow > svg:first-of-type { animation: appx-snow 700ms ease-in-out; }
+@keyframes appx-snow { to { transform: rotate(30deg); } }
+.appx-tile:hover .appx-gusts path,
+.appx-tile[aria-pressed=true] .appx-gusts path,
+.appx-rowbtn:hover .appx-gusts path,
+.appx-hero:hover .appx-gusts path { animation: appx-draw 500ms ease-out; }
+.appx-gusts path:nth-child(2) { animation-delay: 60ms; }
+.appx-gusts path:nth-child(3) { animation-delay: 120ms; }
+@keyframes appx-draw { from { opacity: 1; stroke-dashoffset: 14; } to { opacity: 1; stroke-dashoffset: 0; } }
+.appx-tile:hover .appx-rays,
+.appx-tile[aria-pressed=true] .appx-rays,
+.appx-rowbtn:hover .appx-rays { animation: appx-rays 320ms ease-out; transform-origin: center; }
+@keyframes appx-rays { from { opacity: 0.6; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+.appx-tile:hover .appx-mercury rect,
+.appx-tile[aria-pressed=true] .appx-mercury rect,
+.appx-rowbtn:hover .appx-mercury rect { animation: appx-mercury 500ms ease-in-out; }
+@keyframes appx-mercury { from { opacity: 1; transform: scaleY(1); } to { opacity: 1; transform: scaleY(0.7); } }
 @media (prefers-reduced-motion: reduce) {
-  .appx *, .appx *::before, .appx *::after,
-  .wallet-adapter-modal-overlay, .wallet-adapter-modal-wrapper {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .appx, .appx *, .appx *::before, .appx *::after {
+    animation: none !important;
+    transition: none !important;
   }
-  .appx-dot::after, .appx-glyph *, .appx-sky::before, .pm-status-closed { animation: none !important; }
 }
