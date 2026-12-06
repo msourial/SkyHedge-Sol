@@ -70,6 +70,13 @@ export function chipColor(tone: ChipTone): string {
   return C.dryText;
 }
 
+/** Markets status uses the same colors as the chips: green only while trading is open. */
+export function statusTone(label: string): ChipTone {
+  if (/trading open|^live$/i.test(label)) return "live";
+  if (/soon/i.test(label)) return "soon";
+  return "closed";
+}
+
 export function orderCities(names: readonly string[]): string[] {
   const unique = [...new Set(names)];
   return unique.sort((a, b) => {

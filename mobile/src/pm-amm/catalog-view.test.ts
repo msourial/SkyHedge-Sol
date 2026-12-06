@@ -6,7 +6,7 @@ import { mobileListedMarkets } from "../../../shared/pm-amm/client.ts";
 import { chance } from "./view.ts";
 import { C } from "../../../shared/storm-glass.ts";
 import {
-  chipColor, countdownCopy, demoView, orderCities, premiumForPayout, presentMarket, suggestAddress, tenorForSpec, triggerLabel,
+  chipColor, countdownCopy, demoView, orderCities, premiumForPayout, presentMarket, statusTone, suggestAddress, tenorForSpec, triggerLabel,
 } from "./catalog-view.ts";
 import type { CatalogEntries } from "./catalog-view.ts";
 import type { MarketSpec } from "../../../shared/pm-amm/spec.ts";
@@ -44,6 +44,17 @@ test("rain, wind, snow, heat and cold share one unavailable treatment", () => {
     assert.equal(screen.ladder.length, 0);
     assert.equal(screen.hero, null);
   }
+});
+
+test("market status uses green only while trading is open", () => {
+  assert.equal(statusTone("Trading open"), "live");
+  assert.equal(statusTone("Live"), "live");
+  assert.equal(statusTone("Soon"), "soon");
+  assert.equal(statusTone("Trading closed"), "closed");
+  assert.equal(statusTone("Settled"), "closed");
+  assert.equal(chipColor(statusTone("Trading open")), C.mint);
+  assert.equal(chipColor(statusTone("Soon")), C.amber);
+  assert.equal(chipColor(statusTone("Trading closed")), C.dryText);
 });
 
 test("green is only the live chip color", () => {
