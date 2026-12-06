@@ -40,5 +40,7 @@ export async function loadBalances(states:Record<string,MarketAccount>,owner:Pub
   return {musdc:raw[0],positions:Object.fromEntries(addresses.map((a,i)=>[a,{yes:raw[1+i*2],no:raw[2+i*2]}]))};
 }
 export const units = (raw:number|bigint) => (Number(raw)/1e6).toLocaleString('en-US',{maximumFractionDigits:6});
+/** Share counts shown to two decimals. The raw token amount is unchanged. */
+export const shareUnits = (raw:number|bigint) => (Number(raw)/1e6).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 
 export const settledRedemptions = run.transactions.filter(t=>t.label.startsWith('collect:')||t.label.startsWith('creator-winnings:'));

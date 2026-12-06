@@ -224,7 +224,8 @@ test('hedge helper hands selected market, No and exact amount to existing review
  await expect(suggested.getByRole('heading',{name:'Chicago · No'})).toBeVisible();
  const expected=await fixtureQuote(chain.accounts,'4Ti19PT1V5SVYrKZ4XVtYcBHsPUrtVRrSw7RhLgE5VsV','usdcToNo',1123456);
  const units=(raw:number)=>(raw/1e6).toLocaleString('en-US',{maximumFractionDigits:6});
- const sharesBefore=`${units(expected.out)} No`;
+ const shares=(raw:number)=>(raw/1e6).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const sharesBefore=`${shares(expected.out)} No`;
  await expect(suggested.getByText(sharesBefore,{exact:true})).toBeVisible();
  await expect(suggested.getByText(`${units(expected.fee)} mUSDC`,{exact:true})).toBeVisible();
  await chain.change();await page.getByRole('button',{name:'Refresh markets'}).click();

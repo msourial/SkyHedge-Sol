@@ -3,7 +3,7 @@ import type {MarketAccount} from '@pm-amm/sdk';
 import {marketRisk, riskLabel, sizeHedge, suggestHedge, type BuyDirection, type HedgeCatalog, type HedgeResult, type HedgeSuggestion} from '@shared/pm-amm/hedge-helper';
 import {MAX_MESSAGES, MAX_MESSAGE_CHARS, type ChatMessage, type ChatResult, type ProposedTrade} from '@shared/pm-amm/helper-chat';
 import {marketState} from '@shared/pm-amm/trading';
-import {units} from '@/lib/pm-amm';
+import {shareUnits, units} from '@/lib/pm-amm';
 import {ShareHedge} from '@/components/share-hedge';
 import {formatBudget} from '@shared/pm-amm/share-link';
 import {rainFace, replyInCityUnits} from '@shared/pm-amm/display-units';
@@ -68,7 +68,7 @@ function SuggestionCard({suggestion, canReview, busy, onReview}: {suggestion: He
     <p className="appx-helper-bubble">{prettyDates(replyInCityUnits(suggestion.reason))}</p>
     <h3>{suggestion.market.spec.city} · {side}</h3>
     <p className="appx-helper-meta">Rain · {windowLabel(suggestion.market.spec)} · strike ≥ {rainFace(suggestion.market.spec).label}</p>
-    <dl className="pm-helper-fields"><div><dt>You pay (estimate)</dt><dd>{units(suggestion.q.amount)} mUSDC</dd></div><div><dt>Shares (estimate)</dt><dd>{units(suggestion.q.out)} {side}</dd></div><div><dt>Fee included (estimate)</dt><dd>{units(suggestion.q.fee)} mUSDC</dd></div></dl>
+    <dl className="pm-helper-fields"><div><dt>You pay (estimate)</dt><dd>{units(suggestion.q.amount)} mUSDC</dd></div><div><dt>Shares (estimate)</dt><dd>{shareUnits(suggestion.q.out)} {side}</dd></div><div><dt>Fee included (estimate)</dt><dd>{units(suggestion.q.fee)} mUSDC</dd></div></dl>
     <p className="appx-helper-note">A live Devnet quote. Nothing trades until you review and confirm.</p>
     <div className="appx-helper-actions">
       <button type="button" className="appx-helper-send" disabled={busy || !canReview} onClick={() => onReview(suggestion)}>Review this trade</button>
