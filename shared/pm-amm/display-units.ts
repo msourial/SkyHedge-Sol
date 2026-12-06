@@ -37,6 +37,16 @@ export function exactInchAmount(mm: number): string | null {
   return Number.isInteger(inches) ? String(inches) : inches.toFixed(1);
 }
 
+/** True when a US rain/snow threshold is a half-inch step that NOAA can record exactly (0.5, 1, 2, …). */
+export function isExactInchRain(thresholdTenths: number): boolean {
+  return exactInchAmount(thresholdTenths / 10) !== null;
+}
+
+/** US rain strikes that would display as a converted fraction, e.g. 0.39 in or 0.98 in. Canada stays metric. */
+export function isUsNonRoundInchRain(spec: { city: string; thresholdTenths: number }): boolean {
+  return usesImperial(spec.city) && !isExactInchRain(spec.thresholdTenths);
+}
+
 function face(amount: string, unit: string, joined = `${amount} ${unit}`): TriggerFace {
   return { amount, unit, label: joined, more: `${unit} or more`, below: unit };
 }

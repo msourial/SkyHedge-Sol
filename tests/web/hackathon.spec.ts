@@ -29,7 +29,7 @@ test('share link prefills review at 390px and does not send', async ({page}) => 
   await page.setViewportSize({width: 390, height: 844});
   await page.goto('/app');
   await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
-  await page.getByRole('button', {name: 'Select Chicago 0.39 in 2026-12-08 market', exact: true}).click();
+  await page.getByRole('button', {name: 'Select New York 0.5 in 2026-12-14 market', exact: true}).click();
   await page.getByRole('button', {name: 'No', exact: true}).click();
   await page.getByLabel('Amount · mUSDC').fill('10');
   await page.getByRole('button', {name: 'Review trade', exact: true}).click();
@@ -50,7 +50,7 @@ test('share link prefills review at 390px and does not send', async ({page}) => 
   await page.goto(copied);
   await expect(page.getByRole('heading', {name: 'Review your trade'})).toBeVisible();
   await expect(page.getByRole('region', {name: 'Review trade'})).toContainText('10 mUSDC');
-  await expect(page.locator('.pm-ticket').getByRole('heading', {name: 'Chicago', exact: true})).toBeVisible();
+  await expect(page.locator('.pm-ticket').getByRole('heading', {name: 'New York', exact: true})).toBeVisible();
   await expect(page.getByText(/No shares$/)).toBeVisible();
   expect(sends).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

@@ -5,6 +5,7 @@ import { CaretDown } from '@phosphor-icons/react';
 import { marketState } from '@shared/pm-amm/trading';
 import type { MarketSpec } from '@shared/pm-amm/spec';
 import { marketSelectName, rainFace } from '@shared/pm-amm/display-units';
+import { suggestListedAddress } from '@shared/pm-amm/leaderboard';
 import { money2, orderCities, placeName, pricePerHundred, wholeChance, windowLabel } from './present';
 import { PERILS, PerilAvatar, TabIcon, type Peril } from './glyphs';
 import { Hero, MarketArticle, Soon } from './market-rows';
@@ -59,8 +60,8 @@ export function AppHome(props: {
   const lot = state && tradable ? pricePerHundred(state, props.side, props.now) : null;
   const payText = props.amount && Number.isFinite(Number(props.amount)) ? `${Number(props.amount).toFixed(2)} mUSDC` : lot ? `${money2(lot.premiumRaw)} mUSDC` : '—';
   const pickCity = (name: string) => {
-    const row = live.find(([, entry]) => entry.spec.city === name);
-    if (row) props.onPick(row[0]);
+    const inNamed = Object.fromEntries(live.filter(([, entry]) => entry.spec.city === name));
+    if (Object.keys(inNamed).length) props.onPick(suggestListedAddress(inNamed, props.now, name));
     setCityOpen(false);
   };
   const dock = props.tab === 'protect' && peril === 'rain' && spec && !props.review ? (

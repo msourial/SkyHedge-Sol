@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {owner,fundMockWallet,activityTransaction,catalog,fixtureQuote} from './pm-fixture';
-import {marketSelectName, rainFace} from '../../shared/pm-amm/display-units';
+import {marketSelectName, rainFace, isUsNonRoundInchRain} from '../../shared/pm-amm/display-units';
 import {mockChain} from './mock-chain';
 test('landing keeps app and native download links',async({page})=>{
  await page.goto('/');await expect(page.getByRole('link',{name:'Open app'})).toHaveAttribute('href','/app');await expect(page.getByRole('link',{name:'Download APK'})).toHaveAttribute('href','https://github.com/msourial/SkyHedge-Sol/releases');
@@ -10,9 +10,12 @@ test('app deep links, real catalog strikes, verification and mobile layout',asyn
  await page.goto('/app');await expect(page.getByRole('heading',{level:1,name:'New York'})).toBeVisible();
  await expect(page.getByText('Central Park, NYC').first()).toBeVisible();
  await expect(page.getByText('50%',{exact:true}).first()).toBeVisible();
- for(const entry of Object.values(catalog).filter(e=>!e.hidden&&!e.spec.historicalDemo)){await expect(page.getByRole('button',{name:marketSelectName(entry.spec),exact:true})).toBeVisible();}
- for(const city of ['Seattle','Miami'])await expect(page.getByRole('button',{name:new RegExp('Select '+city)})).toHaveCount(0);
- await expect(page.getByText("O'Hare",{exact:true}).first()).toBeVisible();
+ for(const entry of Object.values(catalog).filter(e=>!e.hidden&&!e.spec.historicalDemo&&!isUsNonRoundInchRain(e.spec))){await expect(page.getByRole('button',{name:marketSelectName(entry.spec),exact:true})).toBeVisible();}
+ for(const city of ['Seattle','Miami','Chicago'])await expect(page.getByRole('button',{name:new RegExp('Select '+city)})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'0.5 in',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'1 in',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'2 in',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'0.39 in',exact:true})).toHaveCount(0);
  await page.getByRole('article').filter({hasText:'TORONTO INTL A'}).filter({hasText:'10 mm'}).first().getByText('How to verify',{exact:true}).click();
  await expect(page.getByRole('link',{name:'Re-check Environment Canada observations ↗'}).first()).toHaveAttribute('href',/weather\.gc\.ca/);
  await page.goto('/app/activity');
@@ -135,13 +138,13 @@ test('slow history times out without blocking market cards',async({page})=>{
  await page.goto('/app/activity');const stats=page.getByRole('region',{name:'Public market activity'});
  await expect(stats.getByText('Reading on-chain trade history…')).toBeVisible();
  await page.clock.fastForward(20001);await expect(stats.getByRole('alert')).toContainText('took too long');
- await page.getByRole('link',{name:'Markets',exact:true}).click();await expect(page.getByText("O'Hare",{exact:true}).first()).toBeVisible();await page.getByRole('link',{name:'Public activity',exact:true}).click();
+ await page.getByRole('link',{name:'Markets',exact:true}).click();await expect(page.getByText('Central Park, NYC',{exact:true}).first()).toBeVisible();await page.getByRole('link',{name:'Public activity',exact:true}).click();
 });
 
-test('mid-December New York and Chicago thresholds stay explicit in ticket, review and positions',async({page})=>{
+test('mid-December New York round-inch thresholds stay explicit in ticket and review, and Wallet still shows existing off-inch positions',async({page})=>{
  await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();
  await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
- for(const {city,thresholdTenths,station} of [{city:'New York',thresholdTenths:254,station:'NY CITY CNTRL PARK'},{city:'Chicago',thresholdTenths:50,station:'CHICAGO OHARE INTL AP'}]){
+ for(const {city,thresholdTenths,station} of [{city:'New York',thresholdTenths:127,station:'NY CITY CNTRL PARK'},{city:'New York',thresholdTenths:254,station:'NY CITY CNTRL PARK'}]){
   const shown=rainFace({city,thresholdTenths}).label;
   await page.getByRole('link',{name:'Markets',exact:true}).click();await page.getByRole('button',{name:marketSelectName({city,thresholdTenths,start:'2026-12-14'}),exact:true}).click();
   await expect(page.getByTestId('ticket-strike')).toHaveText(`Rain ≥ ${shown} · ${station}`);
@@ -218,11 +221,11 @@ test('hedge helper hands selected market, No and exact amount to existing review
  page.on('request',request=>{if(request.url().startsWith('https://api.devnet.solana.com')&&request.postDataJSON()?.method==='sendTransaction')sends++;});
  await page.goto('/app');await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
  await page.getByText('Ask the hedge helper',{exact:true}).click();const helper=page.getByRole('region',{name:'Hedge helper'});
- await helper.getByLabel('Describe your weather hedge').fill('I am in Chicago, hedge against no rainfall from Dec 8 to Dec 9, budget 1.123456 dollars');
+ await helper.getByLabel('Describe your weather hedge').fill('I am in New York, hedge against no rainfall from Dec 14 to Dec 16, budget 1.123456 dollars');
  await helper.getByRole('button',{name:'Send'}).click();
  const suggested=helper.getByRole('article',{name:'Suggested trade'});
- await expect(suggested.getByRole('heading',{name:'Chicago · No'})).toBeVisible();
- const expected=await fixtureQuote(chain.accounts,'4Ti19PT1V5SVYrKZ4XVtYcBHsPUrtVRrSw7RhLgE5VsV','usdcToNo',1123456);
+ await expect(suggested.getByRole('heading',{name:'New York · No'})).toBeVisible();
+ const expected=await fixtureQuote(chain.accounts,'3J5JG8XRJPNaHWEUjq78yz8oCdbQwWvN34DQJ3cpBYW4','usdcToNo',1123456);
  const units=(raw:number)=>(raw/1e6).toLocaleString('en-US',{maximumFractionDigits:6});
  const shares=(raw:number)=>(raw/1e6).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  const sharesBefore=`${shares(expected.out)} No`;
@@ -238,7 +241,7 @@ test('hedge helper hands selected market, No and exact amount to existing review
  await helper.getByRole('button',{name:'Review this trade'}).click();
  const review=page.getByRole('region',{name:'Review trade'});
  await expect(review.getByRole('heading',{name:'Review your trade'})).toBeFocused();
- await expect(page.locator('.pm-ticket').getByRole('heading',{name:'Chicago',exact:true})).toBeVisible();
+ await expect(page.locator('.pm-ticket').getByRole('heading',{name:'New York',exact:true})).toBeVisible();
  await expect(review.getByText('1.123456 mUSDC',{exact:true})).toBeVisible();
  await expect(review.getByText(/^[\d.]+ No shares$/)).toBeVisible();
  await expect(review.getByText('0.022469 mUSDC',{exact:true})).toBeVisible();
@@ -298,7 +301,7 @@ test('hedge helper shows unavailable live state without an invented estimate or 
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/app');
  await page.getByText('Ask the hedge helper',{exact:true}).click();const helper=page.getByRole('region',{name:'Hedge helper'});
- await helper.getByLabel('Describe your weather hedge').fill('New York rain Dec 8 to Dec 9 budget 20');
+ await helper.getByLabel('Describe your weather hedge').fill('New York rain Dec 14 to Dec 16 budget 20');
  await helper.getByRole('button',{name:'Send'}).click();
  await expect(helper.getByText(/no positive trade can be quoted/)).toBeVisible();
  await expect(helper.getByRole('article',{name:'Suggested trade'})).toHaveCount(0);

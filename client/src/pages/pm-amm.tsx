@@ -21,6 +21,7 @@ import {APP_TITLE} from '@/lib/site';
 import {positionEyebrow, awaitingLabel, trustParagraph, verifyLinkLabel, sourceQueryUrl, marketEyebrow} from '@shared/pm-amm/copy';
 import {parseHedgeShare} from '@shared/pm-amm/share-link';
 import {countdownLabel, plannedStatus, chainStatus} from '@shared/pm-amm/market-status';
+import {suggestListedAddress} from '@shared/pm-amm/leaderboard';
 import {plannedShortWindow} from '@shared/pm-amm/short-window';
 import '@solana/wallet-adapter-react-ui/styles.css';
 import './pm-amm.css';
@@ -51,7 +52,7 @@ function Trading() {
   const [markets,setMarkets]=useState<Record<string,MarketAccount>>({});
   const [balances,setBalances]=useState<Awaited<ReturnType<typeof loadBalances>>|null>(null);
   const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[review,setReview]=useState<Review|null>(null);
-  const [amount,setAmount]=useState(''),[selected,setSelected]=useState(Object.keys(listedMarkets)[0]),[side,setSide]=useState<SwapDirection>('usdcToYes');
+  const [amount,setAmount]=useState(''),[selected,setSelected]=useState(()=>suggestListedAddress(listedMarkets, Math.floor(Date.now()/1000))),[side,setSide]=useState<SwapDirection>('usdcToYes');
   const actionInFlight=useRef(false);
   const [pending,setPending]=useState<string|null>(null);
   const [storageError,setStorageError]=useState('');
@@ -74,8 +75,9 @@ function Trading() {
   useEffect(()=> {setReview(null);setBalances(null);setLastTx({});try{setPending(owner?localStorage.getItem('skyhedge-pm-pending:'+owner.toBase58()):null);setStorageError('');}catch{setPending(null);setStorageError('Browser storage is unavailable. Enable it to trade safely; wallet balance reads still work.');}void refresh();},[refresh]);
   useEffect(()=>{if(burnerActive&&burner.status==='ready')void refresh();},[burnerActive,burner.status,refresh]);
   useEffect(()=> {const timer=setInterval(()=>{if(!document.hidden)void refresh();},15000);return()=>clearInterval(timer);},[refresh]);
+  const now=Math.floor(Date.now()/1000);
   const viewingPlanned=!!planned && selected===planned.id;
-  const ticketSpec=catalog[selected]?.spec ?? (viewingPlanned?planned.spec:listedMarkets[Object.keys(listedMarkets)[0]].spec);
+  const ticketSpec=catalog[selected]?.spec ?? (viewingPlanned?planned.spec:listedMarkets[suggestListedAddress(listedMarkets, now)].spec);
   const chain=markets[selected];
   async function perform(action:()=>Promise<string>,address:string) {
     if(!owner||actionInFlight.current)throw Error('A wallet action is already in progress');
@@ -126,7 +128,6 @@ function Trading() {
     if(!sdk||!owner||busy||actionInFlight.current)return;setBusy(true);setError('');
     try {const ownerAtSend=owner.toBase58();const signature=await perform(()=>sdk.send.claimWinnings(new PublicKey(address)),address);if(activeOwner.current!==ownerAtSend)return;setLastTx(t=>({...t,[address]:signature}));setNotice('Collected on devnet.');await refresh();if(burnerActive)await burner.refresh();}catch(e){setError(`${message(e)} Check your wallet history before trying again.`);}finally{setBusy(false);}
   }
-  const now=Math.floor(Date.now()/1000);
   const plannedChip=planned?plannedStatus(planned.spec.endTs,now):null;
   const shortChip=viewingPlanned?plannedChip:null;
   const tab:AppTab=location.pathname.endsWith('/activity')?'activity':positions?'wallet':location.pathname.endsWith('/protect')?'protect':'markets';
