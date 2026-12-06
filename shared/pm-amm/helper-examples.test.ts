@@ -6,10 +6,11 @@ import catalog from './markets.devnet.json';
 import { suggestHedge, type HedgeCatalog } from './hedge-helper.ts';
 import { formatTrigger } from './display-units.ts';
 import { helperExamples } from './helper-examples.ts';
+import { visibleCatalog } from './leaderboard.ts';
 
 const now = new Date('2026-12-05T12:00:00Z');
 const nowSec = Math.floor(now.getTime() / 1000);
-const listed = Object.fromEntries(Object.entries(catalog).filter(([, entry]) => !entry.hidden)) as HedgeCatalog;
+const listed = visibleCatalog(catalog) as HedgeCatalog;
 const fixed = (n: number) => new BN(BigInt(Math.round(n * 2 ** 32)).toString()).shln(16);
 
 function openState(endTs: number): MarketAccount {
@@ -20,9 +21,9 @@ function openState(endTs: number): MarketAccount {
 test('New York chips use round inches from live markets and skip the October window', () => {
   const chips = helperExamples(listed, 'New York', nowSec).map((chip) => chip.text);
   assert.ok(chips.length >= 3 && chips.length <= 4);
-  assert.ok(chips.some((text) => text === 'New York rain next week, budget 20 mUSDC'));
+  assert.ok(chips.some((text) => text === 'New York rain Dec 14-16, budget 20 mUSDC'));
   assert.ok(chips.some((text) => text.includes('over 1 inch') && text.includes('Dec 14-16') && text.includes('budget 25 mUSDC')));
-  assert.ok(chips.some((text) => text === "I'm running an outdoor event in New York next week, what can I hedge?"));
+  assert.ok(chips.some((text) => text === "I'm running an outdoor event in New York Dec 14-16, what can I hedge?"));
   assert.ok(chips.every((text) => !text.includes('mm') && !text.includes('0.98') && !/Oct/.test(text) && !/Montreal/.test(text) && !/snow/.test(text)));
 });
 
