@@ -194,6 +194,45 @@
 }
 .appx-waitrow button { min-height: 44px; border: 0; border-radius: 12px; background: var(--appx-glacier); color: #0B1220; font-weight: 700; padding: 0 14px; }
 .appx-waitmsg { margin: 8px 0 0; color: #FFB020; font-size: 13px; }
+.appx-helper { background: var(--appx-s1); border-radius: 24px; padding: 16px; margin: 20px 0 8px; }
+.appx-helper-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.appx-helper-head h2 { margin: 0; }
+.appx-helper-lead { margin: 0 0 12px; color: var(--appx-fg2); font-size: 14px; line-height: 20px; }
+.appx-helper-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.appx-helper-chips button { text-align: left; border-radius: 999px; border: 1px solid var(--appx-line); background: var(--appx-bg); color: var(--appx-fg); padding: 8px 12px; min-height: 36px; font-size: 13px; font-weight: 600; line-height: 18px; max-width: 100%; }
+.appx-helper-chips button:hover { background: var(--appx-raised); }
+.appx-helper-chips button:active { transform: scale(0.98); }
+.appx-helper-log { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow: auto; margin-bottom: 12px; }
+.appx-helper-user, .appx-helper-bot { border-radius: 16px; padding: 12px 14px; overflow-wrap: anywhere; }
+.appx-helper-user { align-self: flex-end; max-width: 92%; background: var(--appx-raised); }
+.appx-helper-user p, .appx-helper-bot p { margin: 0 0 8px; }
+.appx-helper-user p:last-child, .appx-helper-bot p:last-child { margin-bottom: 0; }
+.appx-helper-bot { background: var(--appx-bg); border: 1px solid var(--appx-line); }
+.appx-helper-label { display: block; margin: 0 0 6px; color: var(--appx-fg2); font-size: 13px; }
+.appx-helper-form { display: flex; align-items: flex-end; gap: 8px; }
+.appx-helper-input { flex: 1; min-width: 0; width: 100%; min-height: 48px; max-height: 90px; resize: none; text-align: left; border: 1px solid var(--appx-line); border-radius: 16px; background: var(--appx-bg); color: var(--appx-fg); padding: 12px 14px; font: 400 16px/22px Inter, sans-serif; }
+.appx-helper-input::placeholder { color: var(--appx-fg2); }
+.appx-helper-send { flex: 0 0 auto; width: auto; min-height: 48px; margin: 0; padding: 0 16px; border: 0; border-radius: 999px; background: var(--appx-glacier); color: #0B1220; font-weight: 700; font-size: 15px; }
+.appx-helper-send:disabled { background: var(--appx-s2); color: var(--appx-fg2); opacity: 1; }
+.appx-helper-clear { background: transparent; border: 0; color: var(--appx-glacier); font-weight: 600; font-size: 13px; min-height: 36px; padding: 0 4px; }
+.appx-helper-note { margin: 10px 0 0; color: var(--appx-fg2); font-size: 12px; line-height: 16px; }
+.appx-helper-card { background: var(--appx-s2); border-radius: 16px; padding: 12px; margin-top: 8px; }
+.appx-helper-card h3, .appx-helper-parsed h3 { margin: 0 0 6px; font-family: Inter, sans-serif; font-size: 16px; font-weight: 650; }
+.appx-helper .pm-helper-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 10px 0; }
+.appx-helper dt { color: var(--appx-fg2); font-size: 12px; }
+.appx-helper dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; font-weight: 650; }
+.appx-helper-card .appx-helper-send { width: 100%; margin-top: 8px; }
+.appx-helper-typing { display: inline-flex; gap: 4px; }
+.appx-helper-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--appx-fg2); }
+.appx-helper ul { margin: 8px 0 0; padding-left: 18px; color: var(--appx-fg2); }
+@media (max-width: 380px) {
+  .appx-helper-form { flex-direction: column; align-items: stretch; }
+  .appx .appx-helper-send { width: 100%; }
+}
+.appx .appx-helper-chips button { color: var(--appx-fg); background: var(--appx-bg); border: 1px solid var(--appx-line); }
+.appx .appx-helper-send { color: #0B1220; background: var(--appx-glacier); }
+.appx .appx-helper-send:disabled { color: var(--appx-fg2); background: var(--appx-s2); opacity: 1; }
+.appx .appx-helper-clear { color: var(--appx-glacier); background: transparent; border: 0; }
 .appx details { margin-top: 16px; }
 .appx :focus-visible { outline: 2px solid var(--appx-glacier); outline-offset: 3px; }
 @media (min-width: 800px) {

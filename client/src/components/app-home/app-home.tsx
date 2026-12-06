@@ -98,7 +98,7 @@ export function AppHome(props: {
                   })}
                 </section>
               )}
-              <details><summary>Ask the hedge helper</summary><div>{props.helper}</div></details>
+              {props.helper}
               <p style={{ marginTop: 16 }}><Link to="/app/activity">Public activity</Link></p>
             </>
           )}

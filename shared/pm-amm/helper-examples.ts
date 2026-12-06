@@ -54,7 +54,7 @@ function roundStrike(city: string, peril: PerilWord, metric: number, peers: { me
     const asked = Math.round(inches * 25.4 * 10);
     const nearest = peers.reduce((best, peer) => Math.abs(peer.metric * 10 - asked) < Math.abs(best.metric * 10 - asked) ? peer : best);
     if (nearest.metric !== metric || Math.abs(nearest.metric * 10 - asked) > 64) return null;
-    return `${Number.isInteger(inches) ? String(inches) : inches.toFixed(1)} in`;
+    return `${Number.isInteger(inches) ? String(inches) : inches.toFixed(1)} inch`;
   }
   if (peril === 'wind' && usesImperial(city)) {
     const mph = Math.round((metric * 2.2369362920544) / 5) * 5;
