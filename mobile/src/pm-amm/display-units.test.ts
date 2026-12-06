@@ -22,6 +22,15 @@ test("US rain and snow convert millimetres to inches at two decimals", () => {
   assert.equal(formatTrigger("New York", "rain", 10).below, "in");
 });
 
+test("exact inch thresholds print without trailing zeros", () => {
+  assert.equal(formatTrigger("New York", "rain", 12.7).label, "0.5 in");
+  assert.equal(formatTrigger("New York", "rain", 12.7).amount, "0.5");
+  assert.equal(formatTrigger("New York", "rain", 25.4).label, "1 in");
+  assert.equal(formatTrigger("New York", "rain", 50.8).label, "2 in");
+  assert.equal(formatTrigger("Chicago", "snow", 50.8).more, "in or more");
+  assert.equal(formatTrigger("Toronto", "rain", 12.7).label, "12.7 mm");
+});
+
 test("Canada and other cities keep whole millimetres", () => {
   const toronto = formatTrigger("Toronto", "rain", 10);
   assert.equal(toronto.label, "10 mm");
