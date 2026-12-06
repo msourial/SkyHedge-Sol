@@ -8,6 +8,7 @@ import {ShareHedge} from '@/components/share-hedge';
 import {formatBudget} from '@shared/pm-amm/share-link';
 import {rainFace, replyInCityUnits} from '@shared/pm-amm/display-units';
 import {helperExamples} from '@shared/pm-amm/helper-examples';
+import {windowLabel} from '@/components/app-home/present';
 
 type UiMessage =
   | {id: number; role: 'user'; text: string}
@@ -51,21 +52,28 @@ function tradeSuggestion(trade: ProposedTrade, reason: string, catalog: HedgeCat
 }
 
 function strikeText(request: {strikeLabel?: string; thresholdTenths?: number; location?: string} | undefined): string {
-  if (request?.strikeLabel) return request.strikeLabel;
+  if (request?.strikeLabel) return `≥ ${request.strikeLabel}`;
   if (request?.thresholdTenths == null) return 'Any listed strike';
   const label = request.location ? rainFace({city: request.location, thresholdTenths: request.thresholdTenths}).label : `${request.thresholdTenths / 10} mm`;
   return `≥ ${label}`;
 }
 
+function prettyDates(text: string): string {
+  return text.replace(/(\d{4}-\d{2}-\d{2}) (?:to|–) (\d{4}-\d{2}-\d{2})/g, (_, start: string, end: string) => windowLabel({start, end}));
+}
+
 function SuggestionCard({suggestion, canReview, busy, onReview}: {suggestion: HedgeSuggestion; canReview: boolean; busy: boolean; onReview: (s: HedgeSuggestion) => void}) {
   const side = suggestion.direction === 'usdcToYes' ? 'Yes' : 'No';
   return <article aria-label="Suggested trade" className="appx-helper-card">
+    <p className="appx-helper-bubble">{prettyDates(replyInCityUnits(suggestion.reason))}</p>
     <h3>{suggestion.market.spec.city} · {side}</h3>
-    <p>Rain · {suggestion.market.spec.start} – {suggestion.market.spec.end} · strike ≥ {rainFace(suggestion.market.spec).label}</p>
+    <p className="appx-helper-meta">Rain · {windowLabel(suggestion.market.spec)} · strike ≥ {rainFace(suggestion.market.spec).label}</p>
     <dl className="pm-helper-fields"><div><dt>You pay (estimate)</dt><dd>{units(suggestion.q.amount)} mUSDC</dd></div><div><dt>Shares (estimate)</dt><dd>{units(suggestion.q.out)} {side}</dd></div><div><dt>Fee included (estimate)</dt><dd>{units(suggestion.q.fee)} mUSDC</dd></div></dl>
     <p className="appx-helper-note">A live Devnet quote. Nothing trades until you review and confirm.</p>
-    <button type="button" className="appx-helper-send" disabled={busy || !canReview} onClick={() => onReview(suggestion)}>Review this trade</button>
-    <ShareHedge market={suggestion.address} side={suggestion.direction === 'usdcToYes' ? 'yes' : 'no'} budget={formatBudget(suggestion.q.amount)}/>
+    <div className="appx-helper-actions">
+      <button type="button" className="appx-helper-send" disabled={busy || !canReview} onClick={() => onReview(suggestion)}>Review this trade</button>
+      <ShareHedge market={suggestion.address} side={suggestion.direction === 'usdcToYes' ? 'yes' : 'no'} budget={formatBudget(suggestion.q.amount)}/>
+    </div>
     {!canReview && <p className="appx-helper-note">Wait for the demo wallet or connect Phantom to review this trade.</p>}
   </article>;
 }
@@ -77,13 +85,13 @@ function BasicReply({query, catalog, markets, canReview, busy, onReview}: {query
   const request = result.request, suggestion = result.suggestion;
   return <div className="appx-helper-parsed">
     <h3>Parsed request</h3>
-    <dl className="pm-helper-fields"><div><dt>Location</dt><dd>{request?.location ?? 'Needed'}</dd></div><div><dt>Weather risk</dt><dd>{request?.riskType ? riskLabel(request.riskType) : 'Needed'}</dd></div><div><dt>Dates</dt><dd>{request?.startDate && request.endDate ? `${request.startDate} – ${request.endDate}` : 'Needed'}</dd></div><div><dt>Strike</dt><dd>{strikeText(request)}</dd></div><div><dt>Budget</dt><dd>{request?.maxPay ? `${request.maxPay} mUSDC` : 'Needed'}</dd></div></dl>
+    <dl className="pm-helper-fields"><div><dt>Location</dt><dd>{request?.location ?? 'Needed'}</dd></div><div><dt>Weather risk</dt><dd>{request?.riskType ? riskLabel(request.riskType) : 'Needed'}</dd></div><div><dt>Dates</dt><dd>{request?.startDate && request.endDate ? windowLabel({start: request.startDate, end: request.endDate}) : 'Needed'}</dd></div><div><dt>Strike</dt><dd>{strikeText(request)}</dd></div><div><dt>Budget</dt><dd>{request?.maxPay ? `${request.maxPay} mUSDC` : 'Needed'}</dd></div></dl>
     <p>{result.message}</p>
     {!!result.issues.length && <ul>{result.issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
-    {suggestion && <><SuggestionCard suggestion={suggestion} canReview={canReview} busy={busy} onReview={onReview}/><p>{replyInCityUnits(suggestion.reason)}</p></>}
+    {suggestion && <SuggestionCard suggestion={suggestion} canReview={canReview} busy={busy} onReview={onReview}/>}
     {!!result.closest.length && <div><h3>Closest markets</h3><ul className="pm-helper-closest">{result.closest.map(entry => <li key={entry.address}>
       <strong>{entry.market.spec.city}</strong> · {riskLabel(marketRisk(entry.market))}<br/>
-      {entry.market.spec.start} – {entry.market.spec.end} · strike ≥ {rainFace(entry.market.spec).label}<br/>
+      {windowLabel(entry.market.spec)} · strike ≥ {rainFace(entry.market.spec).label}<br/>
       <span>{entry.status}</span>{entry.differences.map(difference => <p key={difference}>{difference}</p>)}
     </li>)}</ul></div>}
   </div>;
@@ -138,7 +146,7 @@ export function HedgeHelper({catalog, markets, canReview, busy, onReview}: {cata
         if (m.role === 'user') return <div key={m.id} className="appx-helper-user"><p>{m.text}</p></div>;
         if (m.mode === 'gemini') {
           const suggestion = m.trade ? tradeSuggestion(m.trade, m.text, catalog, markets) : undefined;
-          return <div key={m.id} className="appx-helper-bot"><p>{m.text}</p>
+          return <div key={m.id} className="appx-helper-bot"><p className="appx-helper-bubble">{m.text}</p>
             {m.rejected && <p className="appx-helper-note">{m.rejected}</p>}
             {typeof suggestion === 'string' && <p className="appx-helper-note">{suggestion}</p>}
             {suggestion && typeof suggestion !== 'string' && <SuggestionCard suggestion={suggestion} canReview={canReview} busy={busy} onReview={onReview}/>}
@@ -153,7 +161,7 @@ export function HedgeHelper({catalog, markets, canReview, busy, onReview}: {cata
     <form onSubmit={submit}>
       <label className="appx-helper-label" htmlFor="hedge-request">Describe your weather hedge</label>
       <div className="appx-helper-form">
-        <textarea ref={field} id="hedge-request" rows={1} value={input} onChange={event => { setInput(event.target.value); const el = event.target; el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 90)}px`; }} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send(input); } }} maxLength={MAX_MESSAGE_CHARS} placeholder="Rain in a city, budget in mUSDC" aria-describedby="hedge-parser-note" autoComplete="off" className="appx-helper-input"/>
+        <textarea ref={field} id="hedge-request" rows={1} value={input} onChange={event => { setInput(event.target.value); const el = event.target; el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 90)}px`; }} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send(input); } }} maxLength={MAX_MESSAGE_CHARS} placeholder="e.g. NYC rain, 20 mUSDC" aria-describedby="hedge-parser-note" autoComplete="off" className="appx-helper-input"/>
         <button type="submit" className="appx-helper-send" disabled={busy || pending || !input.trim()}>Send</button>
       </div>
     </form>

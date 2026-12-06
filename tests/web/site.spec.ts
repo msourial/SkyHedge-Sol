@@ -180,12 +180,12 @@ test('hedge helper suggests the Montreal 10 mm market from a snow request',async
  await helper.getByLabel('Describe your weather hedge').press('Enter');
  await expect(helper.getByText('One trade to review.')).toBeVisible();
  await expect(helper.getByText('Montreal',{exact:true})).toBeVisible();
- await expect(helper.getByText('2026-12-14 – 2026-12-16',{exact:true})).toBeVisible();
+ await expect(helper.getByText('Dec 14–16',{exact:true})).toBeVisible();
  await expect(helper.locator('.pm-helper-fields').first().getByText('20 mUSDC',{exact:true})).toBeVisible();
  const suggested=helper.getByRole('article',{name:'Suggested trade'});
  await expect(suggested.getByRole('heading',{name:'Montreal · Yes'})).toBeVisible();
  await expect(suggested.getByText(/strike ≥ 10 mm/)).toBeVisible();
- await expect(suggested.getByText('Rain · 2026-12-14 – 2026-12-16 · strike ≥ 10 mm')).toBeVisible();
+ await expect(suggested.getByText('Rain · Dec 14–16 · strike ≥ 10 mm')).toBeVisible();
  await expect(helper.getByRole('button',{name:'Review this trade'})).toBeVisible();
  await expect(helper.getByRole('heading',{name:'Closest markets'})).toHaveCount(0);
  await expect(helper.getByText('Seattle',{exact:true})).toHaveCount(0);
@@ -200,7 +200,7 @@ test('hedge helper parses rain in Toronto next week and Montreal over 10mm',asyn
  await helper.getByRole('button',{name:'Send'}).click();
  await expect(helper.getByText('Toronto',{exact:true})).toBeVisible();
  await expect(helper.getByText('rain',{exact:true})).toBeVisible();
- await expect(helper.getByText('2026-11-16 – 2026-11-22',{exact:true})).toBeVisible();
+ await expect(helper.getByText('Nov 16–22',{exact:true})).toBeVisible();
  await expect(helper.getByText('Add a budget in mUSDC.')).toBeVisible();
  await expect(helper.getByRole('button',{name:'Review this trade'})).toHaveCount(0);
  await helper.getByLabel('Describe your weather hedge').fill('Montreal over 10mm');
