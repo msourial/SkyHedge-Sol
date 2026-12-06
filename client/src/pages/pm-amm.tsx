@@ -50,7 +50,7 @@ function Trading() {
   const owner=burnerActive?burner.publicKey:wallet.publicKey;
   const [markets,setMarkets]=useState<Record<string,MarketAccount>>({});
   const [balances,setBalances]=useState<Awaited<ReturnType<typeof loadBalances>>|null>(null);
-  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[review,setReview]=useState<Review|null>(null);
+  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[review,setReview]=useState<Review|null>(null),[celebrate,setCelebrate]=useState(false);
   const [amount,setAmount]=useState(''),[selected,setSelected]=useState(Object.keys(listedMarkets)[0]),[side,setSide]=useState<SwapDirection>('usdcToYes');
   const actionInFlight=useRef(false);
   const [pending,setPending]=useState<string|null>(null);
@@ -119,7 +119,7 @@ function Trading() {
       if(activeOwner.current!==review.owner)throw Error('Wallet changed. Review again.');
       const signature=await perform(()=>sdk.send.swap(new PublicKey(review.address),review.direction,review.amount,review.q.minimum),review.address);
       if(activeOwner.current!==review.owner)return;
-      setLastTx(t=>({...t,[review.address]:signature}));setReview(null);setNotice('Trade confirmed on devnet.');await refresh();if(burnerActive)await burner.refresh();
+      setLastTx(t=>({...t,[review.address]:signature}));setReview(null);setNotice('Trade confirmed on devnet.');setCelebrate(true);window.setTimeout(()=>setCelebrate(false), window.matchMedia('(prefers-reduced-motion: reduce)').matches?160:720);await refresh();if(burnerActive)await burner.refresh();
     }catch(e){setError(`${message(e)} If a transaction was sent, check your wallet history before trying again.`);setReview(null);}finally{setBusy(false);}
   }
   async function collect(address:string) {
@@ -162,6 +162,7 @@ function Trading() {
     onReview={()=>reviewTrade()}
     openCovers={balances?Object.values(balances.positions).filter(b=>b.yes+b.no>0n).length:0}
     verify={address=><Verification address={address}/>}
+    celebrate={celebrate}
     tools={<button type="button" className="appx-iconbtn" onClick={()=>void refresh()} aria-label="Refresh markets"><RefreshCw size={16}/></button>}
     balance={balances&&<div className="pm-balance"><Wallet size={18}/><span>{units(balances.musdc)} mUSDC available</span>{owner&&<small title={owner.toBase58()}>{owner.toBase58().slice(0,4)}…{owner.toBase58().slice(-4)}</small>}</div>}
     alerts={<>
@@ -174,7 +175,7 @@ function Trading() {
       {notice&&<p role="status" className="pm-notice">{notice}</p>}
       {lastTx[selected]&&<a href={explorer(lastTx[selected])} target="_blank" rel="noreferrer">View transaction ↗</a>}
     </>}
-    review={review?<section aria-label="Review trade"><h3 id="pm-review-title" tabIndex={-1}>Review your trade</h3><p>{appStrike(catalog[review.address].spec)} · {catalog[review.address].spec.start} – {catalog[review.address].spec.end} inclusive</p><dl><dt>You pay</dt><dd>{units(review.amount)} mUSDC</dd><dt>You get (estimate)</dt><dd>{shareUnits(review.q.out)} {review.direction==='usdcToYes'?'Yes':'No'} shares</dd><dt>Minimum received</dt><dd>{shareUnits(review.q.minimum)} shares</dd><dt>Fee (included)</dt><dd>{units(review.q.fee)} mUSDC</dd></dl><p>Each winning share pays 1 mUSDC. Minimum received allows 1% slippage. Solana network fees are additional.</p><ShareHedge market={review.address} side={review.direction==='usdcToYes'?'yes':'no'} budget={amount}/><button className="pm-primary" disabled={busy||!sdk} onClick={()=>void send()}>{busy?'Confirming…':'Confirm trade'}</button><button disabled={busy} onClick={()=>setReview(null)}>Back</button>{lastTx[review.address]&&<a href={explorer(lastTx[review.address])} target="_blank" rel="noreferrer">View transaction ↗</a>}</section>:null}
+    review={review?<section className="appx-sheet" aria-label="Review trade"><div className="appx-sheet-panel"><h3 id="pm-review-title" tabIndex={-1}>Review your trade</h3><p>{appStrike(catalog[review.address].spec)} · {catalog[review.address].spec.start} – {catalog[review.address].spec.end} inclusive</p><dl><dt>You pay</dt><dd>{units(review.amount)} mUSDC</dd><dt>You get (estimate)</dt><dd>{shareUnits(review.q.out)} {review.direction==='usdcToYes'?'Yes':'No'} shares</dd><dt>Minimum received</dt><dd>{shareUnits(review.q.minimum)} shares</dd><dt>Fee (included)</dt><dd>{units(review.q.fee)} mUSDC</dd></dl><p>Each winning share pays 1 mUSDC. Minimum received allows 1% slippage. Solana network fees are additional.</p><ShareHedge market={review.address} side={review.direction==='usdcToYes'?'yes':'no'} budget={amount}/><button className="pm-primary" disabled={busy||!sdk} onClick={()=>void send()}>{busy?'Confirming…':'Confirm trade'}</button><button disabled={busy} onClick={()=>setReview(null)}>Back</button>{lastTx[review.address]&&<a href={explorer(lastTx[review.address])} target="_blank" rel="noreferrer">View transaction ↗</a>}</div></section>:null}
     helper={helper}
     walletTools={<><div className="appx-choice" role="group" aria-label="Wallet choice"><button type="button" aria-pressed={burnerActive} disabled={busy} onClick={()=>{setWalletMode('burner');setReview(null);}}>Demo wallet</button><button type="button" aria-pressed={!burnerActive} disabled={busy} onClick={()=>{setWalletMode('phantom');setReview(null);setExported(null);}}>Use Phantom</button></div><details className="pm-wallet-panel"><summary>Wallet details</summary>{burnerActive&&<><p>mUSDC is play money for these markets. This browser wallet is saved here. Clearing storage loses it unless you export the key.</p>{burner.balances&&burner.status==='ready'&&<p>{burner.balances.usdc.toLocaleString()} mUSDC · {burner.balances.sol.toLocaleString(undefined,{maximumFractionDigits:9})} devnet SOL</p>}<div className="pm-wallet-actions"><button disabled={busy||!burner.publicKey} onClick={()=>setExported(burner.exportKey())}>Export key</button><button disabled={busy||burner.status==='funding'} onClick={()=>setResetReview(true)}>New wallet</button></div>{exported&&<div><label htmlFor="burner-secret">Secret devnet key — anyone with this key can use this wallet</label><textarea id="burner-secret" readOnly value={exported}/><button onClick={()=>setExported(null)}>Hide key</button></div>}{resetReview&&<div role="alert"><p>Export first. Replacing this wallet removes this browser's access to its positions. A new wallet does not bypass faucet limits.</p><button disabled={busy} onClick={()=>{setExported(null);if(burner.reset())setResetReview(false);}}>Replace wallet</button><button onClick={()=>setResetReview(false)}>Keep wallet</button></div>}</>}</details></>}
     wallet={<section aria-label="Positions"><h1>Your weather positions</h1>{!owner?<p>Connect a wallet to see your positions.</p>:!balances?<p>Position balances unavailable. Refresh to try again.</p>:<>{Object.entries(catalog).map(([address,entry])=>{
