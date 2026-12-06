@@ -74,7 +74,7 @@ export function AppHome(props: {
   return (
     <div className="appx">
       <div className="appx-col">
-        <div className="appx-body">
+        <div className={dock ? 'appx-body appx-body-dock' : 'appx-body'}>
           {props.alerts}
           {props.balance}
           {props.tab === 'markets' && (
