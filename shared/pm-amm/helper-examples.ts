@@ -1,6 +1,6 @@
 import type { HedgeCatalog, HedgeMarket } from './hedge-helper.ts';
 import { marketRisk } from './hedge-helper.ts';
-import { usesImperial } from './display-units.ts';
+import { exactInchAmount, usesImperial } from './display-units.ts';
 
 export interface HelperExample { text: string }
 
@@ -46,15 +46,21 @@ function datePhrase(spec: { start: string; end: string }, nowSec: number) {
   return label.replaceAll('–', '-');
 }
 
-/** Nearest 0.5 in, whole °F multiple of 5, or whole mph multiple of 5. Null when the step would not point back at this market. */
+function inchChip(metric: number): string | null {
+  const amount = exactInchAmount(metric);
+  if (!amount) return null;
+  if (amount === '1') return '1 inch';
+  if (amount === '0.5') return '0.5 inch';
+  return `${amount} inches`;
+}
+
+/** Exact inch strikes, whole °F multiples of 5, or whole mph multiples of 5. */
 function roundStrike(city: string, peril: PerilWord, metric: number, peers: { metric: number }[]): string | null {
   if ((peril === 'rain' || peril === 'snow') && usesImperial(city)) {
-    const inches = Math.round((metric / 25.4) * 2) / 2;
-    if (inches < 0.5) return null;
-    const asked = Math.round(inches * 25.4 * 10);
-    const nearest = peers.reduce((best, peer) => Math.abs(peer.metric * 10 - asked) < Math.abs(best.metric * 10 - asked) ? peer : best);
-    if (nearest.metric !== metric || Math.abs(nearest.metric * 10 - asked) > 64) return null;
-    return `${Number.isInteger(inches) ? String(inches) : inches.toFixed(1)} inch`;
+    const label = inchChip(metric);
+    if (!label) return null;
+    const nearest = peers.reduce((best, peer) => Math.abs(peer.metric * 10 - metric * 10) < Math.abs(best.metric * 10 - metric * 10) ? peer : best);
+    return nearest.metric === metric ? label : null;
   }
   if (peril === 'wind' && usesImperial(city)) {
     const mph = Math.round((metric * 2.2369362920544) / 5) * 5;
@@ -80,7 +86,8 @@ export function helperExamples(catalog: HedgeCatalog, city: string, nowSec = Mat
   const rows = live.filter((market) => perilWord(market) === primary).sort((a, b) => a.spec.endTs - b.spec.endTs || a.spec.thresholdTenths - b.spec.thresholdTenths);
   const peers = rows.map((market) => ({ metric: market.spec.thresholdTenths / 10 }));
   const soonest = rows[0];
-  const strikeRow = [...rows].reverse().find((market) => roundStrike(city, primary, market.spec.thresholdTenths / 10, peers)) ?? soonest;
+  const oneInch = rows.find((market) => market.spec.thresholdTenths === 254);
+  const strikeRow = oneInch ?? [...rows].reverse().find((market) => roundStrike(city, primary, market.spec.thresholdTenths / 10, peers)) ?? soonest;
   const soonestDate = datePhrase(soonest.spec, nowSec);
   const strikeDate = datePhrase(strikeRow.spec, nowSec);
   const strike = roundStrike(city, primary, strikeRow.spec.thresholdTenths / 10, peers);

@@ -21,17 +21,33 @@ test('New York chips use round inches from live markets and skip the October win
   const chips = helperExamples(listed, 'New York', nowSec).map((chip) => chip.text);
   assert.ok(chips.length >= 3 && chips.length <= 4);
   assert.ok(chips.some((text) => text === 'New York rain next week, budget 20 mUSDC'));
-  assert.ok(chips.some((text) => text.includes('over 1 in') && text.includes('Dec 14-16') && text.includes('budget 25 mUSDC')));
+  assert.ok(chips.some((text) => text.includes('over 1 inch') && text.includes('Dec 14-16') && text.includes('budget 25 mUSDC')));
   assert.ok(chips.some((text) => text === "I'm running an outdoor event in New York next week, what can I hedge?"));
   assert.ok(chips.every((text) => !text.includes('mm') && !text.includes('0.98') && !/Oct/.test(text) && !/Montreal/.test(text) && !/snow/.test(text)));
 });
 
-test('1 in maps to the live 0.98 in New York market', () => {
+test('1 inch maps to the live 1 in New York market, ahead of the retired 0.98 in strike', () => {
   const states = Object.fromEntries(Object.entries(listed).map(([address, entry]) => [address, openState(entry.spec.endTs)]));
-  const result = suggestHedge('New York rain over 1 in Dec 14-16, budget 20 mUSDC', listed, states, now);
-  assert.equal(result.suggestion?.market.spec.thresholdTenths, 250);
-  assert.equal(result.suggestion?.market.spec.city, 'New York');
-  assert.equal(formatTrigger('New York', 'rain', 25).label, '0.98 in');
+  for (const prompt of ['New York rain over 1 inch Dec 14-16, budget 20 mUSDC', 'New York rain over 1 in Dec 14-16, budget 20 mUSDC']) {
+    const result = suggestHedge(prompt, listed, states, now);
+    assert.equal(result.suggestion?.market.spec.thresholdTenths, 254, prompt);
+    assert.equal(result.suggestion?.market.name, 'RAIN:USW00094728:20261214-20261216:GE254:T1797224399');
+  }
+  assert.equal(formatTrigger('New York', 'rain', 25.4).label, '1 in');
+  assert.equal(formatTrigger('New York', 'rain', 12.7).label, '0.5 in');
+  assert.equal(formatTrigger('New York', 'rain', 50.8).label, '2 in');
+  assert.equal(listed['isZb8kZ7LCrXj5sLgZwhGLFN3iSDrxD81xrTHp7ZnNs'], undefined);
+  assert.equal(catalog['isZb8kZ7LCrXj5sLgZwhGLFN3iSDrxD81xrTHp7ZnNs'].hidden, true);
+});
+
+test('an exact inch strike beats a slack snap onto 25 mm', () => {
+  const both = {
+    retired: { name: 'RAIN:retired', spec: { city: 'New York', start: '2026-12-14', end: '2026-12-16', thresholdTenths: 250, endTs: 1797224399 } },
+    live: { name: 'RAIN:USW00094728:20261214-20261216:GE254:T1797224399', spec: { city: 'New York', start: '2026-12-14', end: '2026-12-16', thresholdTenths: 254, endTs: 1797224399 } },
+  } as HedgeCatalog;
+  const states = { retired: openState(1797224399), live: openState(1797224399) };
+  const result = suggestHedge('New York rain over 1 inch Dec 14 to Dec 16, budget 20 mUSDC', both, states, now);
+  assert.equal(result.suggestion?.address, 'live');
 });
 
 test('chips are hidden when the city has no open markets', () => {

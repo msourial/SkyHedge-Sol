@@ -29,6 +29,14 @@ export interface TriggerFace {
 const places = (n: number, digits: number) => n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const plain = (n: number) => Number.isInteger(n) ? String(n) : places(n, 1);
 
+/** Half-inch steps that land on a whole tenth of a millimetre: 0.5, 1, 2. */
+export function exactInchAmount(mm: number): string | null {
+  const tenths = Math.round(mm * 10);
+  if (Math.abs(mm * 10 - tenths) > 1e-6 || tenths % 127 !== 0) return null;
+  const inches = tenths / 254;
+  return Number.isInteger(inches) ? String(inches) : inches.toFixed(1);
+}
+
 function face(amount: string, unit: string, joined = `${amount} ${unit}`): TriggerFace {
   return { amount, unit, label: joined, more: `${unit} or more`, below: unit };
 }
@@ -36,7 +44,10 @@ function face(amount: string, unit: string, joined = `${amount} ${unit}`): Trigg
 /** Rain and snow take millimetres, wind takes metres per second, heat and cold take °C. */
 export function formatTrigger(city: string, peril: PerilId, metric: number): TriggerFace {
   if (usesImperial(city)) {
-    if (peril === 'rain' || peril === 'snow') return face(places(metric / 25.4, 2), 'in');
+    if (peril === 'rain' || peril === 'snow') {
+      const exact = exactInchAmount(metric);
+      return face(exact ?? places(metric / 25.4, 2), 'in');
+    }
     if (peril === 'wind') return face(String(Math.round(metric * 2.2369362920544)), 'mph');
     const degrees = String(Math.round(metric * 9 / 5 + 32));
     return face(degrees, '°F', `${degrees}°F`);
