@@ -56,7 +56,17 @@ export function countdown(spec: MarketSpec, now: number): string | null {
   const s = spec.endTs - now;
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
-  return d > 0 ? `Settles in ${d}d ${h}h` : `Settles in ${h}h ${Math.floor((s % 3600) / 60)}m`;
+  return d > 0 ? `Trading closes in ${d}d ${h}h` : `Trading closes in ${h}h ${Math.floor((s % 3600) / 60)}m`;
+}
+
+/** Observation end, only when the catalog actually has that date and it is after trading closes. */
+export function settlementNote(spec: MarketSpec): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(spec.end) || !Number.isFinite(spec.endTs)) return null;
+  const [y, m, d] = spec.end.split('-').map(Number);
+  const endDay = Date.UTC(y, m - 1, d) / 1000;
+  if (spec.endTs >= endDay) return null;
+  const label = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return `Settles after ${label}`;
 }
 
 /** mUSDC quoted to receive 100 mUSDC if this side wins. Null when the market cannot trade. */

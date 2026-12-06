@@ -3,7 +3,8 @@ import { CaretRight } from '@phosphor-icons/react';
 import type { MarketAccount } from '@pm-amm/sdk';
 import { marketState } from '@shared/pm-amm/trading';
 import type { MarketSpec } from '@shared/pm-amm/spec';
-import { countdown, placeName, wholeChance, windowLabel } from './present';
+import { countdown, placeName, settlementNote, wholeChance, windowLabel } from './present';
+import { marketSelectName, rainFace } from '@shared/pm-amm/display-units';
 import { PerilAvatar, type Peril } from './glyphs';
 
 type Entry = { spec: MarketSpec; name: string };
@@ -20,7 +21,7 @@ export function Hero(props: {
   onPick: (id: string) => void;
   onOpen: (id: string) => void;
 }) {
-  const mm = props.spec.thresholdTenths / 10;
+  const shown = rainFace(props.spec);
   const tone = statusTone(props.state, props.now);
   const face = props.state ? marketState(props.state, props.now) : null;
   const open = !!face && !face.resolved && !face.expired;
@@ -30,18 +31,18 @@ export function Hero(props: {
       <div className="appx-herotop">
         <PerilAvatar peril="rain" size={44} />
         <div>
-          <p className="appx-cardtitle">{props.spec.source === 'eccc' ? 'Precipitation' : 'Rain'} in {props.spec.city}</p>
+          <p className="appx-cardtitle">Rain in {props.spec.city}</p>
           <p className="appx-kicker"><span>{placeName(props.spec.stationName)}</span> · {windowLabel(props.spec)}</p>
         </div>
       </div>
       <p className="appx-kicker appx-pays">Pays out at</p>
-      <p className="appx-numline"><span className="appx-num">{mm}</span><span className="appx-unit">mm or more</span></p>
+      <p className="appx-numline"><span className="appx-num">{shown.amount}</span><span className="appx-unit">{shown.more}</span></p>
       <div className="appx-strikes" role="group" aria-label="Trigger">
         <span className="appx-kicker">Trigger</span>
         <div className="appx-pills">
           {props.markets.map(([id, entry]) => (
             <button type="button" key={id} className="appx-pill" aria-pressed={id === props.selectedId} onClick={() => props.onPick(id)}>
-              {entry.spec.thresholdTenths / 10} mm
+              {rainFace(entry.spec).label}
             </button>
           ))}
         </div>
@@ -51,7 +52,8 @@ export function Hero(props: {
         <div className="appx-stat"><span className="appx-kicker">Status</span><span className={`pm-status pm-status-${tone}`}>{statusLabel(props.state, props.loaded, props.now)}</span></div>
       </div>
       {open && countdown(props.spec, props.now) ? <p className="appx-kicker" style={{ marginTop: 8 }}>{countdown(props.spec, props.now)}</p> : null}
-      <button type="button" className="appx-cover" onClick={() => props.onOpen(props.selectedId)}>Cover {mm} mm</button>
+      {open && settlementNote(props.spec) ? <p className="appx-kicker">{settlementNote(props.spec)}</p> : null}
+      <button type="button" className="appx-cover" onClick={() => props.onOpen(props.selectedId)}>Cover {shown.label}</button>
       <p className="appx-footnote">Yes chance is the pool price, not a weather forecast.</p>
     </section>
   );
@@ -61,10 +63,10 @@ export function MarketArticle({ id, entry, market, loaded, now, onOpen, verify }
   const spec = entry.spec;
   const view = market ? marketState(market, now) : null;
   const open = !!view && !view.resolved && !view.expired;
-  const title = `${spec.source === 'eccc' ? 'Precipitation' : 'Rain'} ≥ ${spec.thresholdTenths / 10} mm`;
+  const title = `Rain ≥ ${rainFace(spec).label}`;
   return (
     <article>
-      <button type="button" className="appx-rowbtn" aria-label={`Select ${spec.city} ${spec.thresholdTenths / 10} mm ${spec.start} market`} onClick={() => onOpen(id)}>
+      <button type="button" className="appx-rowbtn" aria-label={marketSelectName(spec)} onClick={() => onOpen(id)}>
         <PerilAvatar peril="rain" size={40} />
         <span className="appx-rowmain"><strong>{title}</strong><span className="appx-kicker"><span>{placeName(spec.stationName)}</span> · {windowLabel(spec)}</span></span>
         <span className={open ? 'appx-yes' : 'appx-yes closed'}>

@@ -21,7 +21,7 @@ test('Montreal snow suggests only fixture catalog entry, Yes, with a real quote 
   assert.equal(result.suggestion?.q.amount,rawAmount('20'));
   assert.deepEqual(result.suggestion?.q,quote(state,'usdcToYes',rawAmount('20'),seconds));
   assert.ok(result.suggestion!.q.amount <= 20e6);
-  assert.match(result.suggestion!.reason,/rain plus melted snow/);
+  assert.match(result.suggestion!.reason,/measures rain/);
   assert.match(result.suggestion!.reason,/strike of ≥ 10 mm/);
 });
 
@@ -43,7 +43,7 @@ test('current catalog suggests the real Montreal 10 mm market for snow', () => {
   assert.equal(result.suggestion?.direction,'usdcToYes');
   assert.equal(result.suggestion?.market.spec.city,'Montreal');
   assert.equal(result.suggestion?.market.spec.thresholdTenths,100);
-  assert.match(result.suggestion!.reason,/rain plus melted snow/);
+  assert.match(result.suggestion!.reason,/measures rain/);
   assert.match(result.suggestion!.reason,/strike of ≥ 10 mm/);
   assert.ok(!result.closest.length);
   const withoutState = suggestHedge(prompt,catalog,{},now);
@@ -194,5 +194,5 @@ test('PREC names and ECCC source count as total precipitation for snow requests'
   const prec: HedgeCatalog = {prec:{name:'PREC:7025251:20261214-20261216:GE100:T1797120000',spec:{city:'Montreal',source:'eccc',start:'2026-12-14',end:'2026-12-16',thresholdTenths:100,endTs}}};
   const result = suggestHedge(prompt,prec,{prec:state},now);
   assert.equal(result.suggestion?.address,'prec');
-  assert.match(result.suggestion!.reason,/rain plus melted snow/);
+  assert.match(result.suggestion!.reason,/measures rain/);
 });

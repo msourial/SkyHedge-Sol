@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {owner,fundMockWallet,activityTransaction,catalog,fixtureQuote} from './pm-fixture';
+import {marketSelectName, rainFace} from '../../shared/pm-amm/display-units';
 import {mockChain} from './mock-chain';
 test('landing keeps app and native download links',async({page})=>{
  await page.goto('/');await expect(page.getByRole('link',{name:'Open app'})).toHaveAttribute('href','/app');await expect(page.getByRole('link',{name:'Download APK'})).toHaveAttribute('href','https://github.com/msourial/SkyHedge-Sol/releases');
@@ -9,7 +10,7 @@ test('app deep links, real catalog strikes, verification and mobile layout',asyn
  await page.goto('/app');await expect(page.getByRole('heading',{level:1,name:'New York'})).toBeVisible();
  await expect(page.getByText('Central Park, NYC').first()).toBeVisible();
  await expect(page.getByText('50%',{exact:true}).first()).toBeVisible();
- for(const entry of Object.values(catalog).filter(e=>!e.hidden&&!e.spec.historicalDemo)){const s=entry.spec;await expect(page.getByRole('button',{name:`Select ${s.city} ${s.thresholdTenths/10} mm ${s.start} market`,exact:true})).toBeVisible();}
+ for(const entry of Object.values(catalog).filter(e=>!e.hidden&&!e.spec.historicalDemo)){await expect(page.getByRole('button',{name:marketSelectName(entry.spec),exact:true})).toBeVisible();}
  for(const city of ['Seattle','Miami'])await expect(page.getByRole('button',{name:new RegExp('Select '+city)})).toHaveCount(0);
  await expect(page.getByText("O'Hare",{exact:true}).first()).toBeVisible();
  await page.getByRole('article').filter({hasText:'TORONTO INTL A'}).filter({hasText:'10 mm'}).first().getByText('How to verify',{exact:true}).click();
@@ -141,15 +142,16 @@ test('mid-December New York and Chicago thresholds stay explicit in ticket, revi
  await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();
  await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
  for(const {city,threshold,station} of [{city:'New York',threshold:25,station:'NY CITY CNTRL PARK'},{city:'Chicago',threshold:5,station:'CHICAGO OHARE INTL AP'}]){
-  await page.getByRole('link',{name:'Markets',exact:true}).click();await page.getByRole('button',{name:`Select ${city} ${threshold} mm 2026-12-14 market`,exact:true}).click();
-  await expect(page.getByTestId('ticket-strike')).toHaveText(`Rainfall ≥ ${threshold} mm · ${station}`);
+  const shown=rainFace({city,thresholdTenths:threshold*10}).label;
+  await page.getByRole('link',{name:'Markets',exact:true}).click();await page.getByRole('button',{name:marketSelectName({city,thresholdTenths:threshold*10,start:'2026-12-14'}),exact:true}).click();
+  await expect(page.getByTestId('ticket-strike')).toHaveText(`Rain ≥ ${shown} · ${station}`);
   await page.getByLabel('Amount · mUSDC').fill('5');await page.getByRole('button',{name:'Review trade',exact:true}).click();
-  await expect(page.getByRole('region',{name:'Review trade'})).toContainText(`Rainfall ≥ ${threshold} mm · ${station} · 2026-12-14 – 2026-12-16 inclusive`);
+  await expect(page.getByRole('region',{name:'Review trade'})).toContainText(`Rain ≥ ${shown} · ${station} · 2026-12-14 – 2026-12-16 inclusive`);
   await page.getByRole('button',{name:'Back',exact:true}).click();
  }
  await page.getByRole('link',{name:'Wallet',exact:true}).click();
- await expect(page.getByRole('region',{name:'Positions'}).getByText('Rainfall ≥ 25 mm · NY CITY CNTRL PARK',{exact:true})).toBeVisible();
- await expect(page.getByRole('region',{name:'Positions'}).getByText('Rainfall ≥ 5 mm · CHICAGO OHARE INTL AP',{exact:true})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Positions'}).getByText('Rain ≥ 0.98 in · NY CITY CNTRL PARK',{exact:true})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Positions'}).getByText('Rain ≥ 0.20 in · CHICAGO OHARE INTL AP',{exact:true})).toBeVisible();
 });
 
 test('Will It Rain? leaderboard is public, empty until settlement, then scores first cheap calls',async({page})=>{
@@ -183,7 +185,7 @@ test('hedge helper suggests the Montreal 10 mm market from a snow request',async
  const suggested=helper.getByRole('article',{name:'Suggested trade'});
  await expect(suggested.getByRole('heading',{name:'Montreal · Yes'})).toBeVisible();
  await expect(suggested.getByText(/strike ≥ 10 mm/)).toBeVisible();
- await expect(suggested.getByText('total precipitation (rain plus melted snow) · 2026-12-14 – 2026-12-16 · strike ≥ 10 mm')).toBeVisible();
+ await expect(suggested.getByText('Rain · 2026-12-14 – 2026-12-16 · strike ≥ 10 mm')).toBeVisible();
  await expect(helper.getByRole('button',{name:'Review this trade'})).toBeVisible();
  await expect(helper.getByRole('heading',{name:'Closest markets'})).toHaveCount(0);
  await expect(helper.getByText('Seattle',{exact:true})).toHaveCount(0);
@@ -259,7 +261,8 @@ test('hedge helper chat shows a Gemini reply and quotes the proposed market with
    :{mode:'gemini',model:'gemini-3.5-flash-lite',reply:'Vancouver is not available.',tradeRejected:'That market is not in the listed catalog, so no trade is suggested.'}});});
  await page.goto('/app');
  await page.getByText('Ask the hedge helper',{exact:true}).click();const helper=page.getByRole('region',{name:'Hedge helper'});
- await helper.getByRole('button',{name:"I'm in Montreal, hedge against snow Dec 14 to Dec 16, max 20"}).click();
+ await helper.getByLabel('Describe your weather hedge').fill("I'm in Montreal, hedge against snow Dec 14 to Dec 16, max 20");
+ await helper.getByRole('button',{name:'Send'}).click();
  await expect(helper.getByText('How much do you want to spend?',{exact:false})).toBeVisible();
  await helper.getByLabel('Describe your weather hedge').fill('20');
  await helper.getByLabel('Describe your weather hedge').press('Enter');

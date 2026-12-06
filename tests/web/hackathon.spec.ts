@@ -29,7 +29,7 @@ test('share link prefills review at 390px and does not send', async ({page}) => 
   await page.setViewportSize({width: 390, height: 844});
   await page.goto('/app');
   await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
-  await page.getByRole('button', {name: 'Select Chicago 10 mm 2026-12-08 market', exact: true}).click();
+  await page.getByRole('button', {name: 'Select Chicago 0.39 in 2026-12-08 market', exact: true}).click();
   await page.getByRole('button', {name: 'No', exact: true}).click();
   await page.getByLabel('Amount · mUSDC').fill('10');
   await page.getByRole('button', {name: 'Review trade', exact: true}).click();
@@ -95,12 +95,12 @@ test('short window, status colors and weather filters at 390px', async ({page}) 
   const planned = page.getByRole('article').filter({hasText: 'SHORT WINDOW'});
   await expect(planned.locator('.pm-status')).toHaveText('Soon');
   await expect(planned.locator('.pm-status')).toHaveClass(/pm-status-soon/);
-  await expect(planned.getByText(/Closes in/)).toBeVisible();
+  await expect(planned.getByText(/Trading closes in/)).toBeVisible();
   const settled = page.getByRole('article').filter({hasText: 'KNOWN-OUTCOME MECHANICS DEMO'});
   await expect(settled.locator('.pm-status')).toHaveText('Settled');
   await expect(settled.locator('.pm-status')).toHaveClass(/pm-status-closed/);
   await expect(settled.getByText('No won', {exact: true})).toBeVisible();
-  await page.getByRole('button', {name: 'Select New York 10 mm 2026-12-05 market', exact: true}).click();
+  await page.getByRole('button', {name: 'Select New York 0.39 in 2026-12-05 market', exact: true}).click();
   await expect(page.getByRole('region', {name: 'Planned market'})).toContainText('not created yet');
   await expect(page.getByRole('button', {name: 'Review trade', exact: true})).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

@@ -1,4 +1,4 @@
-import {PUBLIC_DEVNET_RPC} from './rpc-proxy';
+import {PUBLIC_DEVNET_RPC, PUBLIC_DEVNET_WS} from './rpc-proxy';
 
 export type RpcFetchOptions = {
   proxyUrl?: string;
@@ -60,6 +60,21 @@ export function createRpcFetch(opts: RpcFetchOptions = {}, fetchImpl: typeof fet
     if (last) return last;
     throw lastError instanceof Error ? lastError : new Error('RPC request failed');
   };
+}
+
+/**
+ * Account subscriptions cannot use the HTTP RPC proxy (it answers 405 on
+ * WebSocket upgrade). Point those at public Devnet. HTTP reads stay on the proxy.
+ */
+export function subscriptionWs(httpEndpoint: string): string | undefined {
+  if (!httpEndpoint || httpEndpoint.startsWith('/')) return PUBLIC_DEVNET_WS;
+  try {
+    const url = new URL(httpEndpoint);
+    if (url.pathname === '/api/rpc' || url.pathname.endsWith('/api/rpc')) return PUBLIC_DEVNET_WS;
+  } catch {
+    return PUBLIC_DEVNET_WS;
+  }
+  return undefined;
 }
 
 /** Browser endpoint: same-origin proxy when enabled, otherwise public Devnet. */

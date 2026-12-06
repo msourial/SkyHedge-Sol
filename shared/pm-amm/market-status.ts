@@ -25,7 +25,7 @@ export function countdownLabel(endTs: number, now: number): string {
   const days = Math.floor(left / 86400);
   const hours = Math.floor((left % 86400) / 3600);
   const minutes = Math.floor((left % 3600) / 60);
-  if (days > 0) return `Closes in ${days}d ${hours}h`;
-  if (hours > 0) return `Closes in ${hours}h ${minutes}m`;
-  return `Closes in ${Math.max(minutes, 1)}m`;
+  if (days > 0) return `Trading closes in ${days}d ${hours}h`;
+  if (hours > 0) return `Trading closes in ${hours}h ${minutes}m`;
+  return `Trading closes in ${Math.max(minutes, 1)}m`;
 }

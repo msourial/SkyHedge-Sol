@@ -4,6 +4,7 @@ import type { MarketAccount, SwapDirection } from '@pm-amm/sdk';
 import { CaretDown } from '@phosphor-icons/react';
 import { marketState } from '@shared/pm-amm/trading';
 import type { MarketSpec } from '@shared/pm-amm/spec';
+import { marketSelectName, rainFace } from '@shared/pm-amm/display-units';
 import { money2, orderCities, placeName, pricePerHundred, wholeChance, windowLabel } from './present';
 import { PERILS, PerilAvatar, TabIcon, type Peril } from './glyphs';
 import { Hero, MarketArticle, Soon } from './market-rows';
@@ -65,7 +66,7 @@ export function AppHome(props: {
   const dock = props.tab === 'protect' && peril === 'rain' && spec && !props.review ? (
     <div className="appx-dock">
       <p className="appx-kicker">Pay {payText} · payout 100.00 mUSDC if this side wins</p>
-      <button type="button" className="appx-cover" aria-label="Review trade" disabled={props.busy || !!props.reason} onClick={props.onReview}>Protect {spec.thresholdTenths / 10} mm</button>
+      <button type="button" className="appx-cover" aria-label="Review trade" disabled={props.busy || !!props.reason} onClick={props.onReview}>Protect {rainFace(spec).label}</button>
       {props.reason ? <p className="appx-footnote" role="status">{props.reason}</p> : null}
     </div>
   ) : null;
@@ -111,8 +112,8 @@ export function AppHome(props: {
                 <>
                   <div className="appx-hero">
                     <p className="appx-kicker">{props.side === 'usdcToNo' ? 'Pays out below' : 'Pays out at'}</p>
-                    <p className="appx-numline"><span className="appx-num">{spec.thresholdTenths / 10}</span><span className="appx-unit">{props.side === 'usdcToNo' ? 'mm' : 'mm or more'}</span></p>
-                    <p className="appx-kicker">{spec.source === 'eccc' ? 'Total precipitation' : 'Rainfall'}</p>
+                    <p className="appx-numline"><span className="appx-num">{rainFace(spec).amount}</span><span className="appx-unit">{props.side === 'usdcToNo' ? rainFace(spec).below : rainFace(spec).more}</span></p>
+                    <p className="appx-kicker">Rain</p>
                     <div className="appx-sides" role="group" aria-label="Side">
                       <button type="button" aria-pressed={props.side === 'usdcToYes'} onClick={() => props.onSide('usdcToYes')}>Yes</button>
                       <button type="button" aria-pressed={props.side === 'usdcToNo'} onClick={() => props.onSide('usdcToNo')}>No</button>
@@ -135,8 +136,8 @@ export function AppHome(props: {
                       const open = !!view && !view.resolved && !view.expired;
                       const priced = market && open ? pricePerHundred(market, props.side, props.now) : null;
                       return (
-                        <button type="button" key={id} aria-pressed={id === props.selected} aria-label={`Select ${entry.spec.city} ${entry.spec.thresholdTenths / 10} mm ${entry.spec.start} market`} onClick={() => props.onPick(id)}>
-                          <span>{entry.spec.thresholdTenths / 10} mm</span>
+                        <button type="button" key={id} aria-pressed={id === props.selected} aria-label={marketSelectName(entry.spec)} onClick={() => props.onPick(id)}>
+                          <span>{rainFace(entry.spec).label}</span>
                           <span>{market && open ? wholeChance(market, props.side, props.now) : '—'}</span>
                           <span>{priced ? money2(priced.premiumRaw) : '—'}</span>
                           <span>{priced?.multiple ?? '—'}</span>
@@ -144,7 +145,8 @@ export function AppHome(props: {
                       );
                     })}
                   </div>
-                  <p data-testid="ticket-strike">{(spec.source === 'eccc' ? 'Total precipitation' : 'Rainfall') + ` ≥ ${spec.thresholdTenths / 10} mm · ${spec.stationName}`}</p>
+                  <p className="appx-footnote">Chance is the pool price for a tiny trade. Price per 100 is the cost of a 100 mUSDC payout, and a thin pool can move that cost away from the chance.</p>
+                  <p data-testid="ticket-strike">{`Rain ≥ ${rainFace(spec).label} · ${spec.stationName}`}</p>
                   {props.review ?? (
                     <>
                       <label className="appx-label" htmlFor="pm-amount">Amount · mUSDC</label>

@@ -2,7 +2,7 @@ import {Connection, PublicKey} from '@solana/web3.js';
 import {PmAmmClient, type MarketAccount} from '@pm-amm/sdk';
 import {getAssociatedTokenAddressSync, unpackAccount} from '@solana/spl-token';
 import {fetchMarkets, MINT, PROGRAM, PUBLIC_DEVNET_RPC} from '@shared/pm-amm/trading';
-import {createRpcFetch, resolveBrowserRpc} from '@shared/pm-amm/rpc-fetch';
+import {createRpcFetch, resolveBrowserRpc, subscriptionWs} from '@shared/pm-amm/rpc-fetch';
 import {assertCatalogIdentity, type MarketSpec} from '@shared/pm-amm/spec';
 import catalogJson from '@shared/pm-amm/markets.devnet.json';
 import run from '../../../docs/pm-amm-web/run.devnet.json';
@@ -13,9 +13,11 @@ export const catalog = catalogJson as Record<string,CatalogEntry>;
 export const listedMarkets = visibleCatalog(catalog);
 const proxyEnabled = import.meta.env.VITE_RPC_PROXY === 'true';
 export const RPC = resolveBrowserRpc({proxyEnabled, fallback: PUBLIC_DEVNET_RPC});
+const wsEndpoint = subscriptionWs(RPC);
 export const connection = new Connection(RPC,{
   commitment:'confirmed',
   disableRetryOnRateLimit:true,
+  ...(wsEndpoint ? {wsEndpoint} : {}),
   fetch: createRpcFetch({proxyEnabled, proxyUrl: '/api/rpc', fallbackUrl: PUBLIC_DEVNET_RPC}),
 });
 export const readClient = PmAmmClient.readOnly(connection,new PublicKey(PROGRAM),new PublicKey(MINT));

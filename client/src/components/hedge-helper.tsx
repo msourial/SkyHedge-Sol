@@ -6,17 +6,14 @@ import {marketState} from '@shared/pm-amm/trading';
 import {units} from '@/lib/pm-amm';
 import {ShareHedge} from '@/components/share-hedge';
 import {formatBudget} from '@shared/pm-amm/share-link';
+import {rainFace, replyInCityUnits} from '@shared/pm-amm/display-units';
+import {helperExamples} from '@shared/pm-amm/helper-examples';
 
 type UiMessage =
   | {id: number; role: 'user'; text: string}
   | {id: number; role: 'assistant'; mode: 'gemini'; text: string; trade?: ProposedTrade; rejected?: string}
   | {id: number; role: 'assistant'; mode: 'basic'; query: string; note: string};
 
-export const STARTER_PROMPTS = [
-  "I'm hosting a BBQ in Toronto mid December, worried about rain",
-  "I'm in Montreal, hedge against snow Dec 14 to Dec 16, max 20",
-  'Which weather markets can I trade?',
-];
 const BASIC_NOTE = 'Basic mode: the AI chat is unavailable right now, so this reply uses the built-in rule-based parser.';
 
 /** Text sent back to the model so follow-ups keep context; quotes are never echoed. */
@@ -53,11 +50,18 @@ function tradeSuggestion(trade: ProposedTrade, reason: string, catalog: HedgeCat
   return {address: trade.address, market, direction, q, reason};
 }
 
+function strikeText(request: {strikeLabel?: string; thresholdTenths?: number; location?: string} | undefined): string {
+  if (request?.strikeLabel) return request.strikeLabel;
+  if (request?.thresholdTenths == null) return 'Any listed strike';
+  const label = request.location ? rainFace({city: request.location, thresholdTenths: request.thresholdTenths}).label : `${request.thresholdTenths / 10} mm`;
+  return `≥ ${label}`;
+}
+
 function SuggestionCard({suggestion, canReview, busy, onReview}: {suggestion: HedgeSuggestion; canReview: boolean; busy: boolean; onReview: (s: HedgeSuggestion) => void}) {
   const side = suggestion.direction === 'usdcToYes' ? 'Yes' : 'No';
   return <article aria-label="Suggested trade" className="pm-chat-trade">
     <h3>{suggestion.market.spec.city} · {side}</h3>
-    <p>{riskLabel(marketRisk(suggestion.market))} · {suggestion.market.spec.start} – {suggestion.market.spec.end} · strike ≥ {suggestion.market.spec.thresholdTenths / 10} mm</p>
+    <p>Rain · {suggestion.market.spec.start} – {suggestion.market.spec.end} · strike ≥ {rainFace(suggestion.market.spec).label}</p>
     <dl className="pm-helper-fields"><div><dt>You pay (estimate)</dt><dd>{units(suggestion.q.amount)} mUSDC</dd></div><div><dt>Shares (estimate)</dt><dd>{units(suggestion.q.out)} {side}</dd></div><div><dt>Fee included (estimate)</dt><dd>{units(suggestion.q.fee)} mUSDC</dd></div></dl>
     <p className="pm-small">Quote from the app’s Devnet pricing engine. This is a suggestion; nothing trades until you review and confirm.</p>
     <button type="button" className="pm-primary" disabled={busy || !canReview} onClick={() => onReview(suggestion)}>Review this trade</button>
@@ -73,13 +77,13 @@ function BasicReply({query, catalog, markets, canReview, busy, onReview}: {query
   const request = result.request, suggestion = result.suggestion;
   return <div className="pm-helper-reply">
     <h3>Parsed request</h3>
-    <dl className="pm-helper-fields"><div><dt>Location</dt><dd>{request?.location ?? 'Needed'}</dd></div><div><dt>Weather risk</dt><dd>{request?.riskType ? riskLabel(request.riskType) : 'Needed'}</dd></div><div><dt>Dates</dt><dd>{request?.startDate && request.endDate ? `${request.startDate} – ${request.endDate}` : 'Needed'}</dd></div><div><dt>Strike</dt><dd>{request?.thresholdTenths != null ? `≥ ${request.thresholdTenths / 10} mm` : 'Any listed strike'}</dd></div><div><dt>Budget</dt><dd>{request?.maxPay ? `${request.maxPay} mUSDC` : 'Needed'}</dd></div></dl>
+    <dl className="pm-helper-fields"><div><dt>Location</dt><dd>{request?.location ?? 'Needed'}</dd></div><div><dt>Weather risk</dt><dd>{request?.riskType ? riskLabel(request.riskType) : 'Needed'}</dd></div><div><dt>Dates</dt><dd>{request?.startDate && request.endDate ? `${request.startDate} – ${request.endDate}` : 'Needed'}</dd></div><div><dt>Strike</dt><dd>{strikeText(request)}</dd></div><div><dt>Budget</dt><dd>{request?.maxPay ? `${request.maxPay} mUSDC` : 'Needed'}</dd></div></dl>
     <p>{result.message}</p>
     {!!result.issues.length && <ul>{result.issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
-    {suggestion && <><SuggestionCard suggestion={suggestion} canReview={canReview} busy={busy} onReview={onReview}/><p>{suggestion.reason}</p></>}
+    {suggestion && <><SuggestionCard suggestion={suggestion} canReview={canReview} busy={busy} onReview={onReview}/><p>{replyInCityUnits(suggestion.reason)}</p></>}
     {!!result.closest.length && <div><h3>Closest markets</h3><ul className="pm-helper-closest">{result.closest.map(entry => <li key={entry.address}>
       <strong>{entry.market.spec.city}</strong> · {riskLabel(marketRisk(entry.market))}<br/>
-      {entry.market.spec.start} – {entry.market.spec.end} · strike ≥ {entry.market.spec.thresholdTenths / 10} mm<br/>
+      {entry.market.spec.start} – {entry.market.spec.end} · strike ≥ {rainFace(entry.market.spec).label}<br/>
       <span>{entry.status}</span>{entry.differences.map(difference => <p key={difference}>{difference}</p>)}
     </li>)}</ul></div>}
   </div>;
@@ -101,18 +105,19 @@ export function HedgeHelper({catalog, markets, canReview, busy, onReview}: {cata
     const history: ChatMessage[] = thread.map(m => ({role: m.role, text: historyText(m).slice(0, MAX_MESSAGE_CHARS)})).slice(-MAX_MESSAGES);
     const reply = await requestChat(history);
     const answer: UiMessage = reply.mode === 'gemini'
-      ? {id: nextId.current++, role: 'assistant', mode: 'gemini', text: reply.reply, trade: reply.trade, rejected: reply.tradeRejected}
+      ? {id: nextId.current++, role: 'assistant', mode: 'gemini', text: replyInCityUnits(reply.reply), trade: reply.trade, rejected: reply.tradeRejected ? replyInCityUnits(reply.tradeRejected) : reply.tradeRejected}
       : {id: nextId.current++, role: 'assistant', mode: 'basic', query: clean, note: BASIC_NOTE};
     setMessages(current => [...current, answer]);
     setPending(false);
   }
   function submit(event: FormEvent) {event.preventDefault(); void send(input);}
 
+  const examples = helperExamples(catalog, 'New York');
   return <section className="pm-helper" aria-labelledby="hedge-helper-title">
     <div className="pm-chat-head"><h2 id="hedge-helper-title">Hedge helper</h2>{!!messages.length && <button type="button" className="pm-chat-clear" disabled={pending} onClick={() => setMessages([])}>New chat</button>}</div>
     <p>Chat about a weather risk: where, when, rain or snow, and the most you can spend. The helper only suggests markets listed below, and every price comes from the app’s live Devnet quote. You confirm every trade yourself.</p>
     <div className="pm-chat-log" ref={logRef} role="log" aria-live="polite" aria-label="Hedge helper conversation">
-      {!messages.length && <div className="pm-chat-starters"><p className="pm-small">Try asking:</p>{STARTER_PROMPTS.map(prompt => <button type="button" key={prompt} disabled={pending} onClick={() => void send(prompt)}>{prompt}</button>)}</div>}
+      {!messages.length && examples.length > 0 && <div className="pm-chat-starters"><p className="pm-small">Try asking:</p>{examples.map(prompt => <button type="button" key={prompt.text} disabled={pending} onClick={() => setInput(prompt.text)}>{prompt.text}</button>)}</div>}
       {messages.map(m => {
         if (m.role === 'user') return <div key={m.id} className="pm-chat-msg pm-chat-user"><p>{m.text}</p></div>;
         if (m.mode === 'gemini') {
