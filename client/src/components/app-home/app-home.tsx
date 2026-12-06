@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
 import type { MarketAccount, SwapDirection } from '@pm-amm/sdk';
 import { CaretDown } from '@phosphor-icons/react';
 import { marketState } from '@shared/pm-amm/trading';
@@ -79,7 +78,6 @@ export function AppHome(props: {
     <div className="appx">
       <PhoneFrame>
         <div className={dock ? 'appx-body appx-body-dock' : 'appx-body'}>
-        <AnimatePresence initial={false}>
         <Screen key={props.tab}>
           {props.alerts}
           {props.balance}
@@ -89,7 +87,7 @@ export function AppHome(props: {
               {cityOpen ? <CityList cities={cities} city={city} onPick={pickCity} /> : null}
               <PerilTiles value={peril} onChange={setPeril} />
               {peril !== 'rain' ? <Soon peril={peril} city={city} onRain={() => setPeril('rain')} /> : spec && selected && (
-                <section aria-label="Markets" className="appx-markets" key={peril}>
+                <section aria-label="Markets" className="appx-markets" key={`${city}-${peril}`}>
                   <Rise index={0}><Hero spec={spec} state={state} loaded={props.loaded} now={props.now} markets={inCity} selectedId={selected[0]} onPick={props.onPick} onOpen={props.onOpen} /></Rise>
                   {[city, ...cities.filter((name) => name !== city)].map((name, index) => {
                     const rows = live.filter(([, entry]) => entry.spec.city === name);
@@ -118,8 +116,8 @@ export function AppHome(props: {
               <PerilTiles value={peril} onChange={setPeril} />
               {peril !== 'rain' ? <Soon peril={peril} city={city} onRain={() => setPeril('rain')} /> : (
                 <>
-                  <div className="appx-hero">
-                    <p className="appx-kicker">{props.side === 'usdcToNo' ? 'Pays out below' : 'Pays out at'}</p>
+                  <div className="appx-hero appx-sky" key={`${spec.city}-${spec.start}-${spec.thresholdTenths}-${peril}`}>
+                    <div className="appx-herotop"><PerilAvatar peril={peril} size={44} /><p className="appx-kicker" style={{ margin: 0 }}>{props.side === 'usdcToNo' ? 'Pays out below' : 'Pays out at'}</p></div>
                     <p className="appx-numline"><span className="appx-num">{rainFace(spec).amount}</span><span className="appx-unit">{props.side === 'usdcToNo' ? rainFace(spec).below : rainFace(spec).more}</span></p>
                     <p className="appx-kicker">Rain</p>
                     <div className="appx-sides" role="group" aria-label="Side">
@@ -145,7 +143,7 @@ export function AppHome(props: {
                       const open = !!view && !view.resolved && !view.expired;
                       const priced = market && open ? pricePerHundred(market, props.side, props.now) : null;
                       return (
-                        <Rise key={id} index={index}>
+                        <Rise key={id} index={index} from="right">
                         <button type="button" aria-pressed={id === props.selected} aria-label={marketSelectName(entry.spec)} onClick={() => props.onPick(id)}>
                           <span>{rainFace(entry.spec).label}</span>
                           <span><TweenText text={market && open ? wholeChance(market, props.side, props.now) : '—'} /></span>
@@ -186,7 +184,6 @@ export function AppHome(props: {
           )}
           {props.tab === 'activity' && props.activity}
         </Screen>
-        </AnimatePresence>
         {props.tab === 'protect' ? props.review : null}
         </div>
         {dock}

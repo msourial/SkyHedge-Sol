@@ -28,7 +28,7 @@ export function Hero(props: {
   const open = !!face && !face.resolved && !face.expired;
   const chance = props.state && open ? wholeChance(props.state, 'usdcToYes', props.now) : '—';
   return (
-    <section className="appx-hero" aria-label="Selected market">
+    <section className="appx-hero appx-sky" aria-label="Selected market">
       <div className="appx-herotop">
         <PerilAvatar peril="rain" size={44} />
         <div>

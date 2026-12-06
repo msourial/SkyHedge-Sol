@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 
-const SPRING = { type: 'spring' as const, stiffness: 380, damping: 22, mass: 0.75 };
+const SPRING = { type: 'spring' as const, stiffness: 460, damping: 14, mass: 0.72 };
 const POP = [0.22, 1.35, 0.36, 1] as const;
 
 function quiet() {
@@ -25,7 +25,7 @@ function easeOutBack(t: number) {
 }
 
 /** Counts a displayed number up, then settles on the exact source text. */
-export function TweenText({ text, ms = 520 }: { text: string; ms?: number }) {
+export function TweenText({ text, ms = 700 }: { text: string; ms?: number }) {
   const [shown, setShown] = useState(text);
   const previous = useRef<string | null>(null);
   const frame = useRef(0);
@@ -78,9 +78,9 @@ export function Screen({ children }: { children: ReactNode }) {
   return (
     <motion.div
       className="appx-screen-in"
-      initial={reduced ? { opacity: 1 } : { opacity: 0.15, x: 28 }}
+      initial={reduced ? { opacity: 1 } : { opacity: 0.15, x: 56 }}
       animate={{ opacity: 1, x: 0 }}
-      exit={reduced ? { opacity: 0 } : { opacity: 0, x: -22 }}
+      exit={reduced ? { opacity: 0 } : { opacity: 0.2, x: -48 }}
       transition={reduced ? { duration: 0.15 } : { duration: 0.4, ease: POP }}
     >
       {children}
@@ -88,14 +88,15 @@ export function Screen({ children }: { children: ReactNode }) {
   );
 }
 
-export function Rise({ index = 0, children, className }: { index?: number; children: ReactNode; className?: string }) {
+export function Rise({ index = 0, from = 'up', children, className }: { index?: number; from?: 'up' | 'right'; children: ReactNode; className?: string }) {
   const reduced = useReducedMotion() || quiet();
+  const initial = reduced ? { opacity: 1 } : from === 'right' ? { opacity: 0.15, x: 48 } : { opacity: 0.15, y: 40 };
   return (
     <motion.div
       className={className ? `appx-rise ${className}` : 'appx-rise'}
-      initial={reduced ? { opacity: 1 } : { opacity: 0.2, y: 28 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={reduced ? { duration: 0.12 } : { ...SPRING, delay: Math.min(index, 8) * 0.07 }}
+      initial={initial}
+      animate={{ opacity: 1, x: 0, y: 0 }}
+      transition={reduced ? { duration: 0.12 } : { ...SPRING, delay: Math.min(index, 10) * 0.09 }}
     >
       {children}
     </motion.div>
@@ -170,11 +171,11 @@ export function SuccessMark({ payout }: { payout?: string }) {
       <motion.div
         className="appx-success-mark"
         initial={reduced ? { opacity: 0 } : { scale: 0 }}
-        animate={reduced ? { opacity: 1, scale: 1 } : { scale: [0, 1.15, 1] }}
-        transition={reduced ? { duration: 0.15 } : { duration: 0.55, times: [0, 0.62, 1], ease: POP }}
+        animate={reduced ? { opacity: 1, scale: 1 } : { scale: [0, 1.18, 1] }}
+        transition={reduced ? { duration: 0.15 } : { duration: 0.7, times: [0, 0.55, 1], ease: POP }}
       >
         <span className="appx-success-ring" />
-        <svg viewBox="0 0 48 48" width="64" height="64">
+        <svg viewBox="0 0 48 48" width="96" height="96">
           <circle cx="24" cy="24" r="20" />
           <path d="M15 25.2 L21.2 31.2 L33.5 17.5" />
         </svg>
