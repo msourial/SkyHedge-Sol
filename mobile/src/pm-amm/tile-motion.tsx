@@ -1,18 +1,20 @@
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
-import Svg, { Circle, G, Line, Rect } from "react-native-svg";
+import Svg, { Circle, Line, Rect } from "react-native-svg";
 import { lineTokens as C } from "../../../shared/ui-tokens.ts";
 import type { PerilId } from "../../../shared/ui-types.ts";
 import { useReducedMotion } from "../liquid-glass.tsx";
 import { PerilAvatar } from "../line/PerilAvatar.tsx";
 
 const ALine = Animated.createAnimatedComponent(Line);
-const AGroup = Animated.createAnimatedComponent(G);
 const ARect = Animated.createAnimatedComponent(Rect);
 const easeIn = Easing.in(Easing.cubic);
 const easeOut = Easing.out(Easing.cubic);
 const easeInOut = Easing.inOut(Easing.cubic);
+
+const HEAT_RAYS = [0, 45, 90, 135, 180, 225, 270, 315];
+const styles = StyleSheet.create({ glyph: { width: 24, height: 24 } });
 
 function RainArt({ color, play }: { color: string; play: boolean }) {
   return <Svg width={24} height={24} viewBox="0 0 24 24">
@@ -31,6 +33,7 @@ function Drop({ x, color, delay, play }: { x: number; color: string; delay: numb
     opacity.value = 1;
     if (!play) return;
     opacity.value = withDelay(delay, withTiming(0, { duration: 360, easing: easeIn }, (finished) => {
+      "worklet";
       if (finished) { shift.value = 0; opacity.value = 1; }
     }));
     shift.value = withDelay(delay, withTiming(3, { duration: 360, easing: easeIn }));
@@ -39,6 +42,12 @@ function Drop({ x, color, delay, play }: { x: number; color: string; delay: numb
   return <ALine animatedProps={props} x1={x} x2={x} stroke={color} strokeWidth={1.8} strokeLinecap="round" />;
 }
 
+/**
+ * Never animate a string `transform` on an SVG node. Reanimated 4 routes it through its CSS
+ * transform parser, which calls a non-worklet callback on the UI runtime and crashes
+ * ("Tried to synchronously call a Remote Function"). Rotate and scale a native View with an
+ * array transform instead. The glyph is 24x24, so the View centre is the SVG centre.
+ */
 function SnowArt({ color, play }: { color: string; play: boolean }) {
   const turn = useSharedValue(0);
   const sway = useSharedValue(0);
@@ -47,15 +56,15 @@ function SnowArt({ color, play }: { color: string; play: boolean }) {
     turn.value = withTiming(30, { duration: 700, easing: easeInOut });
     sway.value = withTiming(1, { duration: 700, easing: easeInOut });
   }, [play, sway, turn]);
-  const props = useAnimatedProps(() => ({ transform: `translate(${sway.value} 0) rotate(${turn.value} 12 12)` }));
-  return <Svg width={24} height={24} viewBox="0 0 24 24">
-    <AGroup animatedProps={props}>
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: sway.value }, { rotate: `${turn.value}deg` }] }));
+  return <Animated.View style={[styles.glyph, style]}>
+    <Svg width={24} height={24} viewBox="0 0 24 24">
       <Line x1={12} y1={5} x2={12} y2={19} stroke={color} strokeWidth={1.8} strokeLinecap="round" />
       <Line x1={5} y1={12} x2={19} y2={12} stroke={color} strokeWidth={1.8} strokeLinecap="round" />
       <Line x1={7} y1={7} x2={17} y2={17} stroke={color} strokeWidth={1.8} strokeLinecap="round" />
       <Line x1={17} y1={7} x2={7} y2={17} stroke={color} strokeWidth={1.8} strokeLinecap="round" />
-    </AGroup>
-  </Svg>;
+    </Svg>
+  </Animated.View>;
 }
 
 function WindArt({ color, play }: { color: string; play: boolean }) {
@@ -85,13 +94,15 @@ function HeatArt({ color, play }: { color: string; play: boolean }) {
     scale.value = withTiming(1, { duration: 320, easing: easeOut });
     opacity.value = withTiming(1, { duration: 320, easing: easeOut });
   }, [opacity, play, scale]);
-  const props = useAnimatedProps(() => ({ opacity: opacity.value, transform: `translate(12 12) scale(${scale.value}) translate(-12 -12)` }));
-  return <Svg width={24} height={24} viewBox="0 0 24 24">
-    <Circle cx={12} cy={12} r={3.2} fill={color} />
-    <AGroup animatedProps={props}>
-      {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => <Line key={angle} x1={12} y1={3.2} x2={12} y2={6.2} stroke={color} strokeWidth={1.7} strokeLinecap="round" transform={`rotate(${angle} 12 12)`} />)}
-    </AGroup>
-  </Svg>;
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ scale: scale.value }] }));
+  return <View style={styles.glyph}>
+    <Svg width={24} height={24} viewBox="0 0 24 24"><Circle cx={12} cy={12} r={3.2} fill={color} /></Svg>
+    <Animated.View style={[styles.glyph, StyleSheet.absoluteFill, style]}>
+      <Svg width={24} height={24} viewBox="0 0 24 24">
+        {HEAT_RAYS.map((angle) => <Line key={angle} x1={12} y1={3.2} x2={12} y2={6.2} stroke={color} strokeWidth={1.7} strokeLinecap="round" transform={`rotate(${angle} 12 12)`} />)}
+      </Svg>
+    </Animated.View>
+  </View>;
 }
 
 function ColdArt({ color, play }: { color: string; play: boolean }) {

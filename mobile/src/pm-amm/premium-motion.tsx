@@ -11,19 +11,23 @@ import { F } from "../theme.ts";
 const ENTER = { stiffness: 260, damping: 30, mass: 1, overshootClamping: true };
 let entrancesPlayed = false;
 
+/** Only the first screen of cards animates. Later mounts render a plain View with no Reanimated mappers. */
 export function FadeRise({ children, index = 0 }: { children: ReactNode; index?: number; changeKey?: string | number; axis?: "x" | "y" }) {
   const reduced = useReducedMotion();
   const skip = useRef(entrancesPlayed || reduced).current;
-  const opacity = useSharedValue(skip ? 1 : 0);
-  const y = useSharedValue(skip ? 0 : 8);
+  useEffect(() => { entrancesPlayed = true; }, []);
+  return skip ? <View>{children}</View> : <AnimatedRise index={index}>{children}</AnimatedRise>;
+}
+
+function AnimatedRise({ children, index }: { children: ReactNode; index: number }) {
+  const opacity = useSharedValue(0);
+  const y = useSharedValue(8);
   const style = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ translateY: y.value }] }));
   useEffect(() => {
-    entrancesPlayed = true;
-    if (skip) return;
     const delay = index * 40;
     opacity.value = withDelay(delay, withTiming(1, { duration: 280 }));
     y.value = withDelay(delay, withSpring(0, ENTER));
-  }, [index, opacity, skip, y]);
+  }, [index, opacity, y]);
   return <Reanimated.View style={style}>{children}</Reanimated.View>;
 }
 

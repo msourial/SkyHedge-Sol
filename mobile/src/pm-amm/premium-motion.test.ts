@@ -46,3 +46,33 @@ test("selected tiles play one-shot svg motion and rest on Phosphor glyphs", () =
   assert.match(tiles, /duration: 150/);
   assert.doesNotMatch(tiles, /overflow:\s*"hidden"/);
 });
+
+test("animated props never carry a string transform (Reanimated 4 remote-function crash on UI runtime)", () => {
+  // `transform: \`translate(...)\`` on an animated SVG node is parsed by Reanimated's CSS processor and
+  // calls a non-worklet callback on the UI thread, which kills the app on the Snow and Heat taps.
+  const animatedBlocks = [...tiles.matchAll(/use(?:AnimatedProps|AnimatedStyle)\(\(\) => \(\{[^]*?\}\)\);/g)].map((m) => m[0]);
+  assert.ok(animatedBlocks.length >= 6);
+  for (const block of animatedBlocks) assert.doesNotMatch(block, /transform:\s*`/, block);
+  assert.doesNotMatch(tiles, /createAnimatedComponent\(G\)/);
+  assert.match(tiles, /transform: \[\{ translateX: sway\.value \}, \{ rotate: `\$\{turn\.value\}deg` \}\]/);
+  assert.match(tiles, /transform: \[\{ scale: scale\.value \}\]/);
+  // JS callbacks that run on the UI runtime must be worklets.
+  assert.match(tiles, /\(finished\) => \{\s*"worklet";/);
+});
+
+test("tab change is a 180ms overlapping crossfade with no blank frame", () => {
+  assert.match(screen, /duration: 180/);
+  assert.match(screen, /outputRange: \[1, 0\]/);
+  assert.match(screen, /position: "absolute", top: 0, left: 0, right: 0/);
+  assert.match(screen, /opacity: progress/);
+  assert.match(screen, /opacity: fadeOut/);
+  assert.match(screen, /setOutgoing\(latest\.current\)/);
+  assert.doesNotMatch(screen, /opacity\.setValue\(0\)/);
+  assert.doesNotMatch(screen, /translateX/);
+});
+
+test("reduce-motion is one shared subscription and settled cards skip Reanimated mappers", () => {
+  assert.match(screen, /useSyncExternalStore/);
+  assert.equal((screen.match(/addEventListener\("reduceMotionChanged"/g) ?? []).length, 1);
+  assert.match(motion, /skip \? <View>\{children\}<\/View> : <AnimatedRise/);
+});
