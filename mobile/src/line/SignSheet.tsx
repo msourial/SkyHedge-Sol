@@ -9,6 +9,7 @@ import type { LineSubmitTarget } from "../line-submit.ts";
 import { F } from "../theme.ts";
 import { MoneyCells, TicketRow } from "./ProtectLine.tsx";
 import { LinePressable } from "./pressable.tsx";
+import { SuccessCheck } from "../pm-amm/premium-motion.tsx";
 
 import { purchaseState } from "../round3.ts";
 import { PurchaseReceipt } from "./PurchaseReceipt.tsx";
@@ -48,7 +49,7 @@ export function SignSheet({ review, onApprove, onClose, onWallet, onMarkets, sig
   useEffect(() => { mounted.current = true; Vibration.vibrate(10); return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     if (motionPreference == null || closing.current) return;
-    const animation = Animated.timing(entry, { toValue: 1, duration: reduced ? 0 : 320, easing: Easing.bezier(.23, 1, .32, 1), useNativeDriver: true });
+    const animation = Animated.timing(entry, { toValue: 1, duration: reduced ? 0 : 400, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true });
     animation.start(); return () => animation.stop();
   }, [entry, motionPreference, reduced]);
   useEffect(() => {
@@ -65,7 +66,7 @@ export function SignSheet({ review, onApprove, onClose, onWallet, onMarkets, sig
   const close = (after?: () => void) => {
     if (closing.current || busy.current) return;
     closing.current = true;
-    Animated.timing(entry, { toValue: 0, duration: reduced ? 0 : 200, easing: Easing.bezier(.23, 1, .32, 1), useNativeDriver: true }).start(({ finished }) => { if (finished) { onClose(); after?.(); } });
+    Animated.timing(entry, { toValue: 0, duration: reduced ? 0 : 260, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }).start(({ finished }) => { if (finished) { onClose(); after?.(); } });
   };
   const dismiss = () => { if (signCopy(state, review.context).canDismiss) close(); };
   const approve = async () => {
@@ -98,10 +99,10 @@ export function SignSheet({ review, onApprove, onClose, onWallet, onMarkets, sig
   return <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={dismiss} accessibilityViewIsModal>
     <View style={styles.modal}>
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: entry }]}><Pressable accessibilityLabel="Dismiss cover review" accessible={false} onPress={dismiss} style={styles.scrim} /></Animated.View>
-      <Animated.View accessibilityViewIsModal style={[styles.sheet, { maxHeight: height - insets.top - 12, paddingBottom: 16 + insets.bottom, transform: [{ translateY: entry.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] }]}>
+      <Animated.View accessibilityViewIsModal style={[styles.sheet, { maxHeight: height - insets.top - 12, paddingBottom: 16 + insets.bottom, opacity: entry, transform: [{ translateY: entry.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }]}>
         <View style={styles.handle} />
         <Animated.View style={[styles.content, { opacity: swap }]}>
-          {displayed.status === "success" ? <Text accessibilityLabel="Cover confirmed" style={styles.success}>✓</Text> : displayed.status === "error" ? <Text style={styles.warning}>⚠</Text> : null}
+          {displayed.status === "success" ? <SuccessCheck><Text accessibilityLabel="Cover confirmed" style={styles.success}>✓</Text></SuccessCheck> : displayed.status === "error" ? <Text style={styles.warning}>⚠</Text> : null}
           <Text accessibilityRole="header" style={displayed.status === "error" ? styles.errorTitle : styles.title}>{copy.title}</Text>
           {displayed.status === "review" ? <>
             {blocked ? <><Text accessibilityRole="alert" style={styles.body}>{blocked}</Text><Pressable onPress={() => close(onWallet)}><Text style={styles.note}>Wallet funding help</Text></Pressable></> : null}

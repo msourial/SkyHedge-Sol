@@ -3,12 +3,17 @@ import { AccessibilityInfo, Animated, Easing, Pressable, type PressableProps, ty
 
 export const GlassTargetContext = createContext<React.RefObject<View | null> | null>(null);
 
+let cachedReduced: boolean | null = null;
+
 export function useReducedMotion() {
-  const [reducedMotion, setReducedMotion] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(cachedReduced ?? true);
   useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then(setReducedMotion).catch(() => setReducedMotion(true));
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReducedMotion);
-    return () => subscription.remove();
+    let live = true;
+    const apply = (value: boolean) => { cachedReduced = value; if (live) setReducedMotion(value); };
+    if (cachedReduced != null) setReducedMotion(cachedReduced);
+    void AccessibilityInfo.isReduceMotionEnabled().then(apply).catch(() => apply(true));
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", apply);
+    return () => { live = false; subscription.remove(); };
   }, []);
   return reducedMotion;
 }
@@ -44,10 +49,10 @@ export function ScreenTransition({ transitionKey, children }: { transitionKey: s
       return;
     }
     opacity.setValue(0);
-    translateY.setValue(10);
+    translateY.setValue(8);
     Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(translateY, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 400, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: 0, duration: 400, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }),
     ]).start();
   }, [opacity, reducedMotion, transitionKey, translateY]);
   return <Animated.View style={{ opacity, transform: [{ translateY }] }}>{children}</Animated.View>;

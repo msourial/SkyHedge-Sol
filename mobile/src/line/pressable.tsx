@@ -7,13 +7,16 @@ export function LinePressable({ style, onPressIn, onPressOut, accessibilityRole 
   const [pressed, setPressed] = useState(false);
   const reduced = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
+  const opacity = useRef(new Animated.Value(1)).current;
   const animate = (value: number) => {
     scale.stopAnimation();
-    if (reduced) { scale.setValue(1); return; }
-    if (value === 1) Animated.spring(scale, { toValue: 1, damping: lineMotion.springDamping, stiffness: lineMotion.springStiffness, useNativeDriver: true }).start();
-    else Animated.timing(scale, { toValue: value, duration: lineMotion.pressMs, easing: Easing.bezier(.23, 1, .32, 1), useNativeDriver: true }).start();
+    opacity.stopAnimation();
+    if (reduced) { scale.setValue(1); opacity.setValue(1); return; }
+    Animated.timing(opacity, { toValue: value === 1 ? 1 : 0.9, duration: value === 1 ? 150 : 80, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }).start();
+    if (value === 1) Animated.spring(scale, { toValue: 1, damping: lineMotion.springDamping, stiffness: lineMotion.springStiffness, overshootClamping: true, useNativeDriver: true }).start();
+    else Animated.timing(scale, { toValue: Math.max(value, 0.98), duration: lineMotion.pressMs, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }).start();
   };
-  return <NativePressable {...props} accessibilityRole={accessibilityRole} style={[typeof style === "function" ? style({ pressed }) : style, { transform: [{ scale }] }]}
+  return <NativePressable {...props} accessibilityRole={accessibilityRole} style={[typeof style === "function" ? style({ pressed }) : style, { transform: [{ scale }], opacity }]}
     onPressIn={(event) => { setPressed(true); animate(lineMotion.pressScale); onPressIn?.(event); }}
     onPressOut={(event) => { setPressed(false); animate(1); onPressOut?.(event); }} />;
 }
