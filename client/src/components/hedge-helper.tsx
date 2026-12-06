@@ -64,7 +64,7 @@ function prettyDates(text: string): string {
 
 function SuggestionCard({suggestion, canReview, busy, onReview}: {suggestion: HedgeSuggestion; canReview: boolean; busy: boolean; onReview: (s: HedgeSuggestion) => void}) {
   const side = suggestion.direction === 'usdcToYes' ? 'Yes' : 'No';
-  return <article aria-label="Suggested trade" className="appx-helper-card">
+  return <article aria-label="Suggested trade" className="appx-helper-card appx-enter">
     <p className="appx-helper-bubble">{prettyDates(replyInCityUnits(suggestion.reason))}</p>
     <h3>{suggestion.market.spec.city} · {side}</h3>
     <p className="appx-helper-meta">Rain · {windowLabel(suggestion.market.spec)} · strike ≥ {rainFace(suggestion.market.spec).label}</p>
@@ -143,20 +143,20 @@ export function HedgeHelper({catalog, markets, canReview, busy, onReview}: {cata
     <div className="appx-helper-log" ref={logRef} role="log" aria-live="polite" aria-label="Hedge helper conversation">
       {!messages.length && examples.length > 0 && <div className="appx-helper-chips">{examples.map(prompt => <button type="button" key={prompt.text} disabled={pending} onClick={() => fill(prompt.text)}>{chipLabel(prompt.text)}</button>)}</div>}
       {messages.map(m => {
-        if (m.role === 'user') return <div key={m.id} className="appx-helper-user"><p>{m.text}</p></div>;
+        if (m.role === 'user') return <div key={m.id} className="appx-helper-user appx-enter"><p>{m.text}</p></div>;
         if (m.mode === 'gemini') {
           const suggestion = m.trade ? tradeSuggestion(m.trade, m.text, catalog, markets) : undefined;
-          return <div key={m.id} className="appx-helper-bot"><p className="appx-helper-bubble">{m.text}</p>
+          return <div key={m.id} className="appx-helper-bot appx-enter"><p className="appx-helper-bubble">{m.text}</p>
             {m.rejected && <p className="appx-helper-note">{m.rejected}</p>}
             {typeof suggestion === 'string' && <p className="appx-helper-note">{suggestion}</p>}
             {suggestion && typeof suggestion !== 'string' && <SuggestionCard suggestion={suggestion} canReview={canReview} busy={busy} onReview={onReview}/>}
           </div>;
         }
-        return <div key={m.id} className="appx-helper-bot"><p className="appx-helper-note">{m.note}</p>
+        return <div key={m.id} className="appx-helper-bot appx-enter"><p className="appx-helper-note">{m.note}</p>
           <BasicReply query={m.query} catalog={catalog} markets={markets} canReview={canReview} busy={busy} onReview={onReview}/>
         </div>;
       })}
-      {pending && <div className="appx-helper-bot" role="status"><span className="appx-helper-typing" aria-label="Helper is thinking"><i/><i/><i/></span></div>}
+      {pending && <div className="appx-helper-bot appx-enter" role="status"><span className="appx-helper-typing" aria-label="Helper is thinking"><i/><i/><i/></span></div>}
     </div>
     <form onSubmit={submit}>
       <label className="appx-helper-label" htmlFor="hedge-request">Describe your weather hedge</label>
