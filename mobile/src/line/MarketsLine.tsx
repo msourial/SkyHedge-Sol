@@ -73,9 +73,9 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 export function Section({ title, count, children, index, enter }: { title: string; count?: string; children: ReactNode; index: number; enter: boolean }) {
   return <Reveal rise={8} delay={index * M.stagger} enabled={enter}><View style={s.sectionHead}><Text accessibilityRole="header" style={s.sectionTitle}>{title}</Text>{count ? <Text style={s.label}>{count}</Text> : null}</View><View style={s.group}>{children}</View></Reveal>;
 }
-export function MarketRow({ peril, title, subline, close, held = false, action, onPress, divider }: { peril: PerilId; title: string; subline: string; close?: string; held?: boolean; action?: string; onPress: () => void; divider: boolean }) {
+export function MarketRow({ peril, title, subline, close, held = false, action, onPress, divider, glyph }: { peril: PerilId; title: string; subline: string; close?: string; held?: boolean; action?: string; onPress: () => void; divider: boolean; glyph?: ReactNode }) {
   return <LinePressable accessibilityRole="button" accessibilityLabel={`${title}, ${subline}, ${held ? copy.COVERED_WORD : close ? copy.closesOn(close) : action ?? ""}`} onPress={onPress} style={s.row}>
-    {divider ? <View style={s.divider}/> : null}<PerilAvatar peril={peril}/><View style={s.rowMain}><Text numberOfLines={1} style={s.rowName}>{title}</Text><Text numberOfLines={1} style={s.label}>{subline}</Text></View>
+    {divider ? <View style={s.divider}/> : null}{glyph ?? <PerilAvatar peril={peril}/>}<View style={s.rowMain}><Text numberOfLines={1} style={s.rowName}>{title}</Text><Text numberOfLines={1} style={s.label}>{subline}</Text></View>
     <View style={s.rowRight}>{held ? <View style={s.inline}><Text style={s.covered}>{copy.COVERED_WORD}</Text><Check size={14} weight="bold" color={C.glacier}/></View> : close ? <><Text style={s.label}>{copy.CLOSES_WORD}</Text><Text style={s.rowFigure}>{close}</Text></> : <View style={s.inline}><Text style={s.label}>{action}</Text><CaretRight size={16} weight="bold" color={C.dryText}/></View>}</View>
   </LinePressable>;
 }

@@ -6,12 +6,12 @@ export const GlassTargetContext = createContext<React.RefObject<View | null> | n
 let cachedReduced: boolean | null = null;
 
 export function useReducedMotion() {
-  const [reducedMotion, setReducedMotion] = useState(cachedReduced ?? true);
+  const [reducedMotion, setReducedMotion] = useState(cachedReduced ?? false);
   useEffect(() => {
     let live = true;
     const apply = (value: boolean) => { cachedReduced = value; if (live) setReducedMotion(value); };
     if (cachedReduced != null) setReducedMotion(cachedReduced);
-    void AccessibilityInfo.isReduceMotionEnabled().then(apply).catch(() => apply(true));
+    void AccessibilityInfo.isReduceMotionEnabled().then(apply).catch(() => { if (live) setReducedMotion(false); });
     const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", apply);
     return () => { live = false; subscription.remove(); };
   }, []);
@@ -36,25 +36,31 @@ export function TactilePressable({ children, containerStyle, onPressIn, onPressO
   </Animated.View>;
 }
 
-export function ScreenTransition({ transitionKey, children }: { transitionKey: string; children: React.ReactNode }) {
+const TAB_ORDER = ["catalog", "protect", "wallet"] as const;
+export function ScreenTransition({ transitionKey, children, order = TAB_ORDER }: { transitionKey: string; children: React.ReactNode; order?: readonly string[] }) {
   const reducedMotion = useReducedMotion();
   const opacity = useRef(new Animated.Value(1)).current;
-  const translateY = useRef(new Animated.Value(0)).current;
+  const translateX = useRef(new Animated.Value(0)).current;
+  const previous = useRef(transitionKey);
   useEffect(() => {
+    const from = order.indexOf(previous.current);
+    const to = order.indexOf(transitionKey);
+    const direction = from < 0 || to < 0 || to === from ? 1 : to > from ? 1 : -1;
+    previous.current = transitionKey;
     opacity.stopAnimation();
-    translateY.stopAnimation();
+    translateX.stopAnimation();
     opacity.setValue(0);
     if (reducedMotion) {
-      translateY.setValue(0);
+      translateX.setValue(0);
       Animated.timing(opacity, { toValue: 1, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
       return;
     }
-    translateY.setValue(24);
+    translateX.setValue(direction * 56);
     Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 280, useNativeDriver: true }),
-      Animated.spring(translateY, { toValue: 0, damping: 12, stiffness: 170, mass: 0.7, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 320, useNativeDriver: true }),
+      Animated.spring(translateX, { toValue: 0, damping: 14, stiffness: 140, mass: 0.8, useNativeDriver: true }),
     ]).start();
-  }, [opacity, reducedMotion, transitionKey, translateY]);
-  return <Animated.View style={{ opacity, transform: [{ translateY }] }}>{children}</Animated.View>;
+  }, [opacity, order, reducedMotion, transitionKey, translateX]);
+  return <Animated.View style={{ opacity, transform: [{ translateX }] }}>{children}</Animated.View>;
 }
 

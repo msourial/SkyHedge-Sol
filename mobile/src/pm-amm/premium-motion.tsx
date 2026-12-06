@@ -7,32 +7,33 @@ import { LinePressable } from "../line/pressable.tsx";
 import { F } from "../theme.ts";
 
 /** Expressive but classy: a short spring with a small overshoot. */
-export const boldSpring = { damping: 12, stiffness: 170, mass: 0.7, useNativeDriver: true as const };
-export const boldMotion = { rise: 24, stagger: 70 } as const;
+export const boldSpring = { damping: 14, stiffness: 140, mass: 0.8, useNativeDriver: true as const };
+export const boldMotion = { rise: 40, stagger: 90 } as const;
 const fadeOnly = { duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true as const };
 
-export function FadeRise({ children, index = 0, changeKey }: { children: ReactNode; index?: number; changeKey?: string | number }) {
+export function FadeRise({ children, index = 0, changeKey, axis = "y" }: { children: ReactNode; index?: number; changeKey?: string | number; axis?: "x" | "y" }) {
   const reduced = useReducedMotion();
   const opacity = useRef(new Animated.Value(0)).current;
-  const y = useRef(new Animated.Value(0)).current;
+  const shift = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     opacity.setValue(0);
     if (reduced) {
-      y.setValue(0);
+      shift.setValue(0);
       const fade = Animated.timing(opacity, { toValue: 1, ...fadeOnly });
       fade.start();
       return () => fade.stop();
     }
-    y.setValue(boldMotion.rise);
-    const delay = Math.min(index, 6) * boldMotion.stagger;
+    shift.setValue(boldMotion.rise);
+    const delay = Math.min(index, 8) * boldMotion.stagger;
     const animation = Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 280, delay, useNativeDriver: true }),
-      Animated.spring(y, { toValue: 0, delay, ...boldSpring }),
+      Animated.timing(opacity, { toValue: 1, duration: 320, delay, useNativeDriver: true }),
+      Animated.spring(shift, { toValue: 0, delay, ...boldSpring }),
     ]);
     animation.start();
     return () => animation.stop();
-  }, [changeKey, index, opacity, reduced, y]);
-  return <Animated.View style={{ opacity, transform: [{ translateY: y }] }}>{children}</Animated.View>;
+  }, [axis, changeKey, index, opacity, reduced, shift]);
+  const transform = axis === "x" ? [{ translateX: shift }] : [{ translateY: shift }];
+  return <Animated.View style={{ opacity, transform }}>{children}</Animated.View>;
 }
 
 const NUMBER = /-?\d[\d,]*(?:\.\d+)?/;
@@ -52,8 +53,8 @@ function paint(text: string, value: number): string {
 /** Tweens the first number in a label. Text cannot ride the native driver, so the count runs on the JS thread. */
 export function CountText({ text, style, fromZero = false }: { text: string; style?: object; fromZero?: boolean }) {
   const reduced = useReducedMotion();
-  const [shown, setShown] = useState(() => fromZero ? paint(text, 0) : text);
-  const previous = useRef<number | null>(fromZero ? 0 : parseNum(text));
+  const [shown, setShown] = useState(() => parseNum(text) == null ? text : paint(text, 0));
+  const previous = useRef<number | null>(0);
   const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     const next = parseNum(text);
@@ -68,7 +69,7 @@ export function CountText({ text, style, fromZero = false }: { text: string; sty
     }
     const driver = new Animated.Value(0);
     const sub = driver.addListener(({ value }) => setShown(paint(text, start + (next - start) * value)));
-    const run = Animated.timing(driver, { toValue: 1, duration: 560, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    const run = Animated.timing(driver, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: false });
     run.start(({ finished }) => { driver.removeListener(sub); if (finished) setShown(text); });
     return () => { driver.removeAllListeners(); run.stop(); };
   }, [opacity, reduced, text]);
@@ -92,7 +93,7 @@ export function LiveDot() {
     return () => animation.stop();
   }, [reduced, ring]);
   return <View style={{ width: 14, height: 14, alignItems: "center", justifyContent: "center" }}>
-    {reduced ? null : <Animated.View pointerEvents="none" style={{ position: "absolute", width: 6, height: 6, borderRadius: 3, borderWidth: 1.5, borderColor: C.wind, opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.7, 0] }), transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 2.8] }) }] }} />}
+    {reduced ? null : <Animated.View pointerEvents="none" style={{ position: "absolute", width: 6, height: 6, borderRadius: 3, borderWidth: 1.5, borderColor: C.wind, opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.85, 0] }), transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 3.6] }) }] }} />}
     <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.wind }} />
   </View>;
 }
@@ -185,7 +186,7 @@ export function SuccessCheck({ children, payout }: { children: ReactNode; payout
     const animation = Animated.parallel([
       Animated.timing(opacity, { toValue: 1, duration: 160, useNativeDriver: true }),
       Animated.sequence([
-        Animated.spring(scale, { toValue: 1.15, damping: 9, stiffness: 240, mass: 0.55, useNativeDriver: true }),
+        Animated.spring(scale, { toValue: 1.15, damping: 8, stiffness: 220, mass: 0.5, useNativeDriver: true }),
         Animated.spring(scale, { toValue: 1, damping: 14, stiffness: 220, mass: 0.6, useNativeDriver: true }),
       ]),
       Animated.timing(ring, { toValue: 1, duration: 560, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
@@ -195,7 +196,7 @@ export function SuccessCheck({ children, payout }: { children: ReactNode; payout
   }, [opacity, reduced, ring, scale]);
   return <View>
     <View style={{ width: 72, height: 72, alignItems: "center", justifyContent: "center" }}>
-      {reduced ? null : <Animated.View pointerEvents="none" style={{ position: "absolute", width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: C.glacier, opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.75, 0] }), transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.9] }) }] }} />}
+      {reduced ? null : <Animated.View pointerEvents="none" style={{ position: "absolute", width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: C.glacier, opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.75, 0] }), transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.3, 2.6] }) }] }} />}
       <Animated.View style={{ opacity, transform: [{ scale }] }}>{children}</Animated.View>
     </View>
     {payout ? <CountText text={payout} fromZero style={{ color: C.fg, fontFamily: "Inter_650", fontSize: 22, lineHeight: 28 }} /> : null}

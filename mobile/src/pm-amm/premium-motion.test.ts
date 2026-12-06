@@ -11,8 +11,9 @@ test("bold motion springs on the native driver and fades when motion is reduced"
   assert.match(motion, /Animated\.spring/);
   assert.match(motion, /useNativeDriver: true/);
   assert.match(motion, /useReducedMotion/);
-  assert.match(motion, /stagger: 70/);
-  assert.match(motion, /rise: 24/);
+  assert.match(motion, /stagger: 90/);
+  assert.match(motion, /rise: 40/);
+  assert.match(motion, /damping: 14/);
   assert.match(motion, /toValue: 1\.15/);
   assert.match(screen, /AccessibilityInfo\.isReduceMotionEnabled/);
   assert.doesNotMatch(motion, /haptic|lottie|reanimated|confetti/i);
@@ -31,6 +32,7 @@ test("review sheet springs in and the confirm state pops", () => {
   assert.match(sheet, /Animated\.spring/);
   assert.match(sheet, /outputRange: \[28, 0\]/);
   assert.match(sheet, /SuccessCheck/);
-  assert.match(screen, /translateY\.setValue\(24\)/);
-  assert.match(screen, /Animated\.spring\(translateY/);
+  assert.match(screen, /translateX\.setValue\(direction \* 56\)/);
+  assert.match(screen, /Animated\.spring\(translateX/);
+  assert.match(press, /0\.94/);
 });
