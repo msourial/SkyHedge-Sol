@@ -36,31 +36,15 @@ export function TactilePressable({ children, containerStyle, onPressIn, onPressO
   </Animated.View>;
 }
 
-const TAB_ORDER = ["catalog", "protect", "wallet"] as const;
-export function ScreenTransition({ transitionKey, children, order = TAB_ORDER }: { transitionKey: string; children: React.ReactNode; order?: readonly string[] }) {
+export function ScreenTransition({ transitionKey, children }: { transitionKey: string; children: React.ReactNode }) {
   const reducedMotion = useReducedMotion();
   const opacity = useRef(new Animated.Value(1)).current;
-  const translateX = useRef(new Animated.Value(0)).current;
-  const previous = useRef(transitionKey);
   useEffect(() => {
-    const from = order.indexOf(previous.current);
-    const to = order.indexOf(transitionKey);
-    const direction = from < 0 || to < 0 || to === from ? 1 : to > from ? 1 : -1;
-    previous.current = transitionKey;
     opacity.stopAnimation();
-    translateX.stopAnimation();
+    if (reducedMotion) { opacity.setValue(1); return; }
     opacity.setValue(0);
-    if (reducedMotion) {
-      translateX.setValue(0);
-      Animated.timing(opacity, { toValue: 1, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-      return;
-    }
-    translateX.setValue(direction * 56);
-    Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 320, useNativeDriver: true }),
-      Animated.spring(translateX, { toValue: 0, damping: 14, stiffness: 140, mass: 0.8, useNativeDriver: true }),
-    ]).start();
-  }, [opacity, order, reducedMotion, transitionKey, translateX]);
-  return <Animated.View style={{ opacity, transform: [{ translateX }] }}>{children}</Animated.View>;
+    Animated.timing(opacity, { toValue: 1, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [opacity, reducedMotion, transitionKey]);
+  return <Animated.View style={{ opacity }}>{children}</Animated.View>;
 }
 

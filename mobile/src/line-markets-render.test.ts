@@ -28,6 +28,17 @@ const host = `
   export const Easing = { bezier: () => null, out: () => null, cubic: null };
   export const useWindowDimensions = () => ({ width: 393, height: 852 });
 `;
+const reanimatedHost = `import { View, Text } from "react-native";
+const pass = (v) => v;
+export const Easing = { linear: pass, cubic: pass, quad: pass, in: () => pass, out: () => pass, inOut: () => pass };
+export function useSharedValue(v) { return { value: v }; }
+export function useAnimatedStyle(fn) { try { return fn(); } catch { return {}; } }
+export function useAnimatedProps(fn) { try { return fn(); } catch { return {}; } }
+export const withTiming = (v) => v;
+export const withSpring = (v) => v;
+export const withDelay = (_d, v) => v;
+const Animated = { View, Text, createAnimatedComponent: (c) => c };
+export default Animated;`;
 let MarketsLine: any;
 before(async () => {
 const result = await build({
@@ -36,9 +47,10 @@ const result = await build({
     builder.onResolve({ filter: /^react(?:\/.*)?$/ }, (args) => ({ path: args.path, external: true }));
     builder.onResolve({ filter: /^react-native$/ }, () => ({ path: "native", namespace: "host" }));
     builder.onResolve({ filter: /^react-native-svg$/ }, () => ({ path: "svg", namespace: "host" }));
+    builder.onResolve({ filter: /^react-native-reanimated$/ }, () => ({ path: "reanimated", namespace: "host" }));
     builder.onResolve({ filter: /^react-native-safe-area-context$/ }, () => ({ path: "safe", namespace: "host" }));
     builder.onResolve({ filter: /liquid-glass(?:\.tsx)?$/ }, () => ({ path: "motion", namespace: "host" }));
-    builder.onLoad({ filter: /.*/, namespace: "host" }, ({ path }) => ({ contents: path === "native" ? host : path === "safe" ? 'export const useSafeAreaInsets = () => ({top:28, bottom:24});' : path === "motion" ? 'export const useReducedMotion = () => true;' : `import React from 'react'; const tag = name => ({children, accessible, ...props}) => React.createElement(name, props, children); export default tag('svg'); export const G=tag('g'), Path=tag('path'), Line=tag('line'), Rect=tag('rect'), Circle=tag('circle'), Text=tag('text');` }));
+    builder.onLoad({ filter: /.*/, namespace: "host" }, ({ path }) => ({ contents: path === "reanimated" ? reanimatedHost : path === "native" ? host : path === "safe" ? 'export const useSafeAreaInsets = () => ({top:28, bottom:24});' : path === "motion" ? 'export const useReducedMotion = () => true;' : `import React from 'react'; const tag = name => ({children, accessible, ...props}) => React.createElement(name, props, children); export default tag('svg'); export const G=tag('g'), Path=tag('path'), Line=tag('line'), Rect=tag('rect'), Circle=tag('circle'), Text=tag('text');` }));
   } }],
 });
 const module = { exports: {} as { MarketsLine: any } };
