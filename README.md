@@ -1,43 +1,10 @@
 # SkyHedge: weather hedging you buy from your phone
 
-> **Parametric weather hedging on Solana, for any person or business whose plans depend on the weather.** Pick a place and a weather risk, see a quote priced from NOAA data, approve it in your wallet, and collect a fixed on-chain payout with one tap when NOAA data shows the trigger was hit. No claims adjuster, no paperwork.
->
-> **Encode Club Solana Hackathon 2026** entry · native React Native Android app (built for the Solana Seeker) · Solana Devnet · Mobile Wallet Adapter.
+Weather hedging for any person or business. Yes/No station markets on Solana Devnet, priced by the [PREDICT pm-AMM](https://predict-pm-amm.dev).
 
-| | |
-|---|---|
-| Live site | **https://skyhedge.app** (waitlist) · **https://skyhedge.app/app** (Devnet product) |
-| Hackathon | Encode Club Solana Hackathon 2026 · readiness checklist: [docs/encode-readiness.md](docs/encode-readiness.md) |
-| Tracks | **Best Consumer App on Solana** (primary) · **Best Use of x402 on Solana** (`GET /api/x402/quote`, Devnet USDC; see below) |
-| Repo | [msourial/SkyHedge-Sol](https://github.com/msourial/SkyHedge-Sol) |
-| APK | See [Releases](https://github.com/msourial/SkyHedge-Sol/releases) (Devnet build; SHA-256 in the release notes). Local release path: `mobile/android/app/build/outputs/apk/release/app-release.apk` |
-| Demo | `<<DEMO_VIDEO_URL>>` · script: [docs/demo-script.md](docs/demo-script.md) |
-| Pitch deck | [docs/submission/skyhedge-encode-deck.pdf](docs/submission/skyhedge-encode-deck.pdf) · pack: [docs/submission/](docs/submission/) |
-| Encode pack | Description, problem/solution, stack, Devnet status, team, links under [docs/submission/](docs/submission/) |
-| Program (Devnet) | `5hGLEG1ts46iER4pfWnP1fMb8sG5nxSinNY1pjYnNPWx` |
-| Test token | `SKYT` mint `3Y1SaGnJiPez3hkcHom2gimtVEm7W7R8imeRMPTUaK9g` (Devnet, no value) |
+Judges for the Solana Perps & Prediction Markets hackathon: read **[README-HACKATHON.md](README-HACKATHON.md)**. Live demo: [https://skyhedge.app/app](https://skyhedge.app/app). Devnet only. Play money only.
 
-**On-chain proof:** a real `OpenPosition` purchase from the Seeker through Phantom, finalized on Devnet:
-[`5TjACP1S…7qsPWycH`](https://explorer.solana.com/tx/5TjACP1ScQxXRP4GNpA5zXqxAHK2iCNvcETPx1z7rJ4qXPjMWXZ6qXgngHjrPGv9sVL1h6nGULmzwCiu7qsPWycH?cluster=devnet)
-
-> **History:** SkyHedge was first built for the Solana Mobile **Clock In** hackathon (October 2026). That entry's notes remain in [docs/clock-in-readiness.md](docs/clock-in-readiness.md) and [docs/clock-in-submission-draft.md](docs/clock-in-submission-draft.md).
-
-## For judges
-
-**What it is.** SkyHedge sells parametric weather protection: a fixed payout that becomes claimable when public NOAA weather data crosses a threshold fixed before purchase (for example, at least 50 mm of rain in Des Moines over a 7-day window). There is no claims process; the data decides.
-
-**Quick start.**
-1. Open **https://skyhedge.app** (waitlist) or **https://skyhedge.app/app** (Devnet product). Or install the Android APK on a Seeker / Android phone ([Releases](https://github.com/msourial/SkyHedge-Sol/releases)).
-2. Phantom → Settings → Developer Settings → **Testnet Mode** → Solana **Devnet**. Need Devnet SOL (fees) and SKYT (premiums).
-3. Demo path: landing **Rain on your plans? Get paid.** → **Open web app** → Seeker **Markets** (New York **Open**) → **Protect** expiry **Nov 1 · W**, the priced trigger row, **100 SKYT** → Phantom `open_position` → coverage ticket and Wallet balance → NOAA final data or a DataUnavailable refund. Shot list: [docs/demo-script.md](docs/demo-script.md). Local edit target: `~/Documents/Codex/demo-assets/skyhedge-encode-demo.mp4`.
-4. Without SKYT you can still browse markets, quotes, and live NOAA data.
-
-**How Solana powers it.**
-- **Anchor program** (`anchor/programs/skyhedge_protection`) holds every rule: market creation, pricing inputs, purchases, settlement, payouts and refunds.
-- **Per-market vaults:** each city market has its own fully collateralized, PDA-owned token vault. A purchase is rejected unless the vault covers every reserved payout.
-- **SKYT** is a valueless six-decimal Devnet test token used as collateral; no real money is involved.
-- **Mobile Wallet Adapter + Phantom:** the server builds the transaction unsigned and the user approves it in Phantom on the phone. Nothing is signed without the user.
-- **Settlement:** the final NOAA observation is normalized, hashed and committed on-chain; if the trigger is hit the buyer claims the payout, and if data is unavailable premiums are refundable. `settle_market` and `mark_data_unavailable` are permissionless once their on-chain gates pass; the Devnet program was upgraded with them on 16 Oct 2026 ([docs/devnet-ops.md](docs/devnet-ops.md)). See [How settlement works](#how-settlement-works-and-why-you-can-trust-it).
+The sections below this line are the October 2026 Clock In write-up of the earlier per-market vault product. They are not the description of this hackathon entry.
 
 **Current live status (Devnet).**
 - **Website:** https://skyhedge.app — Storm Glass waitlist; product UI at `/app`. MapTiler key configured in Vercel production. Waitlist: `DATABASE_URL` + migrations `0002`/`0003`, plus `ADMIN_TOKEN` / `IP_HASH_SALT` for export — see `docs/waitlist-backend.md`.
