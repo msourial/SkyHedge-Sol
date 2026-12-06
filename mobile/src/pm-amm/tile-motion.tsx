@@ -16,6 +16,20 @@ const easeInOut = Easing.inOut(Easing.cubic);
 const HEAT_RAYS = [0, 45, 90, 135, 180, 225, 270, 315];
 const styles = StyleSheet.create({ glyph: { width: 24, height: 24 } });
 
+/**
+ * Start a one-shot only after Fabric has mounted the view. Writing a shared value in the mount effect
+ * makes Reanimated push props to a view that does not exist yet and log ten failed
+ * synchronouslyUpdateUIProps retries (one thrown exception each) on the UI thread.
+ */
+function useAfterMount(start: () => void, deps: readonly unknown[]) {
+  useEffect(() => {
+    let second = 0;
+    const first = requestAnimationFrame(() => { second = requestAnimationFrame(start); });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}
+
 function RainArt({ color, play }: { color: string; play: boolean }) {
   return <Svg width={24} height={24} viewBox="0 0 24 24">
     <Circle cx={9} cy={10} r={3.2} fill={color} />
@@ -28,9 +42,7 @@ function RainArt({ color, play }: { color: string; play: boolean }) {
 function Drop({ x, color, delay, play }: { x: number; color: string; delay: number; play: boolean }) {
   const shift = useSharedValue(0);
   const opacity = useSharedValue(1);
-  useEffect(() => {
-    shift.value = 0;
-    opacity.value = 1;
+  useAfterMount(() => {
     if (!play) return;
     opacity.value = withDelay(delay, withTiming(0, { duration: 360, easing: easeIn }, (finished) => {
       "worklet";
@@ -51,8 +63,8 @@ function Drop({ x, color, delay, play }: { x: number; color: string; delay: numb
 function SnowArt({ color, play }: { color: string; play: boolean }) {
   const turn = useSharedValue(0);
   const sway = useSharedValue(0);
-  useEffect(() => {
-    if (!play) { turn.value = 0; sway.value = 0; return; }
+  useAfterMount(() => {
+    if (!play) return;
     turn.value = withTiming(30, { duration: 700, easing: easeInOut });
     sway.value = withTiming(1, { duration: 700, easing: easeInOut });
   }, [play, sway, turn]);
@@ -75,9 +87,8 @@ function WindArt({ color, play }: { color: string; play: boolean }) {
 
 function Gust({ y, color, delay, play }: { y: number; color: string; delay: number; play: boolean }) {
   const offset = useSharedValue(play ? 16 : 0);
-  useEffect(() => {
-    if (!play) { offset.value = 0; return; }
-    offset.value = 16;
+  useAfterMount(() => {
+    if (!play) return;
     offset.value = withDelay(delay, withTiming(0, { duration: 500, easing: easeOut }));
   }, [delay, offset, play]);
   const props = useAnimatedProps(() => ({ strokeDashoffset: offset.value }));
@@ -87,10 +98,8 @@ function Gust({ y, color, delay, play }: { y: number; color: string; delay: numb
 function HeatArt({ color, play }: { color: string; play: boolean }) {
   const scale = useSharedValue(play ? 0.85 : 1);
   const opacity = useSharedValue(play ? 0.6 : 1);
-  useEffect(() => {
-    if (!play) { scale.value = 1; opacity.value = 1; return; }
-    scale.value = 0.85;
-    opacity.value = 0.6;
+  useAfterMount(() => {
+    if (!play) return;
     scale.value = withTiming(1, { duration: 320, easing: easeOut });
     opacity.value = withTiming(1, { duration: 320, easing: easeOut });
   }, [opacity, play, scale]);
@@ -107,9 +116,8 @@ function HeatArt({ color, play }: { color: string; play: boolean }) {
 
 function ColdArt({ color, play }: { color: string; play: boolean }) {
   const level = useSharedValue(play ? 1 : 0.7);
-  useEffect(() => {
-    if (!play) { level.value = 0.7; return; }
-    level.value = 1;
+  useAfterMount(() => {
+    if (!play) return;
     level.value = withTiming(0.7, { duration: 500, easing: easeInOut });
   }, [level, play]);
   const props = useAnimatedProps(() => ({ y: 18 - 9 * level.value, height: 9 * level.value }));

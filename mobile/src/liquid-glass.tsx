@@ -51,36 +51,37 @@ export function TactilePressable({ children, containerStyle, onPressIn, onPressO
 }
 
 type TabLayer = { key: string; node: React.ReactNode };
+type TabFade = { current: { key: string; fade: Animated.Value }; outgoing: (TabLayer & { fade: Animated.Value }) | null };
 
 /**
- * Real crossfade. The outgoing tab stays mounted, pinned to the top, while its opacity falls from 1 to 0
- * and the incoming tab rises from 0 to 1 over 180 ms. Both share one native-driven value, so the opacities
- * always cross at the midpoint and the field is never blank. The outgoing layer keeps its last element
- * tree, so it does no re-render work during the fade.
+ * Real crossfade. The outgoing tab stays mounted, pinned to the top, while its opacity falls 1 to 0 and the
+ * incoming tab rises 0 to 1 over 180 ms. Each layer owns its own native-driven value and the incoming
+ * layer is created at opacity 0, so no frame can be blank: the old tab is never touched before the new one
+ * is mounted and visible. The outgoing layer keeps its last element tree, so it does no re-render work.
  */
 export function ScreenTransition({ transitionKey, children }: { transitionKey: string; children: React.ReactNode }) {
   const reducedMotion = useReducedMotion();
-  const progress = useRef(new Animated.Value(1)).current;
   const latest = useRef<TabLayer>({ key: transitionKey, node: children });
-  const [tracked, setTracked] = useState(transitionKey);
-  const [outgoing, setOutgoing] = useState<TabLayer | null>(null);
-  if (tracked !== transitionKey) {
-    setTracked(transitionKey);
-    if (!reducedMotion) { progress.setValue(0); setOutgoing(latest.current); } else setOutgoing(null);
+  const [state, setState] = useState<TabFade>(() => ({ current: { key: transitionKey, fade: new Animated.Value(1) }, outgoing: null }));
+  if (state.current.key !== transitionKey) {
+    setState({
+      current: { key: transitionKey, fade: new Animated.Value(reducedMotion ? 1 : 0) },
+      outgoing: reducedMotion ? null : { ...latest.current, fade: state.current.fade },
+    });
   }
   useLayoutEffect(() => { latest.current = { key: transitionKey, node: children }; });
+  const outgoing = state.outgoing;
+  const incoming = state.current.fade;
   useLayoutEffect(() => {
     if (!outgoing) return;
-    progress.stopAnimation();
-    progress.setValue(0);
-    const fade = Animated.timing(progress, { toValue: 1, duration: 180, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
-    fade.start(({ finished }) => { if (finished) setOutgoing(null); });
+    const timing = (value: Animated.Value, toValue: number) => Animated.timing(value, { toValue, duration: 180, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+    const fade = Animated.parallel([timing(incoming, 1), timing(outgoing.fade, 0)]);
+    fade.start(({ finished }) => { if (finished) setState((s) => (s.outgoing === outgoing ? { ...s, outgoing: null } : s)); });
     return () => fade.stop();
-  }, [outgoing, progress]);
-  const fadeOut = progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
+  }, [incoming, outgoing]);
   return <RNView>
-    {outgoing && outgoing.key !== transitionKey ? <Animated.View key={outgoing.key} pointerEvents="none" style={[styles.outgoing, { opacity: fadeOut }]}>{outgoing.node}</Animated.View> : null}
-    <Animated.View key={transitionKey} style={{ opacity: progress }}>{children}</Animated.View>
+    {outgoing ? <Animated.View key={outgoing.key} pointerEvents="none" style={[styles.outgoing, { opacity: outgoing.fade }]}>{outgoing.node}</Animated.View> : null}
+    <Animated.View key={state.current.key} style={{ opacity: incoming }}>{children}</Animated.View>
   </RNView>;
 }
 

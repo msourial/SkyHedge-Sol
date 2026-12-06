@@ -58,16 +58,16 @@ test("animated props never carry a string transform (Reanimated 4 remote-functio
   assert.match(tiles, /transform: \[\{ scale: scale\.value \}\]/);
   // JS callbacks that run on the UI runtime must be worklets.
   assert.match(tiles, /\(finished\) => \{\s*"worklet";/);
+  assert.match(tiles, /function useAfterMount/);
 });
 
 test("tab change is a 180ms overlapping crossfade with no blank frame", () => {
   assert.match(screen, /duration: 180/);
-  assert.match(screen, /outputRange: \[1, 0\]/);
   assert.match(screen, /position: "absolute", top: 0, left: 0, right: 0/);
-  assert.match(screen, /opacity: progress/);
-  assert.match(screen, /opacity: fadeOut/);
-  assert.match(screen, /setOutgoing\(latest\.current\)/);
-  assert.doesNotMatch(screen, /opacity\.setValue\(0\)/);
+  assert.match(screen, /new Animated\.Value\(reducedMotion \? 1 : 0\)/);
+  assert.match(screen, /timing\(incoming, 1\), timing\(outgoing\.fade, 0\)/);
+  assert.match(screen, /outgoing: reducedMotion \? null : \{ \.\.\.latest\.current, fade: state\.current\.fade \}/);
+  assert.doesNotMatch(screen, /\.setValue\(/);
   assert.doesNotMatch(screen, /translateX/);
 });
 
