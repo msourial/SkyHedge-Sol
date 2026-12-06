@@ -141,9 +141,9 @@ test('slow history times out without blocking market cards',async({page})=>{
 test('mid-December New York and Chicago thresholds stay explicit in ticket, review and positions',async({page})=>{
  await mockChain(page);await connectPhantom(page);await page.goto('/app');await page.getByRole('link',{name:'Wallet',exact:true}).click();await page.getByRole('button',{name:'Use Phantom',exact:true}).click();await page.getByRole('button',{name:'Connect wallet',exact:true}).click();await page.getByRole('button',{name:/Phantom/}).last().click();await page.locator('.wallet-adapter-button-trigger').click();
  await expect(page.getByText('1,000 mUSDC available')).toBeVisible();
- for(const {city,threshold,station} of [{city:'New York',threshold:25,station:'NY CITY CNTRL PARK'},{city:'Chicago',threshold:5,station:'CHICAGO OHARE INTL AP'}]){
-  const shown=rainFace({city,thresholdTenths:threshold*10}).label;
-  await page.getByRole('link',{name:'Markets',exact:true}).click();await page.getByRole('button',{name:marketSelectName({city,thresholdTenths:threshold*10,start:'2026-12-14'}),exact:true}).click();
+ for(const {city,thresholdTenths,station} of [{city:'New York',thresholdTenths:254,station:'NY CITY CNTRL PARK'},{city:'Chicago',thresholdTenths:50,station:'CHICAGO OHARE INTL AP'}]){
+  const shown=rainFace({city,thresholdTenths}).label;
+  await page.getByRole('link',{name:'Markets',exact:true}).click();await page.getByRole('button',{name:marketSelectName({city,thresholdTenths,start:'2026-12-14'}),exact:true}).click();
   await expect(page.getByTestId('ticket-strike')).toHaveText(`Rain ≥ ${shown} · ${station}`);
   await page.getByLabel('Amount · mUSDC').fill('5');await page.getByRole('button',{name:'Review trade',exact:true}).click();
   await expect(page.getByRole('region',{name:'Review trade'})).toContainText(`Rain ≥ ${shown} · ${station} · 2026-12-14 – 2026-12-16 inclusive`);
