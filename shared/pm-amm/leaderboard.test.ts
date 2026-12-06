@@ -13,11 +13,14 @@ function trade(partial:Partial<TradeRecord>):TradeRecord {
   return {signature:'sig',instruction:0,market:toronto,wallet:publicWallet,volume:5000000n,fee:100000n,direction:0,shares:20000000n,slot:10,...partial};
 }
 
-test('Seattle and Miami are hidden; NY and Chicago mid-December stay visible',()=>{
+test('Seattle, Miami, and the retired New York 0.98 in strike stay out of new trades',()=>{
   const hidden=Object.values(catalog).filter(isHiddenEntry);
-  assert.deepEqual(new Set(hidden.map(e=>`${e.spec.city}:${e.spec.thresholdTenths}`)),new Set(['Seattle:50','Seattle:250','Miami:100']));
+  assert.deepEqual(new Set(hidden.map(e=>`${e.spec.city}:${e.spec.thresholdTenths}`)),new Set(['Seattle:50','Seattle:250','Miami:100','New York:250']));
   const visible=Object.values(visibleCatalog(catalog)).map(e=>`${e.spec.city}:${e.spec.thresholdTenths}:${e.spec.start}`);
-  assert.ok(visible.includes('New York:250:2026-12-14'));
+  assert.equal(visible.includes('New York:250:2026-12-14'),false);
+  assert.ok(visible.includes('New York:127:2026-12-14'));
+  assert.ok(visible.includes('New York:254:2026-12-14'));
+  assert.ok(visible.includes('New York:508:2026-12-14'));
   assert.ok(visible.includes('Chicago:50:2026-12-14'));
   assert.ok(visible.includes('Toronto:100:2026-12-14'));
   assert.ok(visible.includes('Montreal:100:2026-12-14'));

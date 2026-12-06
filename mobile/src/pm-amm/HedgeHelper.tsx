@@ -86,7 +86,7 @@ export function HedgeHelper({ catalog, markets, busy, onReview, city = '' }: { c
       <Text accessibilityRole="header" style={ui.section}>Hedge helper</Text>
       {turns.length ? <LinePressable accessibilityRole="button" accessibilityLabel="New chat" disabled={pending} onPress={() => setTurns([])}><Text style={s.link}>New chat</Text></LinePressable> : null}
     </View>
-    <Text style={[ui.body, { marginTop: 6 }]}>{`Describe your city, weather risk, dates and the most you can pay. You can also name a strike, ${usesImperial(city) ? 'like over 1 in' : 'like over 10 mm'}. We look for one trade in the markets below.`}</Text>
+    <Text style={[ui.body, { marginTop: 6 }]}>{`Describe your city, weather risk, dates and the most you can pay. You can also name a strike, ${usesImperial(city) ? 'like over 1 inch' : 'like over 10 mm'}. We look for one trade in the markets below.`}</Text>
     {examples.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>{examples.map((example, index) => <FadeRise key={example.text} index={index}><LinePressable accessibilityRole="button" accessibilityLabel={example.text} onPress={() => { if (!pending) setInput(example.text); }} style={{ minHeight: 48, borderRadius: 999, backgroundColor: C.surface1, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' }}><Text style={[ui.body, { color: C.fg }]}>{example.text}</Text></LinePressable></FadeRise>)}</View> : null}
     {turns.map((turn, index) => {
       if (turn.role === 'user') return <FadeRise key={index}><Text style={[ui.figure, { marginTop: 12 }]}>{turn.text}</Text></FadeRise>;

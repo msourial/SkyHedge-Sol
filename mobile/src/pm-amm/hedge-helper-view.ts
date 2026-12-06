@@ -4,7 +4,7 @@ import { units } from '../../../shared/pm-amm/client.ts';
 import { money, pmWindowLabel, stationTitle } from './view.ts';
 import { formatTrigger } from './display-units.ts';
 
-export const HELPER_PLACEHOLDER = 'New York rain over 1 in next week, budget 20 mUSDC';
+export const HELPER_PLACEHOLDER = 'New York rain over 1 inch next week, budget 20 mUSDC';
 export const RULE_NOTE = 'Parsed on this phone with fixed rules, no AI service. Yearless dates use 2026; “this week” and “next week” mean Monday–Sunday in UTC.';
 export const HELPER_NOTE = 'Nothing is traded until you review and approve in your wallet.';
 
