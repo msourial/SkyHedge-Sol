@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Children, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Animated, Easing, ScrollView, Text, View } from "react-native";
 import { marketsV4Layout as L } from "../../../shared/ui-markets-layout.ts";
 import { lineTokens as C } from "../../../shared/ui-tokens.ts";
@@ -6,22 +6,28 @@ import { useReducedMotion } from "../liquid-glass.tsx";
 import { LinePressable } from "../line/pressable.tsx";
 import { F } from "../theme.ts";
 
-/** Premium archetype: no overshoot. Larger moves 400ms, micro feedback 180ms. */
-export const premiumEase = Easing.bezier(0.4, 0, 0.2, 1);
-export const premiumMotion = { micro: 180, enter: 280, screen: 400, rise: 8, stagger: 40 } as const;
+/** Expressive but classy: a short spring with a small overshoot. */
+export const boldSpring = { damping: 12, stiffness: 170, mass: 0.7, useNativeDriver: true as const };
+export const boldMotion = { rise: 24, stagger: 70 } as const;
+const fadeOnly = { duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true as const };
 
 export function FadeRise({ children, index = 0, changeKey }: { children: ReactNode; index?: number; changeKey?: string | number }) {
   const reduced = useReducedMotion();
-  const opacity = useRef(new Animated.Value(reduced ? 1 : 0)).current;
-  const y = useRef(new Animated.Value(reduced ? 0 : premiumMotion.rise)).current;
+  const opacity = useRef(new Animated.Value(0)).current;
+  const y = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (reduced) { opacity.setValue(1); y.setValue(0); return; }
-    const delay = Math.min(index, 3) * premiumMotion.stagger;
     opacity.setValue(0);
-    y.setValue(premiumMotion.rise);
+    if (reduced) {
+      y.setValue(0);
+      const fade = Animated.timing(opacity, { toValue: 1, ...fadeOnly });
+      fade.start();
+      return () => fade.stop();
+    }
+    y.setValue(boldMotion.rise);
+    const delay = Math.min(index, 6) * boldMotion.stagger;
     const animation = Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: premiumMotion.enter, delay, easing: premiumEase, useNativeDriver: true }),
-      Animated.timing(y, { toValue: 0, duration: premiumMotion.enter, delay, easing: premiumEase, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 280, delay, useNativeDriver: true }),
+      Animated.spring(y, { toValue: 0, delay, ...boldSpring }),
     ]);
     animation.start();
     return () => animation.stop();
@@ -29,56 +35,95 @@ export function FadeRise({ children, index = 0, changeKey }: { children: ReactNo
   return <Animated.View style={{ opacity, transform: [{ translateY: y }] }}>{children}</Animated.View>;
 }
 
-/** Crossfade plus a short rise when a quoted figure changes. Layout stays put. */
-export function FigureSwap({ value, style, children }: { value: string; style?: object; children: ReactNode }) {
-  const reduced = useReducedMotion();
-  const opacity = useRef(new Animated.Value(1)).current;
-  const y = useRef(new Animated.Value(0)).current;
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    if (reduced) { opacity.setValue(1); y.setValue(0); return; }
-    opacity.setValue(0);
-    y.setValue(premiumMotion.rise);
-    const animation = Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: premiumMotion.micro, easing: premiumEase, useNativeDriver: true }),
-      Animated.timing(y, { toValue: 0, duration: premiumMotion.micro, easing: premiumEase, useNativeDriver: true }),
-    ]);
-    animation.start();
-    return () => animation.stop();
-  }, [opacity, reduced, value, y]);
-  return <Animated.View style={[{ opacity, transform: [{ translateY: y }] }, style]}>{children}</Animated.View>;
+const NUMBER = /-?\d[\d,]*(?:\.\d+)?/;
+function parseNum(text: string): number | null {
+  const match = text.match(NUMBER);
+  if (!match) return null;
+  const value = Number(match[0].replace(/,/g, ""));
+  return Number.isFinite(value) ? value : null;
+}
+function paint(text: string, value: number): string {
+  const sample = text.match(NUMBER)?.[0] ?? "";
+  const decimals = sample.includes(".") ? (sample.split(".")[1] ?? "").length : 0;
+  const formatted = decimals ? value.toFixed(decimals) : String(Math.round(value));
+  return text.replace(NUMBER, formatted);
 }
 
-/** Slow opacity pulse for the live Devnet dot. Closed chips do not use this. */
-export function LiveDot() {
+/** Tweens the first number in a label. Text cannot ride the native driver, so the count runs on the JS thread. */
+export function CountText({ text, style, fromZero = false }: { text: string; style?: object; fromZero?: boolean }) {
   const reduced = useReducedMotion();
+  const [shown, setShown] = useState(() => fromZero ? paint(text, 0) : text);
+  const previous = useRef<number | null>(fromZero ? 0 : parseNum(text));
   const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    if (reduced) { opacity.setValue(1); return; }
-    const animation = Animated.loop(Animated.sequence([
-      Animated.timing(opacity, { toValue: 0.45, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(opacity, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-    ]));
+    const next = parseNum(text);
+    const start = previous.current;
+    if (next == null || start == null || start === next) { previous.current = next; setShown(text); return; }
+    previous.current = next;
+    if (reduced) {
+      setShown(text);
+      opacity.setValue(0);
+      Animated.timing(opacity, { toValue: 1, ...fadeOnly }).start();
+      return;
+    }
+    const driver = new Animated.Value(0);
+    const sub = driver.addListener(({ value }) => setShown(paint(text, start + (next - start) * value)));
+    const run = Animated.timing(driver, { toValue: 1, duration: 560, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    run.start(({ finished }) => { driver.removeListener(sub); if (finished) setShown(text); });
+    return () => { driver.removeAllListeners(); run.stop(); };
+  }, [opacity, reduced, text]);
+  return <Animated.Text style={[style, { opacity }]}>{shown}</Animated.Text>;
+}
+
+export function FigureSwap({ value, style, children }: { value: string; style?: object; children: ReactNode }) {
+  const child = Children.only(children) as ReactElement<{ style?: object; children?: ReactNode }>;
+  const label = typeof child.props.children === "string" || typeof child.props.children === "number" ? String(child.props.children) : value;
+  return <View style={style}><CountText text={label} style={child.props.style} /></View>;
+}
+
+/** Green live dot with an expanding ring. Closed chips do not use this. */
+export function LiveDot() {
+  const reduced = useReducedMotion();
+  const ring = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduced) { ring.setValue(0); return; }
+    const animation = Animated.loop(Animated.timing(ring, { toValue: 1, duration: 1400, easing: Easing.out(Easing.quad), useNativeDriver: true }));
     animation.start();
     return () => animation.stop();
-  }, [opacity, reduced]);
-  return <Animated.View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.wind, opacity }} />;
+  }, [reduced, ring]);
+  return <View style={{ width: 14, height: 14, alignItems: "center", justifyContent: "center" }}>
+    {reduced ? null : <Animated.View pointerEvents="none" style={{ position: "absolute", width: 6, height: 6, borderRadius: 3, borderWidth: 1.5, borderColor: C.wind, opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.7, 0] }), transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 2.8] }) }] }} />}
+    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.wind }} />
+  </View>;
+}
+
+export function ShimmerRows() {
+  const reduced = useReducedMotion();
+  const sweep = useRef(new Animated.Value(-1)).current;
+  useEffect(() => {
+    if (reduced) return;
+    const animation = Animated.loop(Animated.timing(sweep, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true }));
+    animation.start();
+    return () => animation.stop();
+  }, [reduced, sweep]);
+  return <View accessibilityLabel="Loading markets">{[0, 1, 2].map((row) => <View key={row} style={{ height: 56, borderRadius: 16, backgroundColor: C.surface1, overflow: "hidden", marginTop: 10 }}>
+    {reduced ? null : <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, width: 120, backgroundColor: "rgba(242,245,248,0.08)", transform: [{ translateX: sweep.interpolate({ inputRange: [-1, 1], outputRange: [-140, 320] }) }] }} />}
+  </View>)}</View>;
 }
 
 export function TypingDots() {
   const reduced = useReducedMotion();
-  const first = useRef(new Animated.Value(reduced ? 0.8 : 0.35)).current;
-  const second = useRef(new Animated.Value(reduced ? 0.8 : 0.35)).current;
-  const third = useRef(new Animated.Value(reduced ? 0.8 : 0.35)).current;
+  const first = useRef(new Animated.Value(0.8)).current;
+  const second = useRef(new Animated.Value(0.8)).current;
+  const third = useRef(new Animated.Value(0.8)).current;
   useEffect(() => {
     const dots = [first, second, third];
     if (reduced) { dots.forEach((dot) => dot.setValue(0.8)); return; }
     const loops = dots.map((dot, index) => {
       const animation = Animated.loop(Animated.sequence([
-        Animated.delay(index * 160),
-        Animated.timing(dot, { toValue: 1, duration: 360, easing: premiumEase, useNativeDriver: true }),
-        Animated.timing(dot, { toValue: 0.35, duration: 360, easing: premiumEase, useNativeDriver: true }),
+        Animated.delay(index * 140),
+        Animated.timing(dot, { toValue: 1, duration: 280, useNativeDriver: true }),
+        Animated.timing(dot, { toValue: 0.35, duration: 280, useNativeDriver: true }),
       ]));
       animation.start();
       return animation;
@@ -90,7 +135,7 @@ export function TypingDots() {
   </View>;
 }
 
-/** Selected expiry pill slides. Settled, it is the same white chip. */
+/** Selected expiry pill slides on a spring. Settled, it is the same white chip. */
 export function ExpiryRail({ keys, selected, onSelect, label }: { keys: readonly string[]; selected: string; onSelect: (key: string) => void; label: (key: string) => string }) {
   const reduced = useReducedMotion();
   const x = useRef(new Animated.Value(0)).current;
@@ -101,12 +146,12 @@ export function ExpiryRail({ keys, selected, onSelect, label }: { keys: readonly
     if (!box) return;
     setWidth(box.w);
     if (reduced) x.setValue(box.x);
-    else Animated.timing(x, { toValue: box.x, duration: premiumMotion.screen, easing: premiumEase, useNativeDriver: true }).start();
+    else Animated.spring(x, { toValue: box.x, ...boldSpring }).start();
   };
   useEffect(() => { place(selected); }, [selected, reduced]);
   return <ScrollView horizontal showsHorizontalScrollIndicator={false}>
     <View style={{ height: L.strike, justifyContent: "center" }}>
-      {width > 0 ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, height: L.strike, width, borderRadius: C.radius.pill, backgroundColor: C.fg, transform: [{ translateX: x }] }} /> : null}
+      {width > 0 ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, height: L.strike, width, borderRadius: C.radius.pill, backgroundColor: C.fg, opacity: reduced ? 1 : undefined, transform: [{ translateX: x }] }} /> : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
         {keys.map((key) => <View key={key} onLayout={(event) => { const next = { x: event.nativeEvent.layout.x, w: event.nativeEvent.layout.width }; const prev = boxes.current[key]; boxes.current[key] = next; if (!prev || prev.x !== next.x || prev.w !== next.w) place(selected); }}>
           <LinePressable accessibilityRole="radio" accessibilityState={{ selected: key === selected }} onPress={() => onSelect(key)} style={{ minHeight: L.target, minWidth: L.target, justifyContent: "center" }}>
@@ -120,19 +165,39 @@ export function ExpiryRail({ keys, selected, onSelect, label }: { keys: readonly
   </ScrollView>;
 }
 
-/** Check settles in under 800ms. No overshoot. */
-export function SuccessCheck({ children }: { children: ReactNode }) {
+/** Check pops past full size, a ring expands, and the payout counts up. */
+export function SuccessCheck({ children, payout }: { children: ReactNode; payout?: string }) {
   const reduced = useReducedMotion();
-  const opacity = useRef(new Animated.Value(reduced ? 1 : 0)).current;
-  const scale = useRef(new Animated.Value(reduced ? 1 : 0.98)).current;
+  const opacity = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const ring = useRef(new Animated.Value(reduced ? 1 : 0)).current;
   useEffect(() => {
-    if (reduced) { opacity.setValue(1); scale.setValue(1); return; }
+    if (reduced) {
+      scale.setValue(1);
+      ring.setValue(1);
+      const fade = Animated.timing(opacity, { toValue: 1, ...fadeOnly });
+      fade.start();
+      return () => fade.stop();
+    }
+    opacity.setValue(0);
+    scale.setValue(0);
+    ring.setValue(0);
     const animation = Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 600, easing: premiumEase, useNativeDriver: true }),
-      Animated.timing(scale, { toValue: 1, duration: 600, easing: premiumEase, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 160, useNativeDriver: true }),
+      Animated.sequence([
+        Animated.spring(scale, { toValue: 1.15, damping: 9, stiffness: 240, mass: 0.55, useNativeDriver: true }),
+        Animated.spring(scale, { toValue: 1, damping: 14, stiffness: 220, mass: 0.6, useNativeDriver: true }),
+      ]),
+      Animated.timing(ring, { toValue: 1, duration: 560, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
     ]);
     animation.start();
     return () => animation.stop();
-  }, [opacity, reduced, scale]);
-  return <Animated.View style={{ opacity, transform: [{ scale }] }}>{children}</Animated.View>;
+  }, [opacity, reduced, ring, scale]);
+  return <View>
+    <View style={{ width: 72, height: 72, alignItems: "center", justifyContent: "center" }}>
+      {reduced ? null : <Animated.View pointerEvents="none" style={{ position: "absolute", width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: C.glacier, opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.75, 0] }), transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.9] }) }] }} />}
+      <Animated.View style={{ opacity, transform: [{ scale }] }}>{children}</Animated.View>
+    </View>
+    {payout ? <CountText text={payout} fromZero style={{ color: C.fg, fontFamily: "Inter_650", fontSize: 22, lineHeight: 28 }} /> : null}
+  </View>;
 }

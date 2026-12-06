@@ -43,16 +43,16 @@ export function ScreenTransition({ transitionKey, children }: { transitionKey: s
   useEffect(() => {
     opacity.stopAnimation();
     translateY.stopAnimation();
+    opacity.setValue(0);
     if (reducedMotion) {
-      opacity.setValue(1);
       translateY.setValue(0);
+      Animated.timing(opacity, { toValue: 1, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
       return;
     }
-    opacity.setValue(0);
-    translateY.setValue(8);
+    translateY.setValue(24);
     Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 400, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }),
-      Animated.timing(translateY, { toValue: 0, duration: 400, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 280, useNativeDriver: true }),
+      Animated.spring(translateY, { toValue: 0, damping: 12, stiffness: 170, mass: 0.7, useNativeDriver: true }),
     ]).start();
   }, [opacity, reducedMotion, transitionKey, translateY]);
   return <Animated.View style={{ opacity, transform: [{ translateY }] }}>{children}</Animated.View>;

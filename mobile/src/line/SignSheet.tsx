@@ -49,7 +49,9 @@ export function SignSheet({ review, onApprove, onClose, onWallet, onMarkets, sig
   useEffect(() => { mounted.current = true; Vibration.vibrate(10); return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     if (motionPreference == null || closing.current) return;
-    const animation = Animated.timing(entry, { toValue: 1, duration: reduced ? 0 : 400, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true });
+    const animation = reduced
+      ? Animated.timing(entry, { toValue: 1, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true })
+      : Animated.spring(entry, { toValue: 1, damping: 13, stiffness: 160, mass: 0.75, useNativeDriver: true });
     animation.start(); return () => animation.stop();
   }, [entry, motionPreference, reduced]);
   useEffect(() => {
@@ -99,10 +101,10 @@ export function SignSheet({ review, onApprove, onClose, onWallet, onMarkets, sig
   return <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={dismiss} accessibilityViewIsModal>
     <View style={styles.modal}>
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: entry }]}><Pressable accessibilityLabel="Dismiss cover review" accessible={false} onPress={dismiss} style={styles.scrim} /></Animated.View>
-      <Animated.View accessibilityViewIsModal style={[styles.sheet, { maxHeight: height - insets.top - 12, paddingBottom: 16 + insets.bottom, opacity: entry, transform: [{ translateY: entry.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }]}>
+      <Animated.View accessibilityViewIsModal style={[styles.sheet, { maxHeight: height - insets.top - 12, paddingBottom: 16 + insets.bottom, opacity: entry, transform: [{ translateY: reduced ? 0 : entry.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) }] }]}>
         <View style={styles.handle} />
         <Animated.View style={[styles.content, { opacity: swap }]}>
-          {displayed.status === "success" ? <SuccessCheck><Text accessibilityLabel="Cover confirmed" style={styles.success}>✓</Text></SuccessCheck> : displayed.status === "error" ? <Text style={styles.warning}>⚠</Text> : null}
+          {displayed.status === "success" ? <SuccessCheck payout={`${review.ticket.payout} mUSDC`}><Text accessibilityLabel="Cover confirmed" style={styles.success}>✓</Text></SuccessCheck> : displayed.status === "error" ? <Text style={styles.warning}>⚠</Text> : null}
           <Text accessibilityRole="header" style={displayed.status === "error" ? styles.errorTitle : styles.title}>{copy.title}</Text>
           {displayed.status === "review" ? <>
             {blocked ? <><Text accessibilityRole="alert" style={styles.body}>{blocked}</Text><Pressable onPress={() => close(onWallet)}><Text style={styles.note}>Wallet funding help</Text></Pressable></> : null}

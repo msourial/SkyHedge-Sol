@@ -7,27 +7,30 @@ const press = readFileSync(new URL("../line/pressable.tsx", import.meta.url), "u
 const sheet = readFileSync(new URL("../line/SignSheet.tsx", import.meta.url), "utf8");
 const screen = readFileSync(new URL("../liquid-glass.tsx", import.meta.url), "utf8");
 
-test("premium motion uses the gentle curve, native driver, and reduce-motion", () => {
-  assert.match(motion, /Easing\.bezier\(0\.4, 0, 0\.2, 1\)/);
+test("bold motion springs on the native driver and fades when motion is reduced", () => {
+  assert.match(motion, /Animated\.spring/);
   assert.match(motion, /useNativeDriver: true/);
   assert.match(motion, /useReducedMotion/);
+  assert.match(motion, /stagger: 70/);
+  assert.match(motion, /rise: 24/);
+  assert.match(motion, /toValue: 1\.15/);
   assert.match(screen, /AccessibilityInfo\.isReduceMotionEnabled/);
-  assert.match(motion, /stagger: 40/);
-  assert.match(motion, /rise: 8/);
   assert.doesNotMatch(motion, /haptic|lottie|reanimated|confetti/i);
 });
 
-test("press feedback stays on the native driver without overshoot", () => {
+test("press feedback uses the shared 0.96 scale and a native spring", () => {
   assert.match(press, /lineMotion\.pressScale/);
   assert.match(press, /Animated\.spring/);
-  assert.match(press, /overshootClamping: true/);
+  assert.match(press, /lineMotion\.springDamping/);
+  assert.match(press, /lineMotion\.springStiffness/);
   assert.match(press, /useNativeDriver: true/);
+  assert.doesNotMatch(press, /Math\.max\(value, 0\.98\)/);
 });
 
-test("review sheet and screen transitions fade and rise a short distance", () => {
-  assert.match(sheet, /outputRange: \[16, 0\]/);
+test("review sheet springs in and the confirm state pops", () => {
+  assert.match(sheet, /Animated\.spring/);
+  assert.match(sheet, /outputRange: \[28, 0\]/);
   assert.match(sheet, /SuccessCheck/);
-  assert.match(screen, /translateY\.setValue\(8\)/);
-  assert.match(screen, /duration: 400/);
-  assert.match(screen, /Easing\.bezier\(0\.4, 0, 0\.2, 1\)/);
+  assert.match(screen, /translateY\.setValue\(24\)/);
+  assert.match(screen, /Animated\.spring\(translateY/);
 });
