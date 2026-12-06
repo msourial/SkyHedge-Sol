@@ -1,25 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 
-const BEZIER = [0.4, 0, 0.2, 1] as const;
+const SPRING = { type: 'spring' as const, stiffness: 380, damping: 22, mass: 0.75 };
+const POP = [0.22, 1.35, 0.36, 1] as const;
 
-function easeInOut(t: number): number {
-  const [x1, y1, x2, y2] = BEZIER;
-  const cx = 3 * x1;
-  const bx = 3 * (x2 - x1) - cx;
-  const ax = 1 - cx - bx;
-  const cy = 3 * y1;
-  const by = 3 * (y2 - y1) - cy;
-  const ay = 1 - cy - by;
-  const sample = (u: number, a: number, b: number, c: number) => ((a * u + b) * u + c) * u;
-  const slope = (u: number) => (3 * ax * u + 2 * bx) * u + cx;
-  let u = t;
-  for (let i = 0; i < 6; i++) {
-    const dx = sample(u, ax, bx, cx) - t;
-    const d = slope(u);
-    if (Math.abs(dx) < 1e-4 || d === 0) break;
-    u = Math.min(1, Math.max(0, u - dx / d));
-  }
-  return sample(u, ay, by, cy);
+function quiet() {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 function parts(text: string) {
@@ -32,26 +18,39 @@ function parts(text: string) {
   return { prefix: match[1], value, suffix: match[3], decimals };
 }
 
-/** Tweens a displayed number. The first paint is the real value. */
-export function TweenText({ text, ms = 420 }: { text: string; ms?: number }) {
+function easeOutBack(t: number) {
+  const c1 = 1.25;
+  const c3 = c1 + 1;
+  return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
+}
+
+/** Counts a displayed number up, then settles on the exact source text. */
+export function TweenText({ text, ms = 520 }: { text: string; ms?: number }) {
   const [shown, setShown] = useState(text);
-  const previous = useRef(text);
+  const previous = useRef<string | null>(null);
   const frame = useRef(0);
   useLayoutEffect(() => {
     const next = parts(text);
-    const prior = parts(previous.current);
-    const before = previous.current;
+    const prior = previous.current == null ? null : parts(previous.current);
+    const first = previous.current == null;
     previous.current = text;
-    const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!next || !prior || reduced || before === text || next.prefix !== prior.prefix || next.suffix !== prior.suffix) {
+    if (!next || quiet()) {
+      setShown(text);
+      return;
+    }
+    const from = first ? 0 : prior && prior.prefix === next.prefix && prior.suffix === next.suffix ? prior.value : null;
+    if (from == null || from === next.value) {
       setShown(text);
       return;
     }
     const start = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / ms);
-      const value = prior.value + (next.value - prior.value) * easeInOut(t);
-      setShown(t < 1 ? `${next.prefix}${value.toLocaleString('en-US', { minimumFractionDigits: next.decimals, maximumFractionDigits: next.decimals })}${next.suffix}` : text);
+      const eased = easeOutBack(t);
+      const value = from + (next.value - from) * eased;
+      setShown(t < 1
+        ? `${next.prefix}${value.toLocaleString('en-US', { minimumFractionDigits: next.decimals, maximumFractionDigits: next.decimals })}${next.suffix}`
+        : text);
       if (t < 1) frame.current = requestAnimationFrame(step);
     };
     frame.current = requestAnimationFrame(step);
@@ -60,39 +59,131 @@ export function TweenText({ text, ms = 420 }: { text: string; ms?: number }) {
   return <>{shown}</>;
 }
 
-/** White expiry pill that slides between the selected option. */
-export function SlidingPills({ selection, children }: { selection: string; children: ReactNode }) {
-  const row = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  useLayoutEffect(() => {
-    const root = row.current;
-    if (!root) return;
-    const measure = () => {
-      const selected = root.querySelector<HTMLElement>('[aria-pressed="true"]');
-      if (!selected) return;
-      const next = { x: selected.offsetLeft, y: selected.offsetTop, w: selected.offsetWidth, h: selected.offsetHeight };
-      setBox(current => current && current.x === next.x && current.y === next.y && current.w === next.w && current.h === next.h ? current : next);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, [selection]);
+export function PhoneFrame({ children }: { children: ReactNode }) {
+  const reduced = useReducedMotion() || quiet();
   return (
-    <div className={box ? 'appx-pills appx-pills-ready' : 'appx-pills'} ref={row}>
-      {box ? <span className="appx-pill-ind" style={{ width: box.w, height: box.h, transform: `translate3d(${box.x}px,${box.y}px,0)` }} aria-hidden="true" /> : null}
+    <motion.div
+      className="appx-col"
+      initial={reduced ? { opacity: 1 } : { opacity: 0.2, y: 32 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={reduced ? { duration: 0.15 } : { ...SPRING, stiffness: 280 }}
+    >
       {children}
-    </div>
+    </motion.div>
   );
 }
 
-export function SuccessMark() {
+export function Screen({ children }: { children: ReactNode }) {
+  const reduced = useReducedMotion() || quiet();
   return (
-    <div className="appx-success" aria-hidden="true">
-      <svg viewBox="0 0 48 48" width="56" height="56">
-        <circle cx="24" cy="24" r="20" />
-        <path d="M15 25.2 L21.2 31.2 L33.5 17.5" />
-      </svg>
-    </div>
+    <motion.div
+      className="appx-screen-in"
+      initial={reduced ? { opacity: 1 } : { opacity: 0.15, x: 28 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={reduced ? { opacity: 0 } : { opacity: 0, x: -22 }}
+      transition={reduced ? { duration: 0.15 } : { duration: 0.4, ease: POP }}
+    >
+      {children}
+    </motion.div>
   );
+}
+
+export function Rise({ index = 0, children, className }: { index?: number; children: ReactNode; className?: string }) {
+  const reduced = useReducedMotion() || quiet();
+  return (
+    <motion.div
+      className={className ? `appx-rise ${className}` : 'appx-rise'}
+      initial={reduced ? { opacity: 1 } : { opacity: 0.2, y: 28 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={reduced ? { duration: 0.12 } : { ...SPRING, delay: Math.min(index, 8) * 0.07 }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
+  const reduced = useReducedMotion() || quiet();
+  return (
+    <motion.div
+      className={className}
+      initial={reduced ? { opacity: 1 } : { opacity: 0.2, y: 22, scale: 0.94 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={reduced ? { duration: 0.12 } : { ...SPRING, delay }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Selected chip shares one highlight that springs between options. */
+export function SlidingPills({ layoutId, children }: { layoutId: string; selection?: string; children: ReactNode }) {
+  return (
+    <LayoutGroup id={layoutId}>
+      <div className="appx-pills appx-pills-ready">{children}</div>
+    </LayoutGroup>
+  );
+}
+
+export function ChoicePill({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: ReactNode }) {
+  const reduced = useReducedMotion() || quiet();
+  return (
+    <button type="button" className="appx-pill" aria-pressed={pressed} onClick={onClick}>
+      {pressed ? (
+        <motion.span
+          layoutId="chip-highlight"
+          className="appx-pill-ind"
+          transition={reduced ? { duration: 0.12 } : { type: 'spring', stiffness: 520, damping: 28 }}
+        />
+      ) : null}
+      <span className="appx-pill-label">{children}</span>
+    </button>
+  );
+}
+
+export function ReviewSheet({ children }: { children: ReactNode }) {
+  const reduced = useReducedMotion() || quiet();
+  return (
+    <motion.section
+      className="appx-sheet"
+      aria-label="Review trade"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: reduced ? 0.12 : 0.28 }}
+    >
+      <motion.div
+        className="appx-sheet-panel"
+        initial={reduced ? { opacity: 0 } : { y: 72, opacity: 0.6 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={reduced ? { duration: 0.15 } : { type: 'spring', stiffness: 340, damping: 24 }}
+      >
+        {children}
+      </motion.div>
+    </motion.section>
+  );
+}
+
+export function SuccessMark({ payout }: { payout?: string }) {
+  const reduced = useReducedMotion() || quiet();
+  return (
+    <motion.div className="appx-success" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+      <motion.div
+        className="appx-success-mark"
+        initial={reduced ? { opacity: 0 } : { scale: 0 }}
+        animate={reduced ? { opacity: 1, scale: 1 } : { scale: [0, 1.15, 1] }}
+        transition={reduced ? { duration: 0.15 } : { duration: 0.55, times: [0, 0.62, 1], ease: POP }}
+      >
+        <span className="appx-success-ring" />
+        <svg viewBox="0 0 48 48" width="64" height="64">
+          <circle cx="24" cy="24" r="20" />
+          <path d="M15 25.2 L21.2 31.2 L33.5 17.5" />
+        </svg>
+      </motion.div>
+      {payout ? <p className="appx-success-pay"><TweenText text={payout} ms={700} /></p> : null}
+    </motion.div>
+  );
+}
+
+export function Shimmer({ label }: { label: string }) {
+  return <span className="appx-shimmer" role="status" aria-label={label} />;
 }

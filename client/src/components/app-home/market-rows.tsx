@@ -6,6 +6,7 @@ import type { MarketSpec } from '@shared/pm-amm/spec';
 import { countdown, placeName, settlementNote, wholeChance, windowLabel } from './present';
 import { marketSelectName, rainFace } from '@shared/pm-amm/display-units';
 import { PerilAvatar, type Peril } from './glyphs';
+import { ChoicePill, Reveal, Shimmer, SlidingPills, TweenText } from './motion';
 
 type Entry = { spec: MarketSpec; name: string };
 type Live = [string, Entry];
@@ -31,24 +32,24 @@ export function Hero(props: {
       <div className="appx-herotop">
         <PerilAvatar peril="rain" size={44} />
         <div>
-          <p className="appx-cardtitle">Rain in {props.spec.city}</p>
+          <Reveal><p className="appx-cardtitle">Rain in {props.spec.city}</p></Reveal>
           <p className="appx-kicker"><span>{placeName(props.spec.stationName)}</span> · {windowLabel(props.spec)}</p>
         </div>
       </div>
       <p className="appx-kicker appx-pays">Pays out at</p>
-      <p className="appx-numline"><span className="appx-num">{shown.amount}</span><span className="appx-unit">{shown.more}</span></p>
+      <Reveal delay={0.08}><p className="appx-numline"><span className="appx-num">{shown.amount}</span><span className="appx-unit">{shown.more}</span></p></Reveal>
       <div className="appx-strikes" role="group" aria-label="Trigger">
         <span className="appx-kicker">Trigger</span>
-        <div className="appx-pills">
+        <SlidingPills layoutId={`trigger-${props.spec.city}`}>
           {props.markets.map(([id, entry]) => (
-            <button type="button" key={id} className="appx-pill" aria-pressed={id === props.selectedId} onClick={() => props.onPick(id)}>
+            <ChoicePill key={id} pressed={id === props.selectedId} onClick={() => props.onPick(id)}>
               {rainFace(entry.spec).label}
-            </button>
+            </ChoicePill>
           ))}
-        </div>
+        </SlidingPills>
       </div>
       <div className="appx-stats">
-        <div className="appx-stat"><span className="appx-kicker">Yes chance</span><b>{chance}</b></div>
+        <div className="appx-stat"><span className="appx-kicker">Yes chance</span><b>{props.loaded || props.state ? <TweenText text={chance} /> : <Shimmer label="Reading chance" />}</b></div>
         <div className="appx-stat"><span className="appx-kicker">Status</span><span className={`pm-status pm-status-${tone}`}>{statusLabel(props.state, props.loaded, props.now)}</span></div>
       </div>
       {open && countdown(props.spec, props.now) ? <p className="appx-kicker" style={{ marginTop: 8 }}>{countdown(props.spec, props.now)}</p> : null}
@@ -70,7 +71,7 @@ export function MarketArticle({ id, entry, market, loaded, now, onOpen, verify }
         <PerilAvatar peril="rain" size={40} />
         <span className="appx-rowmain"><strong>{title}</strong><span className="appx-kicker"><span>{placeName(spec.stationName)}</span> · {windowLabel(spec)}</span></span>
         <span className={open ? 'appx-yes' : 'appx-yes closed'}>
-          {open && market ? <><b>{wholeChance(market, 'usdcToYes', now)}</b> Yes</> : statusLabel(market, loaded, now)}
+          {open && market ? <><b><TweenText text={wholeChance(market, 'usdcToYes', now)} /></b> Yes</> : !market && !loaded ? <Shimmer label="Reading" /> : statusLabel(market, loaded, now)}
           <CaretRight size={16} weight="bold" color="#7A8696" aria-hidden="true" />
         </span>
       </button>
