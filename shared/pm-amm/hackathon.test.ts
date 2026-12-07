@@ -22,9 +22,9 @@ test('status chips reserve green for an open market', () => {
 });
 
 test('countdown uses the trading close and stops at zero', () => {
-  assert.equal(countdownLabel(1000 + 86400 + 3600, 1000), 'Closes in 1d 1h');
-  assert.equal(countdownLabel(1000 + 3 * 3600 + 12 * 60, 1000), 'Closes in 3h 12m');
-  assert.equal(countdownLabel(1000 + 45 * 60, 1000), 'Closes in 45m');
+  assert.equal(countdownLabel(1000 + 86400 + 3600, 1000), 'Trading closes in 1d 1h');
+  assert.equal(countdownLabel(1000 + 3 * 3600 + 12 * 60, 1000), 'Trading closes in 3h 12m');
+  assert.equal(countdownLabel(1000 + 45 * 60, 1000), 'Trading closes in 45m');
   assert.equal(countdownLabel(1000, 1000), 'Trading closed');
 });
 

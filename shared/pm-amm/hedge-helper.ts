@@ -18,6 +18,10 @@ export interface HedgeRequest {
   startDate?: string;
   endDate?: string;
   thresholdTenths?: number;
+  /** Extra tenths allowed when an imperial strike rounds back to millimetres. A quarter inch covers rounding to the nearest 0.5 in. */
+  thresholdSlack?: number;
+  /** Display strike when it is not a millimetre threshold, for example "1 in". */
+  strikeLabel?: string;
   maxPay?: string;
   direction: BuyDirection;
 }
@@ -90,12 +94,21 @@ export function parseHedgeRequest(input: string, catalog: HedgeCatalog, now = ne
     try {rawAmount(amount); request.maxPay = amount;}
     catch {issues.push('Enter a positive budget with up to six decimal places.');}
   } else if (amounts.length > 1) issues.push('Use one budget per request.');
-  const strikes = [...text.matchAll(/\b(?:(?:over|above|at least|more than|of)\s+|(?:>=|≥)\s*)?(\d+(?:\.\d+)?)\s*(?:mm|millimet(?:re|er)s?)\b/g)];
-  if (strikes.length === 1) {
-    const tenths = Number(strikes[0][1]) * 10;
+  const lead = '(?:(?:over|above|at least|more than|of)\\s+|(?:>=|≥)\\s*)?';
+  const mmStrikes = [...text.matchAll(new RegExp(`\\b${lead}(\\d+(?:\\.\\d+)?)\\s*(?:mm|millimet(?:re|er)s?|millimeters?)\\b`, 'g'))];
+  const inchStrikes = [...text.matchAll(new RegExp(`\\b${lead}(\\d+(?:\\.\\d+)?)\\s*(?:inches|inch|in)\\b`, 'g'))];
+  const strikeCount = mmStrikes.length + inchStrikes.length;
+  if (strikeCount > 1) issues.push(mmStrikes.length > 1 && strikeCount === mmStrikes.length ? 'Use one millimetre strike per request.' : 'Use one strike per request.');
+  else if (mmStrikes.length === 1) {
+    const tenths = Number(mmStrikes[0][1]) * 10;
     if (!Number.isFinite(tenths) || tenths <= 0 || !Number.isInteger(tenths) || tenths > 1e9) issues.push('Enter a positive millimetre strike that converts to a whole tenth of a millimetre.');
     else request.thresholdTenths = tenths;
-  } else if (strikes.length > 1) issues.push('Use one millimetre strike per request.');
+  } else if (inchStrikes.length === 1) {
+    const inches = Number(inchStrikes[0][1]);
+    const tenths = Math.round(inches * 25.4 * 10);
+    if (!Number.isFinite(tenths) || tenths <= 0) issues.push('Enter a positive inch strike.');
+    else { request.thresholdTenths = tenths; request.thresholdSlack = 64; request.strikeLabel = `${inchStrikes[0][1]} in`; }
+  }
   for (const [key,label] of [['location','location'],['riskType','weather risk (rain, snow, or total precipitation)'],['startDate','date range'],['maxPay','budget in mUSDC']] as const) {
     if (!request[key]) issues.push(`Add a ${label}.`);
   }
@@ -143,7 +156,7 @@ export function suggestHedge(input: string, catalog: HedgeCatalog, states: Recor
     const city = normalize(spec.city) === normalize(r.location!);
     const overlaps = spec.start <= r.endDate! && spec.end >= r.startDate!;
     const riskMatch = compatible(r.riskType!,risk);
-    const thresholdMatch = r.thresholdTenths == null || r.thresholdTenths === spec.thresholdTenths;
+    const thresholdMatch = r.thresholdTenths == null || Math.abs(spec.thresholdTenths - r.thresholdTenths) <= (r.thresholdSlack ?? 0);
     if (!city) differences.push(`Different city: ${spec.city}.`);
     if (!overlaps) differences.push('Observation dates do not overlap your request.');
     if (!riskMatch) differences.push(`Measures ${riskLabel(risk)}, not ${r.riskType}.`);
@@ -157,7 +170,8 @@ export function suggestHedge(input: string, catalog: HedgeCatalog, states: Recor
     }
     const distance = Math.abs(dateMs(spec.start) - dateMs(r.startDate!))/86400000;
     const thresholdDelta = r.thresholdTenths == null ? 0 : Math.min(Math.abs(spec.thresholdTenths - r.thresholdTenths)/10, 49);
-    return {address,market,differences,status,exact:city && overlaps && riskMatch && thresholdMatch,score:(city?10000:0)+(overlaps?1000:0)+(riskMatch?100:0)+(thresholdMatch&&r.thresholdTenths!=null?50:0)-thresholdDelta-Math.min(distance,99),index};
+    const exactThreshold = r.thresholdTenths != null && spec.thresholdTenths === r.thresholdTenths;
+    return {address,market,differences,status,exact:city && overlaps && riskMatch && thresholdMatch,score:(city?10000:0)+(overlaps?1000:0)+(riskMatch?100:0)+(thresholdMatch&&r.thresholdTenths!=null?50:0)+(exactThreshold?1000:0)-thresholdDelta-Math.min(distance,99),index};
   }).sort((a,b) => b.score - a.score || a.index - b.index);
   const matches = ranked.filter(e => e.exact);
   for (const match of matches) {

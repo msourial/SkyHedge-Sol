@@ -35,7 +35,8 @@
     "demo:replay": "tsx scripts/demo-replay-localnet.ts",
     "test:replay": "node --import tsx --test scripts/demo-replay-helpers.test.ts",
     "test:pmamm": "node --import tsx --test shared/pm-amm/*.test.ts",
-    "build:demo": "VITE_STATIC_PREVIEW=true VITE_SITE_URL=https://skyhedge-demo.pages.dev VITE_DEMO_HOST=true VITE_RPC_PROXY=true vite build"
+    "build:demo": "VITE_STATIC_PREVIEW=true VITE_SITE_URL=https://skyhedge-demo.pages.dev VITE_DEMO_HOST=true VITE_RPC_PROXY=true vite build",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@anchor-lang/core": "1.0.2",
@@ -46,6 +47,7 @@
     "@fontsource/inter-tight": "^5.3.0",
     "@jridgewell/trace-mapping": "^0.3.25",
     "@neondatabase/serverless": "^0.10.4",
+    "@phosphor-icons/react": "^2.1.10",
     "@pm-amm/sdk": "0.2.0",
     "@scure/base": "^1.2.6",
     "@solana/kit": "8.6.0",
@@ -73,6 +75,7 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^0.453.0",
     "maplibre-gl": "^6.11.2",
+    "patch-package": "8.0.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-leaflet": "^4.2.1",

@@ -7,4 +7,4 @@ export function marketRisk(entry: RiskEntry): RiskType | undefined {
   if (entry.spec.source === 'eccc' || /^PREC:/.test(entry.name)) return 'total precipitation';
   if (/^(RAIN|DEMO):/.test(entry.name)) return 'rain';
 }
-export const riskLabel = (risk?: RiskType) => risk === 'total precipitation' ? 'total precipitation (rain plus melted snow)' : risk ?? 'unspecified weather risk';
+export const riskLabel = (risk?: RiskType) => risk === 'total precipitation' || risk === 'rain' ? 'rain' : risk ?? 'unspecified weather risk';

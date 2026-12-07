@@ -1,6 +1,7 @@
 /** Shared allowlist and payload checks for the Devnet JSON-RPC proxy. No secrets here. */
 
 export const PUBLIC_DEVNET_RPC = 'https://api.devnet.solana.com';
+export const PUBLIC_DEVNET_WS = 'wss://api.devnet.solana.com';
 export const MAX_RPC_BODY_BYTES = 64 * 1024;
 export const MAX_RPC_BATCH = 32;
 

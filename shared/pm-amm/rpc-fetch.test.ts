@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createRpcFetch, resolveBrowserRpc} from './rpc-fetch';
-import {PUBLIC_DEVNET_RPC} from './rpc-proxy';
+import {createRpcFetch, resolveBrowserRpc, subscriptionWs} from './rpc-fetch';
+import {PUBLIC_DEVNET_RPC, PUBLIC_DEVNET_WS} from './rpc-proxy';
 
 function jsonResponse(status: number, body: unknown, headers?: Record<string, string>) {
   return new Response(JSON.stringify(body), {status, headers: {'content-type': 'application/json', ...headers}});
 }
+
+test('proxy HTTP endpoints subscribe on public Devnet, not the proxy path', () => {
+  assert.equal(subscriptionWs('https://skyhedge.app/api/rpc'), PUBLIC_DEVNET_WS);
+  assert.equal(subscriptionWs('/api/rpc'), PUBLIC_DEVNET_WS);
+  assert.equal(subscriptionWs(PUBLIC_DEVNET_RPC), undefined);
+});
 
 test('resolveBrowserRpc uses the proxy only when enabled', () => {
   assert.equal(resolveBrowserRpc(), PUBLIC_DEVNET_RPC);

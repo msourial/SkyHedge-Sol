@@ -1,12 +1,41 @@
 import {excludedWallets,explorerAccount,loadMarketTrades,type HistoryRpc,type TradeRecord} from './stats';
+import {isUsNonRoundInchRain} from './display-units';
 
 export const LEADERBOARD_CITIES=new Set(['Montreal','Toronto']);
 export const CALL_POINTS=10;
 export const BOLD_BONUS=5;
+const CITY_LEAD=['New York','Toronto','Chicago','Montreal'] as const;
 
 export function isHiddenEntry(entry:{hidden?:boolean}) {return entry.hidden===true;}
-export function visibleCatalog<T extends {hidden?:boolean}>(catalog:Record<string,T>):Record<string,T> {
-  return Object.fromEntries(Object.entries(catalog).filter(([,entry])=>!isHiddenEntry(entry)));
+/** Hidden catalog flags, plus US rain strikes that are not an exact half-inch step. */
+export function isExcludedFromNewTrades<T extends {hidden?:boolean;spec?:{city:string;thresholdTenths:number}}>(entry:T):boolean {
+  return isHiddenEntry(entry) || (!!entry.spec && isUsNonRoundInchRain(entry.spec));
+}
+export function visibleCatalog<T extends {hidden?:boolean;spec?:{city:string;thresholdTenths:number}}>(catalog:Record<string,T>):Record<string,T> {
+  return Object.fromEntries(Object.entries(catalog).filter(([,entry])=>!isExcludedFromNewTrades(entry)));
+}
+
+/** Prefer the soonest live window, then the lowest strike. Cities follow the Markets card order, so NYC leads. */
+export function suggestListedAddress(
+  entries:Record<string,{spec:{city:string;endTs:number;thresholdTenths:number;historicalDemo?:boolean}}>,
+  now:number,
+  city?:string,
+):string {
+  const live=Object.entries(entries).filter(([,entry])=>!entry.spec.historicalDemo);
+  const names=[...new Set(live.map(([,entry])=>entry.spec.city))].sort((a,b)=>{
+    const ia=CITY_LEAD.indexOf(a as (typeof CITY_LEAD)[number]);
+    const ib=CITY_LEAD.indexOf(b as (typeof CITY_LEAD)[number]);
+    if(ia===-1&&ib===-1)return a.localeCompare(b);
+    if(ia===-1)return 1;
+    if(ib===-1)return -1;
+    return ia-ib;
+  });
+  const chosen=city&&names.includes(city)?city:names[0];
+  const mine=live.filter(([,entry])=>entry.spec.city===chosen);
+  const usable=mine.filter(([,entry])=>entry.spec.endTs>now);
+  const pool=(usable.length?usable:mine).sort((a,b)=>a[1].spec.endTs-b[1].spec.endTs||a[1].spec.thresholdTenths-b[1].spec.thresholdTenths);
+  if(!pool[0])throw Error('Catalog has no markets');
+  return pool[0][0];
 }
 export function isLeaderboardMarket(spec:{city:string}) {return LEADERBOARD_CITIES.has(spec.city);}
 export function shortenWallet(address:string) {

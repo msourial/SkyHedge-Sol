@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import catalog from './markets.devnet.json';
 import {excludedWallets,type TradeRecord} from './stats';
-import {boldBonus,firstCalls,isHiddenEntry,isLeaderboardMarket,loadLeaderboard,scoreLeaderboard,settledWinner,shortenWallet,visibleCatalog,type HistoryRpc} from './leaderboard';
+import {boldBonus,firstCalls,isHiddenEntry,isLeaderboardMarket,loadLeaderboard,scoreLeaderboard,settledWinner,shortenWallet,suggestListedAddress,visibleCatalog,type HistoryRpc} from './leaderboard';
 import {fixtureSwap} from './stats.fixture';
 
 const toronto='6VhJRjXtLVwPL5L2zMbsSPTsbvzYzekfcHNEdZgsNWA2';
@@ -13,16 +13,30 @@ function trade(partial:Partial<TradeRecord>):TradeRecord {
   return {signature:'sig',instruction:0,market:toronto,wallet:publicWallet,volume:5000000n,fee:100000n,direction:0,shares:20000000n,slot:10,...partial};
 }
 
-test('Seattle and Miami are hidden; NY and Chicago mid-December stay visible',()=>{
+test('Seattle, Miami, and the retired New York 0.98 in strike stay out of new trades',()=>{
   const hidden=Object.values(catalog).filter(isHiddenEntry);
-  assert.deepEqual(new Set(hidden.map(e=>`${e.spec.city}:${e.spec.thresholdTenths}`)),new Set(['Seattle:50','Seattle:250','Miami:100']));
+  assert.deepEqual(new Set(hidden.map(e=>`${e.spec.city}:${e.spec.thresholdTenths}`)),new Set(['Seattle:50','Seattle:250','Miami:100','New York:250']));
   const visible=Object.values(visibleCatalog(catalog)).map(e=>`${e.spec.city}:${e.spec.thresholdTenths}:${e.spec.start}`);
-  assert.ok(visible.includes('New York:250:2026-12-14'));
-  assert.ok(visible.includes('Chicago:50:2026-12-14'));
+  assert.equal(visible.includes('New York:250:2026-12-14'),false);
+  assert.equal(visible.includes('New York:100:2026-12-08'),false);
+  assert.equal(visible.includes('Chicago:100:2026-12-08'),false);
+  assert.equal(visible.includes('Chicago:50:2026-12-14'),false);
+  assert.ok(visible.includes('New York:127:2026-12-14'));
+  assert.ok(visible.includes('New York:254:2026-12-14'));
+  assert.ok(visible.includes('New York:508:2026-12-14'));
   assert.ok(visible.includes('Toronto:100:2026-12-14'));
   assert.ok(visible.includes('Montreal:100:2026-12-14'));
-  assert.equal(visible.some(v=>v.startsWith('Seattle:')||v.startsWith('Miami:')),false);
+  assert.equal(visible.some(v=>v.startsWith('Seattle:')||v.startsWith('Miami:')||v.startsWith('Chicago:')),false);
   for(const entry of hidden)assert.ok(catalog[Object.keys(catalog).find(k=>catalog[k]===entry)!]);
+});
+
+test('New York defaults to the Dec 14-16 0.5 in market',()=>{
+  const listed=visibleCatalog(catalog);
+  assert.equal(suggestListedAddress(listed,Date.parse('2026-12-06T17:00:00-05:00')/1000),'3J5JG8XRJPNaHWEUjq78yz8oCdbQwWvN34DQJ3cpBYW4');
+  assert.equal(listed['3J5JG8XRJPNaHWEUjq78yz8oCdbQwWvN34DQJ3cpBYW4'].spec.thresholdTenths,127);
+  assert.equal(catalog['CHHaCqtcqe8i6NUM7WZdB2pfxn5fqEUx2b4DTq1RL3hS'].hidden,undefined);
+  assert.ok('CHHaCqtcqe8i6NUM7WZdB2pfxn5fqEUx2b4DTq1RL3hS' in catalog);
+  assert.equal(listed['CHHaCqtcqe8i6NUM7WZdB2pfxn5fqEUx2b4DTq1RL3hS'],undefined);
 });
 
 test('only Montreal and Toronto markets are scored',()=>{
