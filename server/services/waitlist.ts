@@ -1,11 +1,15 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { asc, count, eq } from "drizzle-orm";
+import { asc, count, eq, gte } from "drizzle-orm";
 import { waitlistSignups } from "../../shared/schema.js";
 import type { Db } from "../db";
 import type { ApiRequest, ApiResponse } from "./vercel-api.js";
 import { applyCorsHeaders, isCorsPreflight } from "./cors.js";
 import { scheduleWaitlistTelegram, type WaitlistSignupNotice } from "./waitlist-telegram.js";
+import { scheduleWaitlistEmails } from "./waitlist-email.js";
+import { consumeWaitlistQuota, verifyTurnstile, type HumanCheck } from "./waitlist-guard.js";
+
+const EMAIL_BUDGET_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const optionalAttr = z.string().trim().max(512).optional().nullable().transform((v) => (v && v.length > 0 ? v : null));
 
@@ -26,6 +30,8 @@ const waitlistBodySchema = z.object({
   utmSource: optionalAttr,
   utmMedium: optionalAttr,
   utmCampaign: optionalAttr,
+  /** Cloudflare Turnstile response token. Only checked while WAITLIST_TURNSTILE_ENABLED is on. */
+  turnstileToken: z.string().max(2048).optional(),
 });
 
 export type WaitlistSignupInput = {
@@ -45,6 +51,9 @@ export type WaitlistResult = {
   /** `already_subscribed` when the email was already on the list (still HTTP 200). */
   status: "subscribed" | "already_subscribed";
 };
+
+/** Internal result: adds the stored row id for a new signup. Never sent to the client. */
+export type WaitlistPersistResult = WaitlistResult & { id?: string };
 
 function sendJson(res: ApiResponse, status: number, body: unknown) {
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -70,7 +79,7 @@ export function hashWaitlistIp(ip: string, salt = process.env.IP_HASH_SALT ?? ""
 }
 
 export function validateWaitlistBody(body: unknown):
-  | { ok: true; email: string; emailNormalized: string; source: string; referrer: string | null; utmSource: string | null; utmMedium: string | null; utmCampaign: string | null; honeypot: boolean }
+  | { ok: true; email: string; emailNormalized: string; source: string; referrer: string | null; utmSource: string | null; utmMedium: string | null; utmCampaign: string | null; honeypot: boolean; turnstileToken: string | undefined }
   | { ok: false; error: string; message: string } {
   const parsed = waitlistBodySchema.safeParse(body ?? {});
   if (!parsed.success) {
@@ -88,6 +97,7 @@ export function validateWaitlistBody(body: unknown):
     utmMedium: parsed.data.utmMedium ?? null,
     utmCampaign: parsed.data.utmCampaign ?? null,
     honeypot,
+    turnstileToken: parsed.data.turnstileToken,
   };
 }
 
@@ -96,7 +106,7 @@ export function honeypotAckId(emailNormalized: string): string {
   return createHash("sha256").update(`waitlist-hp:${emailNormalized}`).digest("hex").slice(0, 32);
 }
 
-export async function persistWaitlistSignup(db: Db, input: WaitlistSignupInput): Promise<WaitlistResult> {
+export async function persistWaitlistSignup(db: Db, input: WaitlistSignupInput): Promise<WaitlistPersistResult> {
   const existing = await db
     .select({ id: waitlistSignups.id })
     .from(waitlistSignups)
@@ -105,8 +115,9 @@ export async function persistWaitlistSignup(db: Db, input: WaitlistSignupInput):
   if (existing[0]) return { ok: true, status: "already_subscribed" };
 
   try {
+    const id = randomUUID();
     await db.insert(waitlistSignups).values({
-      id: randomUUID(),
+      id,
       email: input.email,
       emailNormalized: input.emailNormalized,
       source: input.source,
@@ -117,7 +128,7 @@ export async function persistWaitlistSignup(db: Db, input: WaitlistSignupInput):
       ipHash: input.ipHash,
       userAgent: input.userAgent,
     });
-    return { ok: true, status: "subscribed" };
+    return { ok: true, status: "subscribed", id };
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     // Unique race: treat as already subscribed (still HTTP 200 — no error leak).
@@ -176,8 +187,10 @@ export function waitlistRowsToCsv(
     "user_agent",
     "created_at",
   ];
-  const escape = (value: string | null | undefined) => {
-    const raw = value ?? "";
+  const escape = (value: string | null | undefined, text = true) => {
+    let raw = value ?? "";
+    // Spreadsheet formula injection: submitter-controlled text must not open as a formula.
+    if (text && /^[=+\-@\t\r]/.test(raw)) raw = `'${raw}`;
     if (/[",\n\r]/.test(raw)) return `"${raw.replace(/"/g, '""')}"`;
     return raw;
   };
@@ -186,7 +199,7 @@ export function waitlistRowsToCsv(
     const created = row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt);
     lines.push(
       [
-        escape(row.id),
+        escape(row.id, false),
         escape(row.email),
         escape(row.emailNormalized),
         escape(row.source),
@@ -196,15 +209,48 @@ export function waitlistRowsToCsv(
         escape(row.utmCampaign),
         escape(row.ipHash),
         escape(row.userAgent),
-        escape(created),
+        escape(created, false),
       ].join(","),
     );
   }
   return `${lines.join("\n")}\n`;
 }
 
-export async function listWaitlistSignups(db: Db) {
-  return db.select().from(waitlistSignups).orderBy(asc(waitlistSignups.createdAt));
+/**
+ * Explicit columns so the export keeps working on a database that has not run migration 0005 yet.
+ * `since` (a Date) limits the export to rows created at or after it, for incremental pulls.
+ */
+export async function listWaitlistSignups(db: Db, since?: Date) {
+  const query = db
+    .select({
+      id: waitlistSignups.id,
+      email: waitlistSignups.email,
+      emailNormalized: waitlistSignups.emailNormalized,
+      source: waitlistSignups.source,
+      referrer: waitlistSignups.referrer,
+      utmSource: waitlistSignups.utmSource,
+      utmMedium: waitlistSignups.utmMedium,
+      utmCampaign: waitlistSignups.utmCampaign,
+      ipHash: waitlistSignups.ipHash,
+      userAgent: waitlistSignups.userAgent,
+      createdAt: waitlistSignups.createdAt,
+    })
+    .from(waitlistSignups);
+  return since
+    ? query.where(gte(waitlistSignups.createdAt, since)).orderBy(asc(waitlistSignups.createdAt))
+    : query.orderBy(asc(waitlistSignups.createdAt));
+}
+
+/** Parses `?since=` (ISO date or datetime). Returns undefined when absent, null when malformed. */
+export function parseSinceParam(url: string | undefined): Date | undefined | null {
+  try {
+    const raw = new URL(url || "/", "http://localhost").searchParams.get("since");
+    if (!raw) return undefined;
+    const date = new Date(raw);
+    return Number.isNaN(date.getTime()) ? null : date;
+  } catch {
+    return undefined;
+  }
 }
 
 export async function countWaitlistSignups(db: Db): Promise<number> {
@@ -214,9 +260,11 @@ export async function countWaitlistSignups(db: Db): Promise<number> {
 
 export function createWaitlistHandler(dependencies: {
   getDb: () => Db | null;
-  rateLimit?: (key: string) => boolean;
+  rateLimit?: (key: string) => boolean | Promise<boolean>;
   ipHashSalt?: string;
-  /** Defaults to a fire-and-forget Telegram notice. Must not block or throw. */
+  /** Turnstile check. Defaults to the env-driven verifier, which is a no-op while the flag is off. */
+  verifyHuman?: (token: string | undefined) => Promise<HumanCheck>;
+  /** Defaults to fire-and-forget Telegram + (flagged, off by default) email. Must not block or throw. */
   notifyNewSignup?: (notice: WaitlistSignupNotice) => void;
 }) {
   return async function waitlistHandler(
@@ -234,7 +282,7 @@ export function createWaitlistHandler(dependencies: {
 
     const ip = typeof req.ip === "string" ? req.ip : "unknown";
     const ipHash = hashWaitlistIp(ip, dependencies.ipHashSalt ?? process.env.IP_HASH_SALT ?? "");
-    if (dependencies.rateLimit && !dependencies.rateLimit(ipHash)) {
+    if (dependencies.rateLimit && !(await dependencies.rateLimit(ipHash))) {
       return sendJson(res, 429, { error: "RATE_LIMITED", message: "Too many requests; try again shortly." });
     }
 
@@ -244,6 +292,17 @@ export function createWaitlistHandler(dependencies: {
     // Silent success for honeypot fills — never store.
     if (validated.honeypot) {
       return sendJson(res, 200, { ok: true, status: "subscribed", id: honeypotAckId(validated.emailNormalized) });
+    }
+
+    const human = await (dependencies.verifyHuman ?? ((token) => verifyTurnstile(token)))(validated.turnstileToken);
+    if (human === "failed") {
+      return sendJson(res, 400, { error: "CAPTCHA_FAILED", message: "Verification failed. Refresh the page and try again." });
+    }
+    if (human === "unavailable") {
+      return sendJson(res, 503, {
+        error: "WAITLIST_UNAVAILABLE",
+        message: "Waitlist signup is temporarily unavailable. Try again soon.",
+      });
     }
 
     const db = dependencies.getDb();
@@ -270,8 +329,21 @@ export function createWaitlistHandler(dependencies: {
       });
       if (result.status === "subscribed") {
         try {
-          const notify = dependencies.notifyNewSignup ?? scheduleWaitlistTelegram;
+          const notify =
+            dependencies.notifyNewSignup ??
+            ((notice: WaitlistSignupNotice) => {
+              scheduleWaitlistTelegram(notice);
+              scheduleWaitlistEmails(notice);
+            });
+          const rowId = result.id;
           notify({
+            id: rowId,
+            markConfirmationSent: async () => {
+              if (!rowId) return;
+              await db.update(waitlistSignups).set({ confirmationSentAt: new Date() }).where(eq(waitlistSignups.id, rowId));
+            },
+            reserveEmailSlot: (dailyCap) =>
+              consumeWaitlistQuota(db, `email:${new Date().toISOString().slice(0, 10)}`, EMAIL_BUDGET_WINDOW_MS, dailyCap),
             email: validated.emailNormalized,
             source: validated.source,
             referrer: validated.referrer,
@@ -284,7 +356,7 @@ export function createWaitlistHandler(dependencies: {
           // The row is saved. A notifier bug must not fail the request.
         }
       }
-      return sendJson(res, 200, result);
+      return sendJson(res, 200, { ok: result.ok, status: result.status });
     } catch {
       return sendJson(res, 503, {
         error: "WAITLIST_UNAVAILABLE",
@@ -299,7 +371,7 @@ export function createWaitlistExportHandler(dependencies: {
   adminToken?: string;
 }) {
   return async function waitlistExportHandler(
-    req: Pick<ApiRequest, "method" | "headers">,
+    req: Pick<ApiRequest, "method" | "headers"> & { url?: string },
     res: ApiResponse,
   ) {
     applyCorsHeaders(req, res);
@@ -322,8 +394,13 @@ export function createWaitlistExportHandler(dependencies: {
       return sendJson(res, 503, { error: "WAITLIST_UNAVAILABLE", message: "Waitlist storage is unavailable." });
     }
 
+    const since = parseSinceParam(req.url);
+    if (since === null) {
+      return sendJson(res, 400, { error: "INVALID_SINCE", message: "since must be an ISO date, e.g. 2026-12-01." });
+    }
+
     try {
-      const rows = await listWaitlistSignups(db);
+      const rows = await listWaitlistSignups(db, since);
       const csv = waitlistRowsToCsv(rows);
       res.setHeader("Content-Type", "text/csv; charset=utf-8");
       res.setHeader("Cache-Control", "no-store");

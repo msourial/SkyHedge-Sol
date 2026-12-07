@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { api, ApiError } from "@/lib/api";
+import { TURNSTILE_SITE_KEY, TurnstileWidget } from "./turnstile";
 
 type Status = "idle" | "submitting" | "success" | "already" | "error";
 
@@ -15,6 +16,8 @@ export function WaitlistForm({
   const [company, setCompany] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -27,6 +30,11 @@ export function WaitlistForm({
     ) {
       setStatus("error");
       setMessage("Enter a valid email address.");
+      return;
+    }
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setStatus("error");
+      setMessage("Verification is still loading. Try again in a moment.");
       return;
     }
     setStatus("submitting");
@@ -50,6 +58,7 @@ export function WaitlistForm({
           utmSource: params?.get("utm_source"),
           utmMedium: params?.get("utm_medium"),
           utmCampaign: params?.get("utm_campaign"),
+          ...(TURNSTILE_SITE_KEY ? { turnstileToken } : {}),
         }),
       });
       if (
@@ -67,6 +76,7 @@ export function WaitlistForm({
       );
       setEmail("");
     } catch (error) {
+      if (TURNSTILE_SITE_KEY) setTurnstileReset((n) => n + 1);
       setStatus("error");
       setMessage(
         error instanceof ApiError
@@ -173,6 +183,7 @@ export function WaitlistForm({
           {status === "submitting" ? "Joining…" : "Join waitlist"}
         </button>
       </div>
+      <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
       {message ? (
         <p id={`${fieldId}-msg`} className="wl-form__error" role="alert">
           {message}
