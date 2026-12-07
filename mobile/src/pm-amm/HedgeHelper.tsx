@@ -10,6 +10,7 @@ import { protectStyles as s, TicketRow } from '../line/ProtectLine.tsx';
 import { helperView, HELPER_NOTE, HELPER_PLACEHOLDER, RULE_NOTE, suggestionCard, type HelperView } from './hedge-helper-view.ts';
 import { usesImperial } from './display-units.ts';
 import { helperExamples } from './helper-examples.ts';
+import { FadeRise, TypingDots } from './premium-motion.tsx';
 import { BASIC_NOTE, MAX_MESSAGE_CHARS, MAX_MESSAGES, requestHelperChat, type ChatMessage, type ChatTrade } from './helper-chat-client.ts';
 
 type Turn =
@@ -85,20 +86,20 @@ export function HedgeHelper({ catalog, markets, busy, onReview, city = '' }: { c
       <Text accessibilityRole="header" style={ui.section}>Hedge helper</Text>
       {turns.length ? <LinePressable accessibilityRole="button" accessibilityLabel="New chat" disabled={pending} onPress={() => setTurns([])}><Text style={s.link}>New chat</Text></LinePressable> : null}
     </View>
-    <Text style={[ui.body, { marginTop: 6 }]}>{`Describe your city, weather risk, dates and the most you can pay. You can also name a strike, ${usesImperial(city) ? 'like over 1 in' : 'like over 10 mm'}. We look for one trade in the markets below.`}</Text>
-    {examples.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>{examples.map((example) => <LinePressable key={example.text} accessibilityRole="button" accessibilityLabel={example.text} onPress={() => { if (!pending) setInput(example.text); }} style={{ minHeight: 48, borderRadius: 999, backgroundColor: C.surface1, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' }}><Text style={[ui.body, { color: C.fg }]}>{example.text}</Text></LinePressable>)}</View> : null}
+    <Text style={[ui.body, { marginTop: 6 }]}>{`Describe your city, weather risk, dates and the most you can pay. You can also name a strike, ${usesImperial(city) ? 'like over 1 inch' : 'like over 10 mm'}. We look for one trade in the markets below.`}</Text>
+    {examples.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>{examples.map((example, index) => <FadeRise key={example.text} index={index}><LinePressable accessibilityRole="button" accessibilityLabel={example.text} onPress={() => { if (!pending) setInput(example.text); }} style={{ minHeight: 48, borderRadius: 999, backgroundColor: C.surface1, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' }}><Text style={[ui.body, { color: C.fg }]}>{example.text}</Text></LinePressable></FadeRise>)}</View> : null}
     {turns.map((turn, index) => {
-      if (turn.role === 'user') return <Text key={index} style={[ui.figure, { marginTop: 12 }]}>{turn.text}</Text>;
-      if (turn.mode === 'basic') return <RuleReply key={index} query={turn.query} catalog={catalog} markets={markets} busy={busy} onReview={onReview}/>;
+      if (turn.role === 'user') return <FadeRise key={index}><Text style={[ui.figure, { marginTop: 12 }]}>{turn.text}</Text></FadeRise>;
+      if (turn.mode === 'basic') return <FadeRise key={index}><RuleReply query={turn.query} catalog={catalog} markets={markets} busy={busy} onReview={onReview}/></FadeRise>;
       const trade = turn.trade ? quoted(turn.trade, catalog, markets) : null;
-      return <View key={index}>
+      return <FadeRise key={index}>
         <Text style={[ui.body, { marginTop: 8 }]}>{turn.text}</Text>
         {turn.rejected ? <Text style={s.note}>{turn.rejected}</Text> : null}
         {typeof trade === 'string' ? <Text style={s.note}>{trade}</Text> : null}
         {trade && typeof trade !== 'string' ? <Suggestion suggestion={suggestionCard(trade)} busy={busy} onReview={onReview}/> : null}
-      </View>;
+      </FadeRise>;
     })}
-    {pending ? <Text style={s.note}>Looking…</Text> : null}
+    {pending ? <TypingDots/> : null}
     <TextInput accessibilityLabel="Describe your weather hedge" value={input} onChangeText={setInput} onSubmitEditing={() => { void send(); }} returnKeyType="search" maxLength={MAX_MESSAGE_CHARS} multiline blurOnSubmit placeholder={HELPER_PLACEHOLDER} placeholderTextColor={C.dryText} style={[ui.body, { color: C.fg, marginTop: 12, minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16, backgroundColor: C.surface1, textAlignVertical: 'top' }]}/>
     <LinePressable accessibilityRole="button" disabled={busy || pending || !input.trim()} onPress={() => { void send(); }} style={[ui.cta, { marginTop: 10 }, (busy || pending || !input.trim()) && { backgroundColor: C.surface2 }]}><Text style={ui.ctaText}>Find a trade</Text></LinePressable>
     <Text style={s.note}>{HELPER_NOTE}</Text>

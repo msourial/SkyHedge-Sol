@@ -191,7 +191,8 @@ export function suggestHedge(input: string, catalog: HedgeCatalog, states: Recor
     }
     const distance = Math.abs(dateMs(spec.start) - dateMs(r.startDate!))/86400000;
     const thresholdDelta = r.thresholdTenths == null ? 0 : Math.min(Math.abs(spec.thresholdTenths - r.thresholdTenths)/10, 49);
-    return {address,market,differences,status,exact:city && overlaps && riskMatch && thresholdMatch,score:(city?10000:0)+(overlaps?1000:0)+(riskMatch?100:0)+(thresholdMatch&&r.thresholdTenths!=null?50:0)-thresholdDelta-Math.min(distance,99),index};
+    const exactThreshold = r.thresholdTenths != null && spec.thresholdTenths === r.thresholdTenths;
+    return {address,market,differences,status,exact:city && overlaps && riskMatch && thresholdMatch,score:(city?10000:0)+(overlaps?1000:0)+(riskMatch?100:0)+(thresholdMatch&&r.thresholdTenths!=null?50:0)+(exactThreshold?1000:0)-thresholdDelta-Math.min(distance,99),index};
   }).sort((a,b) => b.score - a.score || a.index - b.index);
   const matches = ranked.filter(e => e.exact);
   for (const match of matches) {

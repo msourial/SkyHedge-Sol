@@ -34,7 +34,8 @@
     "test:phantom": "node --import tsx --test scripts/phantom-browser.test.ts",
     "demo:replay": "tsx scripts/demo-replay-localnet.ts",
     "test:replay": "node --import tsx --test scripts/demo-replay-helpers.test.ts",
-    "test:pmamm": "node --import tsx --test shared/pm-amm/*.test.ts"
+    "test:pmamm": "node --import tsx --test shared/pm-amm/*.test.ts",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@anchor-lang/core": "1.0.2",
@@ -103,6 +104,7 @@
     "drizzle-kit": "^0.30.4",
     "esbuild": "^0.25.0",
     "mocha": "11.8.0",
+    "patch-package": "^8.0.1",
     "playwright": "^1.62.1",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.17",
