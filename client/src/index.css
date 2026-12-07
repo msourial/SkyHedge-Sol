@@ -722,3 +722,4 @@
   button:active, .gauge-cta:active, .gauge-chip:active, .wl-nav__cta:active, .sky-wallet-button.wallet-adapter-button:active { transform: none; }
   html { scroll-behavior: auto; }
 }
+.wl-form__turnstile { margin-top: 10px; min-height: 0; }
