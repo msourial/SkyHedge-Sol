@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CITY_INDEX } from "../../../shared/cities.ts";
-import { formatTrigger, replyInCityUnits, US_CITIES, usesImperial } from "./display-units.ts";
+import { exactInchAmount, formatTrigger, isExactInchRain, isUsNonRoundInchRain, replyInCityUnits, US_CITIES, usesImperial } from "./display-units.ts";
 
 test("every US city in the shared index uses imperial, and other cities stay metric", () => {
   for (const city of CITY_INDEX) {
@@ -58,4 +58,20 @@ test("US temperature is whole degrees Fahrenheit and wind is whole miles per hou
   assert.equal(formatTrigger("Chicago", "wind", 10).label, "22 mph");
   assert.equal(formatTrigger("Toronto", "heat", 20).label, "20°C");
   assert.equal(formatTrigger("Toronto", "wind", 10).label, "10 m/s");
+});
+
+test("only half-inch US rain steps count as round-inch strikes", () => {
+  assert.equal(exactInchAmount(12.7), "0.5");
+  assert.equal(exactInchAmount(25.4), "1");
+  assert.equal(exactInchAmount(50.8), "2");
+  assert.equal(exactInchAmount(10), null);
+  assert.equal(exactInchAmount(25), null);
+  assert.equal(exactInchAmount(5), null);
+  assert.equal(isExactInchRain(127), true);
+  assert.equal(isExactInchRain(100), false);
+  assert.equal(isUsNonRoundInchRain({city: "New York", thresholdTenths: 100}), true);
+  assert.equal(isUsNonRoundInchRain({city: "New York", thresholdTenths: 250}), true);
+  assert.equal(isUsNonRoundInchRain({city: "Chicago", thresholdTenths: 50}), true);
+  assert.equal(isUsNonRoundInchRain({city: "New York", thresholdTenths: 127}), false);
+  assert.equal(isUsNonRoundInchRain({city: "Toronto", thresholdTenths: 100}), false);
 });

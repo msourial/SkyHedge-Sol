@@ -19,9 +19,9 @@ function openState(endTs: number): MarketAccount {
 test("New York chips use round inches from live markets and skip the October window", () => {
   const chips = helperExamples(mobileListedMarkets, "New York", nowSec).map((chip) => chip.text);
   assert.ok(chips.length >= 3 && chips.length <= 4);
-  assert.ok(chips.some((text) => text === "New York rain next week, budget 20 mUSDC"));
+  assert.ok(chips.some((text) => text === "New York rain Dec 14-16, budget 20 mUSDC"));
   assert.ok(chips.some((text) => text.includes("over 1 inch") && text.includes("Dec 14-16") && text.includes("budget 25 mUSDC")));
-  assert.ok(chips.some((text) => text === "I'm running an outdoor event in New York next week, what can I hedge?"));
+  assert.ok(chips.some((text) => text === "I'm running an outdoor event in New York Dec 14-16, what can I hedge?"));
   assert.ok(chips.every((text) => !text.includes("mm") && !text.includes("0.98") && !/Oct/.test(text)));
   assert.ok(!chips.some((text) => /heat|snow|wind|cold/.test(text)));
 });

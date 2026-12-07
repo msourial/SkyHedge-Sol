@@ -28,8 +28,8 @@ const entries = mobileListedMarkets as CatalogEntries;
 
 test("cities lead with New York and Toronto and do not invent Dallas or Dubai", () => {
   const names = orderCities(Object.values(entries).map((entry) => entry.spec.city));
-  assert.deepEqual(names, ["New York", "Toronto", "Chicago", "Montreal"]);
-  assert.ok(!names.includes("Dallas") && !names.includes("Dubai") && !names.includes("Seattle") && !names.includes("Miami"));
+  assert.deepEqual(names, ["New York", "Toronto", "Montreal"]);
+  assert.ok(!names.includes("Chicago") && !names.includes("Dallas") && !names.includes("Dubai") && !names.includes("Seattle") && !names.includes("Miami"));
   assert.deepEqual(orderCities(["Montreal", "Dallas", "Toronto", "New York"]), ["New York", "Toronto", "Dallas", "Montreal"]);
 });
 
@@ -66,28 +66,36 @@ test("green is only the live chip color", () => {
 });
 
 test("short catalog windows count down while trading and close at endTs", () => {
-  const early = Object.entries(entries).filter(([, entry]) => entry.spec.endTs > NOW && entry.spec.endTs < DEADLINE);
-  assert.ok(early.length >= 1);
-  const [address, entry] = early[0];
-  const open = presentMarket(entry.spec, stateFor(entry.spec, NOW), true, NOW);
+  const spec: MarketSpec = {
+    city: "Toronto", station: "CA006158731", stationName: "TORONTO CITY", timeZone: "America/Toronto",
+    start: "2026-12-05", end: "2026-12-06", thresholdTenths: 100, endTs: NOW + 36 * 3600,
+  };
+  const address = "SynthShortWindowCountdown11111111111111111";
+  const withEarly: CatalogEntries = { ...entries, [address]: { spec } };
+  const open = presentMarket(spec, stateFor(spec, NOW), true, NOW);
   assert.equal(open.tone, "live");
   assert.match(open.countdown ?? "", /settles in \d/i);
-  const closed = presentMarket(entry.spec, stateFor(entry.spec, entry.spec.endTs), true, entry.spec.endTs);
+  const closed = presentMarket(spec, stateFor(spec, spec.endTs), true, spec.endTs);
   assert.equal(closed.tone, "closed");
   assert.equal(closed.label, "Closed");
   assert.equal(closed.tradable, false);
-  const settled = presentMarket(entry.spec, stateFor(entry.spec, NOW, { resolved: true, winningSide: 1 }), true, NOW);
+  const settled = presentMarket(spec, stateFor(spec, NOW, { resolved: true, winningSide: 1 }), true, NOW);
   assert.equal(settled.label, "Settled · Yes");
   assert.equal(settled.tone, "closed");
   const view = demoView({
-    entries, states: { [address]: stateFor(entry.spec, NOW) }, loaded: true, city: entry.spec.city,
+    entries: withEarly, states: { [address]: stateFor(spec, NOW) }, loaded: true, city: "Toronto",
     peril: "rain", placeholder: null, selected: address, side: "usdcToYes", now: NOW,
   });
-  const chip = view.expiries.find((item) => item.key === `${entry.spec.start}|${entry.spec.end}`);
+  const chip = view.expiries.find((item) => item.key === `${spec.start}|${spec.end}`);
   assert.equal(chip?.tone, "live");
   assert.match(chip?.label ?? "", /· W$/);
   assert.match(view.hero?.countdown ?? "", /settles in/i);
-  assert.equal(suggestAddress(entries, NOW), Object.entries(entries).filter(([, item]) => item.spec.city === "New York" && item.spec.endTs > NOW).sort((a, b) => a[1].spec.endTs - b[1].spec.endTs)[0][0]);
+});
+
+test("New York defaults to the Dec 14-16 0.5 in market", () => {
+  assert.equal(suggestAddress(entries, NOW), "3J5JG8XRJPNaHWEUjq78yz8oCdbQwWvN34DQJ3cpBYW4");
+  assert.equal(entries["3J5JG8XRJPNaHWEUjq78yz8oCdbQwWvN34DQJ3cpBYW4"].spec.thresholdTenths, 127);
+  assert.equal(entries["CHHaCqtcqe8i6NUM7WZdB2pfxn5fqEUx2b4DTq1RL3hS"], undefined);
 });
 
 test("a catalog entry that is not hardcoded still shows countdown and settle state", () => {
