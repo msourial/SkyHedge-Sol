@@ -1,4 +1,4 @@
-import {test} from 'node:test';
+import {afterEach,beforeEach,mock,test} from 'node:test';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import BN from 'bn.js';
@@ -9,6 +9,9 @@ import catalog from '../../shared/pm-amm/markets.devnet.json';
 import {PROGRAM,MINT,RPC} from '../../shared/pm-amm/trading.ts';
 import {assertControlledWallet,createBuyReview,checkBuyReview,QuoteChangedError,buildPmAmmBuyTransaction,submitPmAmmBuy,buildPmAmmClaimTransaction,submitPmAmmClaim,reconcilePendingSend,type PendingStore,type PendingMarker} from './pm-amm/transactions.ts';
 const address=Object.keys(catalog)[0],entry=Object.values(catalog)[0],owner=new PublicKey(entry.creator);
+// Keep fixture accrual and implicit quote clocks one day before market close.
+beforeEach(()=>{mock.timers.enable({apis:['Date'],now:(entry.spec.endTs-86400)*1000});});
+afterEach(()=>{mock.timers.reset();});
 const fixed=(n:number)=>new BN(BigInt(Math.round(n*2**32)).toString()).shln(16);
 function state():MarketAccount {
   const now=Math.floor(Date.now()/1000),end=entry.spec.endTs;
