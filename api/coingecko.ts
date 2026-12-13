@@ -9,6 +9,7 @@ export default async function coingecko(req: IncomingMessage, res: ServerRespons
   const url = new URL(req.url ?? "/", `http://${host}`);
   const result = await coingeckoResponse({
     method: req.method ?? "GET",
+    origin: typeof req.headers.origin === "string" ? req.headers.origin : null,
     sparkline: url.searchParams.get("sparkline") === "1",
     apiKey: process.env.COINGECKO_DEMO_API_KEY,
     now: Date.now(),

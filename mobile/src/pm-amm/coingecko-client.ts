@@ -1,5 +1,6 @@
 export type SolPrice =
   | { status: "missing"; solUsd: null }
+  | { status: "reading"; solUsd: null }
   | { status: "offline"; solUsd: null }
   | { status: "ready"; solUsd: number; fetchedAt: number };
 

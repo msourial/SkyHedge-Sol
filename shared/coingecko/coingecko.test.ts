@@ -13,8 +13,7 @@ test("mUSDC converts to SOL at the live SOL/USD rate", () => {
   assert.equal(row.cost, "0.12 SOL");
   assert.equal(row.payout, "0.50 SOL");
   assert.deepEqual(strikeSol(24_000_000, null), { cost: "—", payout: "—" });
-  assert.equal(strikeSol(null, 200).cost, "—");
-  assert.equal(strikeSol(null, 200).payout, "0.50 SOL");
+  assert.deepEqual(strikeSol(null, 200), { cost: "—", payout: "—" });
   const hedge = hedgeTotals({ amountMusdc: 50, pricePer100Musdc: 24, solUsd: 200 });
   assert.equal(hedge.costMusdc, 12);
   assert.equal(hedge.payoutMusdc, 50);
@@ -43,7 +42,9 @@ test("proxy allowlist, cache, and offline errors hide the key", async () => {
     throw Error("path not allowlisted");
   };
   const cache: CacheBox = { price: null, spark: null };
-  const first = await coingeckoResponse({ method: "GET", sparkline: false, apiKey: "test-key", now: 1_000, fetchImpl, cache });
+  const first = await coingeckoResponse({ method: "GET", sparkline: false, apiKey: "test-key", now: 1_000, fetchImpl, cache, origin: "https://skyhedge.app" });
+  assert.equal(first.headers["access-control-allow-origin"], "https://skyhedge.app");
+  assert.equal(first.headers.vary, "Origin");
   const second = await coingeckoResponse({ method: "GET", sparkline: false, apiKey: "test-key", now: 1_000 + CACHE_MS - 1, fetchImpl, cache });
   assert.equal(seen.length, 1);
   assert.equal(second.status, 200);
@@ -62,4 +63,7 @@ test("proxy allowlist, cache, and offline errors hide the key", async () => {
   });
   assert.equal(down.status, 502);
   assert.deepEqual(down.body, { error: "unavailable" });
+  const blocked = await coingeckoResponse({ method: "GET", sparkline: false, apiKey: "test-key", now: 2_000, fetchImpl: async () => new Response(JSON.stringify(priceBody), { status: 200 }), cache: { price: null, spark: null }, origin: "https://evil.example" });
+  assert.equal(blocked.headers["access-control-allow-origin"], undefined);
+  assert.equal(blocked.headers.vary, "Origin");
 });

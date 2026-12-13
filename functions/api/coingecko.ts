@@ -9,6 +9,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   const url = new URL(context.request.url);
   const result = await coingeckoResponse({
     method: context.request.method,
+    origin: context.request.headers.get("Origin"),
     sparkline: url.searchParams.get("sparkline") === "1",
     apiKey: context.env.COINGECKO_DEMO_API_KEY,
     now: Date.now(),

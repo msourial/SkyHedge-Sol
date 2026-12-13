@@ -1,10 +1,10 @@
 /**
- * One demo market: New York Central Park snow of at least 5 cm.
+ * One demo market: New York Central Park snow of at least 2 in (5.1 cm).
  * Other Soon ladders stay on screen and are not created here.
  * Dry-run unless --send is passed. This file does not load a key on the dry-run path.
  *
  * The snow trigger is a round proposal, not measured climatology.
- * thresholdTenths 50 means 5 cm. Seed is 400 mUSDC. Opening price is 5000 bps.
+ * thresholdTenths 51 means 5.1 cm, which displays as 2 in. Seed is 400 mUSDC. Opening price is 5000 bps.
  */
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";

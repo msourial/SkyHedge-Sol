@@ -4,6 +4,7 @@ import { CaretDown, CaretRight } from "phosphor-react-native";
 import { PERILS } from "../../../shared/peril-registry.ts";
 import { lineTokens as C } from "../../../shared/ui-tokens.ts";
 import type { PerilId } from "../../../shared/ui-types.ts";
+import { MARKETING_SHOTS } from "../marketing.ts";
 import { F } from "../theme.ts";
 import { PerilAvatar } from "./PerilAvatar.tsx";
 import { LinePressable } from "./pressable.tsx";
@@ -16,7 +17,10 @@ export const ui = StyleSheet.create({
   cta: { height: 52, borderRadius: 999, backgroundColor: C.glacier, alignItems: "center", justifyContent: "center" },
   ctaText: { ...lineType, fontFamily: F.bodyBold, fontSize: 16, color: C.onGlacier },
 });
-export function Pill({ children, devnet = false, compact = false }: { children?: ReactNode; devnet?: boolean; compact?: boolean }) { return <View style={{ height: devnet && !compact ? 32 : 28, borderRadius: 999, backgroundColor: devnet && !compact ? C.surface1 : C.bgRaised, paddingHorizontal: devnet ? 12 : 10, flexDirection: "row", alignItems: "center", gap: 6 }}>{devnet ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.wind }}/> : null}<Text style={[ui.label, { fontFamily: F.bodySemi }]}>{devnet ? "Devnet" : children}</Text></View>; }
+export function Pill({ children, devnet = false, compact = false }: { children?: ReactNode; devnet?: boolean; compact?: boolean }) {
+  if (devnet && compact && MARKETING_SHOTS) return null;
+  return <View style={{ height: devnet && !compact ? 32 : 28, borderRadius: 999, backgroundColor: devnet && !compact ? C.surface1 : C.bgRaised, paddingHorizontal: devnet ? 12 : 10, flexDirection: "row", alignItems: "center", gap: 6 }}>{devnet ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.wind }}/> : null}<Text style={[ui.label, { fontFamily: F.bodySemi }]}>{devnet ? "Devnet" : children}</Text></View>;
+}
 export function CityPill({ city, onPress }: { city: string; onPress: () => void }) { return <LinePressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Choose city, ${city}`} style={{ minHeight: 48, justifyContent: "center", flexShrink: 1 }}><View style={{ height: 44, borderRadius: 999, backgroundColor: C.surface1, paddingLeft: 6, paddingRight: 14, flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: C.bgRaised, alignItems: "center", justifyContent: "center" }}><Text style={[ui.figure, { fontSize: 13 }]}>{city === "New York" ? "NY" : city.split(" ").map(w => w[0]).join("").slice(0,2)}</Text></View><Text numberOfLines={1} style={[ui.figure, { fontSize: 17, letterSpacing: -.3, flexShrink: 1 }]}>{city}</Text><CaretDown size={16} color={C.fg2} weight="bold"/></View></LinePressable>; }
 export function PerilTiles({ value, onChange, size = "regular", chips }: { value: PerilId | null; onChange: (p: PerilId) => void; size?: "regular" | "compact" | "xs"; chips?: Partial<Record<PerilId, { status: string; color: string }>> }) {
   const height = chips ? (size === "xs" ? 88 : size === "compact" ? 104 : 120) : size === "xs" ? 56 : size === "compact" ? 72 : 88;

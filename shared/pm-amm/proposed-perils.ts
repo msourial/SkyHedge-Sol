@@ -17,12 +17,15 @@ const NYC = { city: "New York", station: "USW00094728", stationName: "NY CITY CN
 const TORONTO = { city: "Toronto", station: "6158731", stationName: "TORONTO INTL A", timeZone: "America/Toronto", source: "eccc" as const };
 const MONTREAL = { city: "Montreal", station: "7025251", stationName: "MONTREAL INTL A", timeZone: "America/Toronto", source: "eccc" as const };
 
-/** Tenths of the peril metric: wind km/h, snow cm, heat and cold °C. */
+/**
+ * Tenths of the peril metric: wind km/h, snow cm, heat and cold °C.
+ * New York values are the tenths that display as 40 mph, 2 in, 60°F and 25°F.
+ */
 const NYC_TRIGGERS: Record<Exclude<PmPeril, "rain">, readonly number[]> = {
-  wind: [600],
-  snow: [50],
-  heat: [150],
-  cold: [-50],
+  wind: [644],
+  snow: [51],
+  heat: [156],
+  cold: [-39],
 };
 const CANADA_TRIGGERS: Record<Exclude<PmPeril, "rain">, readonly number[]> = {
   wind: [600, 800, 1000],
@@ -71,10 +74,10 @@ export function proposedMarkets(): ProposedMarket[] {
   ];
 }
 
-/** The one market `scripts/pm-amm/create-perils.ts` may create. NYC Central Park snow, 5 cm. */
+/** The one market `scripts/pm-amm/create-perils.ts` may create. NYC Central Park snow, 2 in (5.1 cm). */
 export function demoMarkets(): ProposedMarket[] {
-  const snow = proposedFor("New York", "snow").filter((spec) => spec.thresholdTenths === 50);
-  if (snow.length !== 1) throw Error("Demo set must be the single New York 5 cm snow market");
+  const snow = proposedFor("New York", "snow").filter((spec) => spec.thresholdTenths === 51);
+  if (snow.length !== 1) throw Error("Demo set must be the single New York 2 in snow market");
   return [{ proposed: true, spec: snow[0] }];
 }
 

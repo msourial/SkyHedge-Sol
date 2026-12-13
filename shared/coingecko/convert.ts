@@ -15,12 +15,15 @@ export function formatSol(sol: number): string {
   return `${sol.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })} SOL`;
 }
 
-/** Cost to receive 100 mUSDC, and that 100 mUSDC payout, both in SOL. */
+/** Cost to receive 100 mUSDC, and that 100 mUSDC payout, both in SOL. No premium means no SOL figure. */
 export function strikeSol(premiumRawFor100: number | null, solUsd: number | null): { cost: string; payout: string } {
-  if (solUsd == null) return { cost: "—", payout: "—" };
-  const payout = formatSol(usdToSol(100, solUsd));
-  if (premiumRawFor100 == null) return { cost: "—", payout };
-  return { cost: formatSol(usdToSol(premiumRawFor100 / 1_000_000, solUsd)), payout };
+  if (premiumRawFor100 == null || solUsd == null) return { cost: "—", payout: "—" };
+  return { cost: formatSol(usdToSol(premiumRawFor100 / 1_000_000, solUsd)), payout: formatSol(usdToSol(100, solUsd)) };
+}
+
+export function formatSolAmount(sol: number): string {
+  if (!Number.isFinite(sol) || sol < 0) return "—";
+  return sol.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 }
 
 export function hedgeTotals(input: { amountMusdc: number; pricePer100Musdc: number | null; solUsd: number | null }): {

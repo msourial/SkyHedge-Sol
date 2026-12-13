@@ -14,7 +14,10 @@ test("every US city in the shared index uses imperial, and other cities stay met
 
 test("US rain converts millimetres to inches and snow converts centimetres", () => {
   assert.equal(formatTrigger("New York", "rain", 10).label, "0.39 in");
-  assert.equal(formatTrigger("Chicago", "snow", 5).label, "1.97 in");
+  assert.equal(formatTrigger("New York", "snow", 5.1).label, "2 in");
+  assert.equal(formatTrigger("New York", "wind", 64.4).label, "40 mph");
+  assert.equal(formatTrigger("New York", "heat", 15.6).label, "60°F");
+  assert.equal(formatTrigger("New York", "cold", -3.9).label, "25°F");
   assert.equal(formatTrigger("Chicago", "snow", 5).more, "in or more");
   assert.equal(formatTrigger("Miami", "rain", 5).label, "0.20 in");
   assert.equal(formatTrigger("Seattle", "rain", 25).label, "0.98 in");

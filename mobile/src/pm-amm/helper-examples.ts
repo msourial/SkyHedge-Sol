@@ -1,7 +1,7 @@
 import type { HedgeCatalog, HedgeMarket } from "../../../shared/pm-amm/hedge-helper.ts";
 import { marketRisk } from "../../../shared/pm-amm/hedge-helper.ts";
 import { pmWindowLabel } from "./view.ts";
-import { exactInchAmount, usesImperial } from "./display-units.ts";
+import { exactInchAmount, formatTrigger, usesImperial } from "./display-units.ts";
 import { windowHasEnded } from "./open-window.ts";
 
 export interface HelperExample { text: string }
@@ -41,35 +41,29 @@ function inchChip(metric: number): string | null {
   return `${amount} inches`;
 }
 
-/** Exact inch strikes, whole °F multiples of 5, or whole mph multiples of 5. */
+/** Exact inch strikes, whole °F multiples of 5, or whole mph multiples of 5. Uses the same display conversion as the ladder. */
 function roundStrike(city: string, peril: PerilWord, metric: number, peers: { metric: number }[]): string | null {
-  if (peril === "snow" && usesImperial(city)) {
-    const inches = metric / 2.54;
-    const label = Number.isInteger(inches) ? `${inches} inch` : `${inches.toFixed(1)} inches`;
-    return label;
-  }
+  const shown = formatTrigger(city, peril, metric);
   if (peril === "rain" && usesImperial(city)) {
     const label = inchChip(metric);
     if (!label) return null;
     const nearest = peers.reduce((best, peer) => Math.abs(peer.metric * 10 - metric * 10) < Math.abs(best.metric * 10 - metric * 10) ? peer : best);
     return nearest.metric === metric ? label : null;
   }
+  if (peril === "snow" && usesImperial(city)) {
+    const amount = Number(shown.amount);
+    if (!Number.isFinite(amount) || Math.abs(amount * 2 - Math.round(amount * 2)) > 1e-6) return null;
+    return Number.isInteger(amount) ? `${shown.amount} inch` : `${shown.amount} inches`;
+  }
   if (peril === "wind" && usesImperial(city)) {
-    const mph = Math.round((metric * 0.621371) / 5) * 5;
-    return mph > 0 ? `${mph} mph` : null;
+    const mph = Number(shown.amount);
+    return mph > 0 && mph % 5 === 0 ? `${shown.amount} mph` : null;
   }
   if ((peril === "heat" || peril === "cold") && usesImperial(city)) {
-    const degrees = Math.round(((metric * 9) / 5 + 32) / 5) * 5;
-    return `${degrees}°F`;
+    const degrees = Number(shown.amount);
+    return degrees % 5 === 0 ? `${shown.amount}°F` : null;
   }
-  if (peril === "snow") {
-    const label = Number.isInteger(metric) ? String(metric) : metric.toFixed(1);
-    return `${label} cm`;
-  }
-  if (peril === "rain") {
-    const label = Number.isInteger(metric) ? String(metric) : metric.toFixed(1);
-    return `${label} mm`;
-  }
+  if (peril === "snow" || peril === "rain") return shown.label;
   return null;
 }
 

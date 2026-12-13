@@ -2,7 +2,7 @@
 
 Weather hedging for any person or business: buy Yes or No on rain, wind, snow, heat or cold at real weather stations, on Solana Seeker. Devnet only.
 
-That sentence is the product line. On Devnet today, Yes and No can be bought on rain. Wind, snow, heat, and cold are on the peril row and open an empty state. Details are under Solana Mobile.
+On Devnet today, Yes and No can be bought on rain. Wind, snow, heat, and cold sit on the same peril row. New York shows one round proposal each: a 40 mph gust, 2 in of snow, a 60°F daily max, and a 25°F daily min. Toronto and Montreal keep a three-step Soon ladder. Those rows are not prices until a catalog market exists. Details are under Solana Mobile.
 
 Long Tail hackathon (CoinGecko API + Superteam) · Seeker Mobile Apps track.
 
@@ -41,7 +41,7 @@ Cloudflare Pages serves `functions/api/coingecko.ts` at `/api/coingecko`. The sa
 npx wrangler pages secret put COINGECKO_DEMO_API_KEY --project-name skyhedge
 ```
 
-A Pages production deploy of this repo serves `functions/api/coingecko.ts` at `/api/coingecko`. For the Vercel project, set the same env var; `api/coingecko.ts` is the matching route. This change does not deploy either host.
+A future Cloudflare Pages deploy of this repo would serve `functions/api/coingecko.ts` at `/api/coingecko`. For the Vercel project, set the same env var; `api/coingecko.ts` is the matching route. This change does not deploy either host.
 
 ## Solana Mobile
 
@@ -79,7 +79,7 @@ New trades use the visible catalog: rows marked hidden are omitted, and a US rai
 
 The city order starts with New York. The selected strike is the lowest one in the soonest window, which is the 0.5 in New York row. That is the 7 December 2026 default.
 
-Wind, snow, heat, and cold sit on the same peril row as rain. Rain keeps a green Live chip while a catalog market is trading, and a grey Closed chip when it is not. A peril with no catalog market shows an amber Soon chip. Its ladder lists proposed triggers with "—" for chance, price, and multiple, and the note "Opens soon on Devnet". Those rows are not prices. New York shows one round proposal each: wind gust at least 60 km/h, snow at least 5 cm, daily max at least 15°C, and daily min at or below −5°C. Toronto and Montreal keep a three-step Soon ladder for each of those perils. A visible row in `shared/pm-amm/markets.devnet.json` for that city and peril replaces the proposal and uses the chain state. Hidden rows stay out. `scripts/pm-amm/create-perils.ts` prints one demo market, New York Central Park snow of at least 5 cm, on the 21–23 Dec 2026 window. It does not sign unless `--send` is passed.
+Wind, snow, heat, and cold sit on the same peril row as rain. Rain keeps a green Live chip while a catalog market is trading, and a grey Closed chip when it is not. A peril with no catalog market shows an amber Soon chip. Its ladder lists proposed triggers with "—" for chance, price, and multiple, and the note "Opens soon on Devnet". Those rows are not prices. New York shows one round proposal each: wind gust 40 mph (64.4 km/h), snow 2 in (5.1 cm), daily max 60°F (15.6°C), and daily min 25°F (−3.9°C). Toronto and Montreal keep a three-step Soon ladder in kilometres per hour, centimetres, and degrees Celsius. A visible row in `shared/pm-amm/markets.devnet.json` for that city and peril replaces the proposal and uses the chain state. Hidden rows stay out. `scripts/pm-amm/create-perils.ts` prints one demo market, New York Central Park snow of at least 2 in (5.1 cm), on the 21–23 Dec 2026 window. It does not sign unless `--send` is passed.
 
 Protect shows the public station name. Settlement information shows the source (NOAA or Environment Canada), that station name, and the station id.
 
@@ -89,7 +89,7 @@ The hedge helper can `POST /api/helper/chat`. The origin is `EXPO_PUBLIC_API_BAS
 
 ## Built since 1 December 2026
 
-Product commits from `git log --since=2026-12-01` through 7 December 2026 are the list below. Later commits on this branch are the submission notes and the peril work. None of them add a CoinGecko client.
+Product commits from `git log --since=2026-12-01` through 7 December 2026 are the list below. Later commits on this branch are the submission notes, the peril work, and the CoinGecko proxy described under Long Tail additions.
 
 - Seeker screens were polished from build 13 toward build 14 (Android `versionCode` 14): amounts, perils, the protect ladder, public station names, and a single Devnet pill.
 - A second buy is blocked while a previous send is still unchecked.
@@ -105,8 +105,8 @@ Product commits from `git log --since=2026-12-01` through 7 December 2026 are th
 
 Not in the 4–7 December commits.
 
-- Wind, snow, heat, and cold use the same pm-AMM catalog shape as rain (station, window, threshold, Yes/No). With no Devnet market, the chip is Soon and the ladder shows proposed triggers with dashes. The creation script’s demo set is one New York snow market (5 cm, 400 mUSDC seed, 5000 bps opening). It is dry-run unless `--send` is passed. It has not been run with `--send`.
-- A SOL-denominated odds board next to each Protect strike, beside the mUSDC pool column, from `/api/coingecko`. The Demo API key stays on the server. An unset or offline proxy shows "—". The screen says "Prices by CoinGecko".
+- Wind, snow, heat, and cold use the same pm-AMM catalog shape as rain (station, window, threshold, Yes/No). With no Devnet market, the chip is Soon and the ladder shows proposed triggers with dashes. The creation script’s demo set is one New York snow market (2 in, 5.1 cm, 400 mUSDC seed, 5000 bps opening). It is dry-run unless `--send` is passed. It has not been run with `--send`.
+- SOL conversion of the mUSDC premium next to each Protect strike, from `/api/coingecko`. The Demo API key stays on the server. An unset or offline proxy shows "—". The screen says "Prices by CoinGecko".
 - Event payout asks for location, then falls back to New York, Toronto, or Montreal, and converts a hedge amount into mUSDC and SOL.
 - Portfolio weather risk via the CoinGecko RWA endpoints is still not built.
 

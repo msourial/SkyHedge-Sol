@@ -34,7 +34,12 @@ const face = (amount: string, unit: string, more: string, below = unit, label = 
 export function formatStoredTrigger(imperial: boolean, peril: Exclude<PmPeril, "rain">, tenths: number): StoredTrigger {
   const metric = tenths / 10;
   if (peril === "snow") {
-    if (imperial) return face(places(metric / 2.54, 2), "in", "in or more");
+    if (imperial) {
+      const inches = metric / 2.54;
+      const half = Math.round(inches * 2) / 2;
+      const amount = Math.abs(inches - half) < 0.02 ? (Number.isInteger(half) ? String(half) : half.toFixed(1)) : places(inches, 2);
+      return face(amount, "in", "in or more");
+    }
     return face(plain(metric), "cm", "cm or more");
   }
   if (peril === "wind") {
@@ -77,6 +82,20 @@ export function perilLabel(peril: PmPeril): string {
   if (peril === "snow") return "Snow";
   if (peril === "heat") return "Heat";
   return "Cold";
+}
+
+/** Yes/No wording. Cold wins at or below the strike; every other peril wins at or above. */
+export function sidePhrase(peril: PmPeril, yes: boolean): string {
+  if (peril === "cold") return yes ? "at or below" : "above";
+  return yes ? "at or above" : "below";
+}
+
+export function observationUnit(spec: { peril?: PmPeril }): string {
+  const peril = specPeril(spec);
+  if (peril === "wind") return "km/h";
+  if (peril === "heat" || peril === "cold") return "°C";
+  if (peril === "snow") return "cm";
+  return "mm";
 }
 
 /** Short ladder phrase. Heat is a maximum. Cold is a minimum. */

@@ -7,7 +7,7 @@ import type { MoneyFigure, PayoffModel, TicketModel } from '../../../shared/ui-v
 import type { SignReview } from '../line/SignSheet.tsx';
 import { dayFromIso } from '../../../shared/ui-ladder.ts';
 import { formatTrigger } from './display-units.ts';
-import { specPeril } from '../../../shared/pm-amm/peril.ts';
+import { sidePhrase, specPeril } from '../../../shared/pm-amm/peril.ts';
 /** App-style window label, e.g. "Dec 14 – Dec 16" (same style as the purchase receipt). */
 export const pmWindowLabel = (spec: Pick<MarketSpec,'start'|'end'>) => {
   const a = dayFromIso(spec.start) ?? spec.start, b = dayFromIso(spec.end) ?? spec.end;
@@ -38,8 +38,9 @@ export function pmTicket(input: {owner: string; market: string; spec: MarketSpec
     return {sign: negative || raw < 0 ? '-' : '+', whole, fraction};
   };
   const gain = q.out - amountRaw, peril = specPeril(spec), trigger = spec.thresholdTenths / 10, shown = formatTrigger(spec.city, peril, trigger);
-  const unitPhrase = peril === 'rain' ? `${trigger} mm` : shown.label;
-  const payoff: PayoffModel = {domain: {loss: amountRaw / 1e6, gain: Math.max(0,gain) / 1e6}, maximum: trigger, openTriggers: [trigger], lossBase: String(amountRaw), gainBase: String(gain), lossPx: 0, gainPx: 0, step: 0, ticks: [trigger], lossLabel: units(amountRaw), gainLabel: units(gain), triggerLabel: unitPhrase, description: `${side} shares win ${direction === 'usdcToYes' ? 'at or above' : 'below'} ${unitPhrase}.`};
+  const tick = Number(shown.amount);
+  const axis = Number.isFinite(tick) ? tick : trigger;
+  const payoff: PayoffModel = {domain: {loss: amountRaw / 1e6, gain: Math.max(0,gain) / 1e6}, maximum: axis, openTriggers: [axis], lossBase: String(amountRaw), gainBase: String(gain), lossPx: 0, gainPx: 0, step: 0, ticks: [axis], lossLabel: units(amountRaw), gainLabel: units(gain), triggerLabel: shown.label, description: `${side} shares win ${sidePhrase(peril, side === 'Yes')} ${shown.label}.`};
   const metricSentence = peril === 'rain' && side === 'No'
     ? `No shares win if ${spec.source === 'eccc' ? 'total precipitation' : 'rainfall'} is below ${trigger} mm at ${stationTitle(spec.stationName)} between ${spec.start} and ${spec.end}, inclusive.`
     : strikeSentence(spec).replace(spec.stationName, stationTitle(spec.stationName));
