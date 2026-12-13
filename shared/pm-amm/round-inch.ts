@@ -16,7 +16,8 @@ export function isExactInchRain(thresholdTenths: number): boolean {
   return exactInchAmount(thresholdTenths / 10) !== null;
 }
 
-/** US rain strikes that would display as a converted fraction, e.g. 0.39 in or 0.98 in. Canada stays metric. */
-export function isUsNonRoundInchRain(spec: { city: string; thresholdTenths: number }): boolean {
+/** US rain strikes that would display as a converted fraction, e.g. 0.39 in or 0.98 in. Canada stays metric. Other perils are not inch rain. */
+export function isUsNonRoundInchRain(spec: { city: string; thresholdTenths: number; peril?: string }): boolean {
+  if (spec.peril && spec.peril !== "rain") return false;
   return US.has(spec.city) && !isExactInchRain(spec.thresholdTenths);
 }

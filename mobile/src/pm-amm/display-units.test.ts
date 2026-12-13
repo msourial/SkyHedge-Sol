@@ -12,10 +12,10 @@ test("every US city in the shared index uses imperial, and other cities stay met
   assert.deepEqual([...US_CITIES].sort(), CITY_INDEX.filter((city) => city.countryCode === "US").map((city) => city.name).sort());
 });
 
-test("US rain and snow convert millimetres to inches at two decimals", () => {
+test("US rain converts millimetres to inches and snow converts centimetres", () => {
   assert.equal(formatTrigger("New York", "rain", 10).label, "0.39 in");
-  assert.equal(formatTrigger("Chicago", "snow", 10).amount, "0.39");
-  assert.equal(formatTrigger("Chicago", "snow", 10).more, "in or more");
+  assert.equal(formatTrigger("Chicago", "snow", 5).label, "1.97 in");
+  assert.equal(formatTrigger("Chicago", "snow", 5).more, "in or more");
   assert.equal(formatTrigger("Miami", "rain", 5).label, "0.20 in");
   assert.equal(formatTrigger("Seattle", "rain", 25).label, "0.98 in");
   assert.equal(formatTrigger("Dallas", "rain", 1).label, "0.04 in");
@@ -27,15 +27,14 @@ test("exact inch thresholds print without trailing zeros", () => {
   assert.equal(formatTrigger("New York", "rain", 12.7).amount, "0.5");
   assert.equal(formatTrigger("New York", "rain", 25.4).label, "1 in");
   assert.equal(formatTrigger("New York", "rain", 50.8).label, "2 in");
-  assert.equal(formatTrigger("Chicago", "snow", 50.8).more, "in or more");
   assert.equal(formatTrigger("Toronto", "rain", 12.7).label, "12.7 mm");
 });
 
-test("Canada and other cities keep whole millimetres", () => {
+test("Canada and other cities keep whole millimetres and centimetres", () => {
   const toronto = formatTrigger("Toronto", "rain", 10);
   assert.equal(toronto.label, "10 mm");
   assert.equal(toronto.more, "mm or more");
-  assert.equal(formatTrigger("Montreal", "snow", 2.5).label, "2.5 mm");
+  assert.equal(formatTrigger("Montreal", "snow", 2.5).label, "2.5 cm");
   assert.equal(formatTrigger("Dubai", "rain", 10).label, "10 mm");
 });
 
@@ -50,14 +49,17 @@ test("a Gemini reply uses inches for US cities and millimetres for Canada", () =
   assert.doesNotMatch(shown, /Chicago \(5 mm/);
 });
 
-test("US temperature is whole degrees Fahrenheit and wind is whole miles per hour", () => {
+test("temperature is max or min and wind is km/h or mph", () => {
   assert.equal(formatTrigger("Miami", "heat", 20).label, "68°F");
+  assert.equal(formatTrigger("Boston", "heat", 20).more, "°F or above");
   assert.equal(formatTrigger("Chicago", "cold", 0).label, "32°F");
   assert.equal(formatTrigger("Chicago", "cold", -5).label, "23°F");
-  assert.equal(formatTrigger("Boston", "heat", 20).more, "°F or more");
-  assert.equal(formatTrigger("Chicago", "wind", 10).label, "22 mph");
-  assert.equal(formatTrigger("Toronto", "heat", 20).label, "20°C");
-  assert.equal(formatTrigger("Toronto", "wind", 10).label, "10 m/s");
+  assert.equal(formatTrigger("Chicago", "cold", -5).more, "°F or below");
+  assert.equal(formatTrigger("Chicago", "wind", 80).label, "50 mph");
+  assert.equal(formatTrigger("Toronto", "heat", 30).label, "30°C");
+  assert.equal(formatTrigger("Toronto", "heat", 30).more, "°C or above");
+  assert.equal(formatTrigger("Toronto", "cold", 0).more, "°C or below");
+  assert.equal(formatTrigger("Toronto", "wind", 60).label, "60 km/h");
 });
 
 test("only half-inch US rain steps count as round-inch strikes", () => {

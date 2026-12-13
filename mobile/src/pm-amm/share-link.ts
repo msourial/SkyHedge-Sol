@@ -17,7 +17,7 @@ export function shareHedgeUrl(input: { market: string; side: "yes" | "no"; budge
   return `${SHARE_ORIGIN}?${params.toString()}`;
 }
 
-export function shareMessage(input: { city: string; kind?: "rain" | "precipitation"; side: "Yes" | "No"; trigger: string; window: string; url: string; budget?: string }): string {
+export function shareMessage(input: { city: string; kind?: "rain" | "precipitation" | "wind" | "snow" | "heat" | "cold"; side: "Yes" | "No"; trigger: string; window: string; url: string; budget?: string }): string {
   const budget = input.budget ? ` Budget ${input.budget} mUSDC.` : "";
   return `${input.city} ${input.kind ?? "rain"} hedge: ${input.side}, ${input.trigger}, ${input.window}.${budget} Solana Devnet only. ${input.url}`;
 }

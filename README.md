@@ -73,7 +73,7 @@ New trades use the visible catalog: rows marked hidden are omitted, and a US rai
 
 The city order starts with New York. The selected strike is the lowest one in the soonest window, which is the 0.5 in New York row. That is the 7 December 2026 default.
 
-Wind, snow, heat, and cold are tiles on the same row. Choosing one shows the title "Not available yet" and a line such as "No wind markets in New York yet." The body says that peril is not in the Devnet catalog for that city, and that the rain markets are the ones you can open. Notify me stores a flag on the phone. This build does not send alerts.
+Wind, snow, heat, and cold sit on the same peril row as rain. Rain keeps a green Live chip while a catalog market is trading, and a grey Closed chip when it is not. A peril with no catalog market shows an amber Soon chip. Its ladder lists the proposed triggers with "—" for chance, price, and multiple, and the note "Opens soon on Devnet". Those rows are not prices. A visible row in `shared/pm-amm/markets.devnet.json` for that city and peril replaces the proposal and uses the chain state. Hidden rows stay out. `scripts/pm-amm/create-perils.ts` prints the proposals and does not sign unless `--send` is passed.
 
 Protect shows the public station name. Settlement information shows the source (NOAA or Environment Canada), that station name, and the station id.
 
@@ -83,7 +83,7 @@ The hedge helper can `POST /api/helper/chat`. The origin is `EXPO_PUBLIC_API_BAS
 
 ## Built since 1 December 2026
 
-Product commits from `git log --since=2026-12-01` on this branch are dated 4–7 December 2026 and are the list below. This documentation commit is later. It does not add a CoinGecko client.
+Product commits from `git log --since=2026-12-01` through 7 December 2026 are the list below. Later commits on this branch are the submission notes and the peril work. None of them add a CoinGecko client.
 
 - Seeker screens were polished from build 13 toward build 14 (Android `versionCode` 14): amounts, perils, the protect ladder, public station names, and a single Devnet pill.
 - A second buy is blocked while a previous send is still unchecked.
@@ -97,8 +97,9 @@ Product commits from `git log --since=2026-12-01` on this branch are dated 4–7
 
 ### Long Tail additions (in progress)
 
-Not in the commits above.
+Not in the 4–7 December commits.
 
+- Wind, snow, heat, and cold use the same pm-AMM catalog shape as rain (station, window, threshold, Yes/No). With no Devnet market, the chip is Soon and the ladder shows proposed triggers with dashes. `scripts/pm-amm/create-perils.ts` is dry-run unless `--send` is passed. It has not been run with `--send`.
 - A SOL-denominated odds board next to each Protect strike, beside the mUSDC pool column, from the CoinGecko Demo API through a server-side proxy.
 - An event payout converter that uses GPS city detection and prices the hedge in the token the user would be paid in.
 - Stretch goal: portfolio weather risk via the CoinGecko RWA endpoints.

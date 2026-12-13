@@ -8,7 +8,7 @@ export type BuyDirection = 'usdcToYes' | 'usdcToNo';
 export interface HedgeMarket {
   name: string;
   hidden?: boolean;
-  spec: Pick<MarketSpec, 'city' | 'start' | 'end' | 'thresholdTenths' | 'endTs' | 'historicalDemo' | 'source'> & {riskType?: RiskType};
+  spec: Pick<MarketSpec, 'city' | 'start' | 'end' | 'thresholdTenths' | 'endTs' | 'historicalDemo' | 'source' | 'peril'> & {riskType?: RiskType};
 }
 export type HedgeCatalog = Record<string, HedgeMarket>;
 export interface HedgeRequest {
@@ -132,8 +132,15 @@ export function parseHedgeRequest(input: string, catalog: HedgeCatalog, now = ne
 
 export function marketRisk(entry: HedgeMarket): RiskType | undefined {
   if (entry.spec.riskType) return entry.spec.riskType;
+  const peril = entry.spec.peril;
+  if (peril === 'snow' || peril === 'wind' || peril === 'heat' || peril === 'cold') return peril;
+  if (peril === 'rain') return entry.spec.source === 'eccc' ? 'total precipitation' : 'rain';
   if (entry.spec.source === 'eccc' || /^PREC:/.test(entry.name)) return 'total precipitation';
   if (/^(RAIN|DEMO):/.test(entry.name)) return 'rain';
+  if (/^WIND:/.test(entry.name)) return 'wind';
+  if (/^SNOW:/.test(entry.name)) return 'snow';
+  if (/^HEAT:/.test(entry.name)) return 'heat';
+  if (/^COLD:/.test(entry.name)) return 'cold';
 }
 export const riskLabel = (risk?: RiskType) => risk === 'total precipitation' ? 'total precipitation (rain plus melted snow)' : risk ?? 'unspecified weather risk';
 const compatible = (wanted: RiskType, actual?: RiskType) => wanted === actual || actual === 'total precipitation' || wanted === 'total precipitation' && actual === 'snow';

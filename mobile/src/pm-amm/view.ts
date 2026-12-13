@@ -7,6 +7,7 @@ import type { MoneyFigure, PayoffModel, TicketModel } from '../../../shared/ui-v
 import type { SignReview } from '../line/SignSheet.tsx';
 import { dayFromIso } from '../../../shared/ui-ladder.ts';
 import { formatTrigger } from './display-units.ts';
+import { specPeril } from '../../../shared/pm-amm/peril.ts';
 /** App-style window label, e.g. "Dec 14 – Dec 16" (same style as the purchase receipt). */
 export const pmWindowLabel = (spec: Pick<MarketSpec,'start'|'end'>) => {
   const a = dayFromIso(spec.start) ?? spec.start, b = dayFromIso(spec.end) ?? spec.end;
@@ -36,9 +37,12 @@ export function pmTicket(input: {owner: string; market: string; spec: MarketSpec
     const [whole, fraction] = (Math.abs(raw) / 1e6).toFixed(2).split('.');
     return {sign: negative || raw < 0 ? '-' : '+', whole, fraction};
   };
-  const gain = q.out - amountRaw, trigger = spec.thresholdTenths / 10, shown = formatTrigger(spec.city, 'rain', trigger);
-  const payoff: PayoffModel = {domain: {loss: amountRaw / 1e6, gain: Math.max(0,gain) / 1e6}, maximum: trigger, openTriggers: [trigger], lossBase: String(amountRaw), gainBase: String(gain), lossPx: 0, gainPx: 0, step: 0, ticks: [trigger], lossLabel: units(amountRaw), gainLabel: units(gain), triggerLabel: `${trigger} mm`, description: `${side} shares win ${direction === 'usdcToYes' ? 'at or above' : 'below'} ${trigger} mm.`};
-  const metricSentence = side === 'Yes' ? strikeSentence(spec).replace(spec.stationName, stationTitle(spec.stationName)) : `No shares win if ${spec.source === 'eccc' ? 'total precipitation' : 'rainfall'} is below ${trigger} mm at ${stationTitle(spec.stationName)} between ${spec.start} and ${spec.end}, inclusive.`;
+  const gain = q.out - amountRaw, peril = specPeril(spec), trigger = spec.thresholdTenths / 10, shown = formatTrigger(spec.city, peril, trigger);
+  const unitPhrase = peril === 'rain' ? `${trigger} mm` : shown.label;
+  const payoff: PayoffModel = {domain: {loss: amountRaw / 1e6, gain: Math.max(0,gain) / 1e6}, maximum: trigger, openTriggers: [trigger], lossBase: String(amountRaw), gainBase: String(gain), lossPx: 0, gainPx: 0, step: 0, ticks: [trigger], lossLabel: units(amountRaw), gainLabel: units(gain), triggerLabel: unitPhrase, description: `${side} shares win ${direction === 'usdcToYes' ? 'at or above' : 'below'} ${unitPhrase}.`};
+  const metricSentence = peril === 'rain' && side === 'No'
+    ? `No shares win if ${spec.source === 'eccc' ? 'total precipitation' : 'rainfall'} is below ${trigger} mm at ${stationTitle(spec.stationName)} between ${spec.start} and ${spec.end}, inclusive.`
+    : strikeSentence(spec).replace(spec.stationName, stationTitle(spec.stationName));
   const ticket: TicketModel = {loss: figure(amountRaw,true), gain: figure(gain), payout: units(q.out), chance: chance(state,direction,input.now), breakEven: '', fee: units(q.fee), note: missingDataNote(spec), sentence: `Each winning share pays 1 mUSDC. ${metricSentence.replaceAll(`${trigger} mm`, shown.label)}`, salesClose: `Trading closes ${new Date(spec.endTs * 1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}.`, refund: trustParagraph(spec), honesty: null, sheet: null, readOnly: false, payoff, diagram: payoff, signRows: [
     {label:'You pay',value:musdc(amountRaw)},
     {label:'You get (estimate)',value:`${units(q.out)} ${side} shares`},
@@ -48,5 +52,5 @@ export function pmTicket(input: {owner: string; market: string; spec: MarketSpec
     {label:'Window',value:pmWindowLabel(spec)},
     {label:'Settlement source',value:sourceLabel(spec)},
   ]};
-  return {wallet:input.owner, target:{market:input.market,amount:String(amountRaw),premiumBase:String(amountRaw),salesCloseAt:new Date(spec.endTs*1000).toISOString()},context:{premiumBase:String(amountRaw),balanceBase:null,cityName:spec.city,peril:'rain',triggerLabel:side === 'Yes' ? `${shown.amount} ${shown.more}` : `Less than ${shown.label}`,windowLabel:pmWindowLabel(spec)},ticket,pmAmm:{side,shares:units(q.out),minimum:units(q.minimum),fee:units(q.fee),token:'mUSDC'}};
+  return {wallet:input.owner, target:{market:input.market,amount:String(amountRaw),premiumBase:String(amountRaw),salesCloseAt:new Date(spec.endTs*1000).toISOString()},context:{premiumBase:String(amountRaw),balanceBase:null,cityName:spec.city,peril,triggerLabel:side === 'Yes' ? `${shown.amount} ${shown.more}` : `Less than ${shown.label}`,windowLabel:pmWindowLabel(spec)},ticket,pmAmm:{side,shares:units(q.out),minimum:units(q.minimum),fee:units(q.fee),token:'mUSDC'}};
 }

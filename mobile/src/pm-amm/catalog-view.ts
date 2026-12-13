@@ -4,9 +4,12 @@ import { PERILS } from "../../../shared/peril-registry.ts";
 import type { PerilId } from "../../../shared/ui-types.ts";
 import { awaitingLabel } from "../../../shared/pm-amm/copy.ts";
 import { days, type MarketSpec } from "../../../shared/pm-amm/spec.ts";
+import { perilLabel, specPeril } from "../../../shared/pm-amm/peril.ts";
+import { OPENS_SOON_NOTE, proposedFor } from "../../../shared/pm-amm/proposed-perils.ts";
 import { marketState, quote } from "../../../shared/pm-amm/trading.ts";
 import { chance, pmWindowLabel } from "./view.ts";
-import { CITY_LEAD, DEVNET_NOTE, HERO_TAGLINE, LOT_PAYOUT_RAW, PERIL_ORDER, perilSoonCopy, PRICE_NOTE, tenorSoonCopy } from "./demo-copy.ts";
+import { formatTrigger } from "./display-units.ts";
+import { CITY_LEAD, DEVNET_NOTE, HERO_TAGLINE, LOT_PAYOUT_RAW, PERIL_ORDER, PRICE_NOTE, tenorSoonCopy } from "./demo-copy.ts";
 
 export type ChipTone = "live" | "soon" | "closed";
 export type TenorId = "weekly" | "monthly";
@@ -35,7 +38,7 @@ export type StrikeRow = {
   address: string;
   trigger: string;
   triggerMm: number;
-  kind: "Rain" | "Precipitation";
+  kind: string;
   window: string;
   station: string;
   chance: string;
@@ -206,9 +209,11 @@ export function suggestAddress(entries: CatalogEntries, now: number, city?: stri
 function strikeRow(address: string, spec: MarketSpec, state: MarketAccount | undefined, loaded: boolean, now: number, side: Side, selected: boolean): StrikeRow {
   const face = presentMarket(spec, state, loaded, now);
   const priced = face.tradable && state ? premiumForPayout(state, side, now) : null;
+  const peril = specPeril(spec);
+  const metric = spec.thresholdTenths / 10;
   return {
-    address, trigger: `${triggerLabel(spec.thresholdTenths)} mm`, triggerMm: spec.thresholdTenths / 10,
-    kind: spec.source === "eccc" ? "Precipitation" : "Rain",
+    address, trigger: peril === "rain" ? `${triggerLabel(spec.thresholdTenths)} mm` : formatTrigger(spec.city, peril, metric).label, triggerMm: metric,
+    kind: peril === "rain" ? (spec.source === "eccc" ? "Precipitation" : "Rain") : perilLabel(peril),
     window: pmWindowLabel(spec), station: spec.stationName, chance: face.tradable && state ? chance(state, side, now) : "—",
     price: priced ? moneyLabel(priced.premiumRaw) : "—", multiple: priced ? priced.multiple : "—",
     tone: face.tone, status: face.label, detail: face.detail, countdown: face.countdown, tradable: face.tradable, selected,
@@ -230,15 +235,18 @@ export function demoView(input: {
   if (!names.length) throw Error("Catalog has no markets");
   const city = input.city && names.includes(input.city) ? input.city : names[0];
   const inCity = Object.entries(input.entries).filter(([, entry]) => entry.spec.city === city);
-  const faces = inCity.map(([address, entry]) => presentMarket(entry.spec, input.states[address], input.loaded, input.now));
+  const forPeril = (id: PerilId) => inCity.filter(([, entry]) => specPeril(entry.spec) === id);
   const perils = PERIL_ORDER.map((id) => {
     const label = PERILS.find((peril) => peril.id === id)?.label ?? id;
-    if (id !== "rain" || !inCity.length) return { id, label, tone: "soon" as const, status: "Soon" };
-    const chip = combine(faces);
-    return { id, label, tone: chip.tone, status: chip.status };
+    const rows = forPeril(id);
+    if (!rows.length) return { id, label, tone: "soon" as const, status: "Soon" };
+    const chip = combine(rows.map(([address, entry]) => presentMarket(entry.spec, input.states[address], input.loaded, input.now)));
+    return { id, label, tone: chip.tone, status: chip.tone === "live" ? "Live" : chip.status };
   });
+  const perilRows = forPeril(input.peril);
+  const proposed = perilRows.length ? [] : proposedFor(city, input.peril);
   const groups = new Map<string, [string, { spec: MarketSpec }][]>();
-  for (const row of inCity) {
+  for (const row of perilRows) {
     const key = expiryKey(row[1].spec);
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
@@ -255,16 +263,22 @@ export function demoView(input: {
     return ae - be;
   });
   const selectedSpec = input.selected ? input.entries[input.selected]?.spec : undefined;
-  const selectedKey = input.placeholder ? `soon:${input.placeholder}` : selectedSpec && selectedSpec.city === city ? expiryKey(selectedSpec) : expiries.find((chip) => !chip.placeholder && chip.tone === "live")?.key ?? expiries.find((chip) => !chip.placeholder)?.key ?? null;
+  const selectedMatches = !!selectedSpec && selectedSpec.city === city && specPeril(selectedSpec) === input.peril;
+  const selectedKey = input.placeholder ? `soon:${input.placeholder}` : selectedMatches ? expiryKey(selectedSpec) : expiries.find((chip) => !chip.placeholder && chip.tone === "live")?.key ?? expiries.find((chip) => !chip.placeholder)?.key ?? null;
   const active = expiries.find((chip) => chip.key === selectedKey) ?? null;
-  const soon = input.peril !== "rain"
-    ? { title: "Soon", body: perilSoonCopy(perils.find((peril) => peril.id === input.peril)?.label ?? input.peril, city) }
+  const soon = proposed.length
+    ? { title: "Soon", body: OPENS_SOON_NOTE }
     : active?.placeholder && active.tenor ? { title: "Soon", body: tenorSoonCopy(active.tenor, city) }
     : null;
-  const ladder = soon || !active || active.placeholder ? [] : (groups.get(active.key) ?? [])
+  const ladder = proposed.length
+    ? proposed.map((spec) => ({
+      ...strikeRow(`proposed:${spec.peril}:${spec.thresholdTenths}`, spec, undefined, true, input.now, input.side, false),
+      chance: "—", price: "—", multiple: "—", tone: "soon" as const, status: "Soon", detail: OPENS_SOON_NOTE, countdown: null, tradable: false,
+    }))
+    : soon || !active || active.placeholder ? [] : (groups.get(active.key) ?? [])
     .sort((a, b) => a[1].spec.thresholdTenths - b[1].spec.thresholdTenths)
     .map(([address, entry]) => strikeRow(address, entry.spec, input.states[address], input.loaded, input.now, input.side, address === input.selected));
-  const hero = soon ? null : ladder.find((row) => row.selected) ?? ladder[0] ?? null;
+  const hero = proposed.length ? (ladder[0] ?? null) : soon ? null : ladder.find((row) => row.selected) ?? ladder[0] ?? null;
   const cities = names.map((name) => {
     const rows = Object.entries(input.entries).filter(([, entry]) => entry.spec.city === name);
     const chip = combine(rows.map(([address, entry]) => presentMarket(entry.spec, input.states[address], input.loaded, input.now)));

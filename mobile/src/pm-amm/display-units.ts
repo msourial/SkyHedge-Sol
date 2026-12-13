@@ -1,4 +1,5 @@
 import type { PerilId } from "../../../shared/ui-types.ts";
+import { formatStoredTrigger } from "../../../shared/pm-amm/peril.ts";
 
 /**
  * US cities from shared/cities.ts. The app does not import that module:
@@ -51,21 +52,14 @@ function face(amount: string, unit: string, joined = `${amount} ${unit}`): Trigg
   return { amount, unit, label: joined, more: `${unit} or more`, below: unit };
 }
 
-/** Rain and snow take millimetres, wind takes metres per second, heat and cold take °C. */
+/** Rain is millimetres. Snow is centimetres, wind gusts are km/h, and heat and cold are °C. */
 export function formatTrigger(city: string, peril: PerilId, metric: number): TriggerFace {
+  if (peril !== "rain") return formatStoredTrigger(usesImperial(city), peril, Math.round(metric * 10));
   if (usesImperial(city)) {
-    if (peril === "rain" || peril === "snow") {
-      const exact = exactInchAmount(metric);
-      return face(exact ?? places(metric / 25.4, 2), "in");
-    }
-    if (peril === "wind") return face(String(Math.round(metric * 2.2369362920544)), "mph");
-    const degrees = String(Math.round(metric * 9 / 5 + 32));
-    return face(degrees, "°F", `${degrees}°F`);
+    const exact = exactInchAmount(metric);
+    return face(exact ?? places(metric / 25.4, 2), "in");
   }
-  if (peril === "rain" || peril === "snow") return face(plain(metric), "mm");
-  if (peril === "wind") return face(plain(metric), "m/s");
-  const degrees = plain(metric);
-  return face(degrees, "°C", `${degrees}°C`);
+  return face(plain(metric), "mm");
 }
 
 /** Cities the helper names. Non-US names keep the following millimetres in millimetres. */

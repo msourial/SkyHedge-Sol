@@ -10,6 +10,7 @@ import {
 } from "./catalog-view.ts";
 import type { CatalogEntries } from "./catalog-view.ts";
 import type { MarketSpec } from "../../../shared/pm-amm/spec.ts";
+import { proposedFor } from "../../../shared/pm-amm/proposed-perils.ts";
 
 const NOW = 1796416200; // 2026-12-04T20:30:00Z
 const DEADLINE = 1796763600; // 2026-12-08T21:00:00Z
@@ -33,17 +34,45 @@ test("cities lead with New York and Toronto and do not invent Dallas or Dubai", 
   assert.deepEqual(orderCities(["Montreal", "Dallas", "Toronto", "New York"]), ["New York", "Toronto", "Dallas", "Montreal"]);
 });
 
-test("rain, wind, snow, heat and cold share one unavailable treatment", () => {
+test("wind, snow, heat and cold show a soon ladder until a catalog market is live", () => {
   const view = demoView({ entries, states: {}, loaded: true, city: "New York", peril: "wind", placeholder: null, selected: null, side: "usdcToYes", now: NOW });
   assert.deepEqual(view.perils.map((peril) => peril.id), ["rain", "wind", "snow", "heat", "cold"]);
-  const idle = view.perils.filter((peril) => peril.id !== "rain");
-  assert.ok(idle.every((peril) => peril.tone === "soon" && peril.status === "Soon"));
-  for (const peril of idle) {
-    const screen = demoView({ ...{ entries, states: {}, loaded: true, city: "New York", placeholder: null, selected: null, side: "usdcToYes" as const, now: NOW }, peril: peril.id });
-    assert.equal(screen.soon?.body, `No ${peril.label.toLowerCase()} markets in New York yet.`);
-    assert.equal(screen.ladder.length, 0);
-    assert.equal(screen.hero, null);
+  assert.equal(view.perils.find((peril) => peril.id === "rain")?.tone, "closed");
+  for (const id of ["wind", "snow", "heat", "cold"] as const) {
+    const screen = demoView({ entries, states: {}, loaded: true, city: "New York", peril: id, placeholder: null, selected: null, side: "usdcToYes", now: NOW });
+    assert.equal(screen.perils.find((peril) => peril.id === id)?.tone, "soon");
+    assert.equal(screen.perils.find((peril) => peril.id === id)?.status, "Soon");
+    assert.equal(screen.soon?.body, "Opens soon on Devnet");
+    assert.equal(screen.ladder.length, proposedFor("New York", id).length);
+    for (const row of screen.ladder) {
+      assert.equal(row.chance, "—");
+      assert.equal(row.price, "—");
+      assert.equal(row.multiple, "—");
+      assert.equal(row.tradable, false);
+      assert.equal(row.detail, "Opens soon on Devnet");
+      assert.equal(row.tone, "soon");
+    }
   }
+  const wind = proposedFor("New York", "wind")[0];
+  const address = "WindMarket111111111111111111111111111111";
+  const withWind: CatalogEntries = { ...entries, [address]: { spec: wind } };
+  const live = demoView({
+    entries: withWind, states: { [address]: stateFor(wind, NOW) }, loaded: true, city: "New York",
+    peril: "wind", placeholder: null, selected: address, side: "usdcToYes", now: NOW,
+  });
+  assert.equal(live.perils.find((peril) => peril.id === "wind")?.tone, "live");
+  assert.equal(live.perils.find((peril) => peril.id === "wind")?.status, "Live");
+  assert.equal(chipColor("live"), C.mint);
+  assert.equal(live.soon, null);
+  const row = live.ladder.find((item) => item.address === address);
+  assert.equal(row?.tradable, true);
+  assert.notEqual(row?.chance, "—");
+  const closed = demoView({
+    entries: withWind, states: { [address]: stateFor(wind, wind.endTs, { resolved: false }) }, loaded: true, city: "New York",
+    peril: "wind", placeholder: null, selected: address, side: "usdcToYes", now: wind.endTs,
+  });
+  assert.equal(closed.perils.find((peril) => peril.id === "wind")?.tone, "closed");
+  assert.equal(chipColor("closed"), C.dryText);
 });
 
 test("market status uses green only while trading is open", () => {

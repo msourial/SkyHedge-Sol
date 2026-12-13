@@ -1,3 +1,5 @@
+import { comparatorToken, isPmPeril, nameKind, noaaDataType, specPeril, type PmPeril } from "./peril.ts";
+
 export interface MarketSpec {
   city: string;
   station: string;
@@ -10,6 +12,8 @@ export interface MarketSpec {
   historicalDemo?: boolean;
   /** Defaults to NOAA GHCND daily precipitation when omitted. */
   source?: 'noaa' | 'eccc';
+  /** Omitted markets are rain. Threshold tenths use this peril's metric unit. */
+  peril?: PmPeril;
 }
 export function dateMs(date: string): number {
   const ms = Date.parse(`${date}T00:00:00Z`);
@@ -35,6 +39,7 @@ export function localMidnight(date: string, timeZone: string): number {
 }
 export function validateSpec(spec: MarketSpec, now?: number): void {
   days(spec);
+  if (spec.peril !== undefined && !isPmPeril(spec.peril)) throw Error('Invalid peril');
   if (!spec.city.trim() || !spec.stationName.trim()) throw Error('Invalid station');
   if (spec.source === 'eccc') {
     if (!/^[A-Z0-9]{7,11}$/.test(spec.station)) throw Error('Invalid station');
@@ -43,7 +48,7 @@ export function validateSpec(spec: MarketSpec, now?: number): void {
   } else if (!/^[A-Z0-9]{11}$/.test(spec.station)) {
     throw Error('Invalid station');
   }
-  if (!Number.isSafeInteger(spec.thresholdTenths) || spec.thresholdTenths < 0) throw Error('Invalid threshold');
+  if (!Number.isSafeInteger(spec.thresholdTenths) || (spec.thresholdTenths < 0 && specPeril(spec) !== 'cold')) throw Error('Invalid threshold');
   if (!Number.isSafeInteger(spec.endTs)) throw Error('Invalid trading end');
   const start = localMidnight(spec.start, spec.timeZone);
   if (!spec.historicalDemo && spec.endTs > start) throw Error('Trading must end before observations start');
@@ -53,14 +58,13 @@ export function validateSpec(spec: MarketSpec, now?: number): void {
 /** Compact, reversible strike identity; human labels live in the catalog. */
 export function marketName(spec: MarketSpec): string {
   days(spec);
-  const kind = spec.historicalDemo ? 'DEMO' : spec.source === 'eccc' ? 'PREC' : 'RAIN';
-  const name = `${kind}:${spec.station}:${spec.start.replaceAll('-', '')}-${spec.end.replaceAll('-', '')}:GE${spec.thresholdTenths}:T${spec.endTs}`;
+  const name = `${nameKind(spec)}:${spec.station}:${spec.start.replaceAll('-', '')}-${spec.end.replaceAll('-', '')}:${comparatorToken(spec)}${spec.thresholdTenths}:T${spec.endTs}`;
   if (new TextEncoder().encode(name).length > 64) throw Error('Market name exceeds 64 bytes');
   return name;
 }
 export const NOAA_BASE = 'https://www.ncei.noaa.gov/access/services/data/v1';
 export function noaaUrl(spec: MarketSpec): string {
-  return `${NOAA_BASE}?${new URLSearchParams({dataset:'daily-summaries', stations:spec.station, startDate:spec.start, endDate:spec.end, dataTypes:'PRCP', units:'metric', format:'json', includeAttributes:'true'})}`;
+  return `${NOAA_BASE}?${new URLSearchParams({dataset:'daily-summaries', stations:spec.station, startDate:spec.start, endDate:spec.end, dataTypes:noaaDataType(spec), units:'metric', format:'json', includeAttributes:'true'})}`;
 }
 
 export function observationEnd(spec: Pick<MarketSpec, 'end' | 'timeZone'>): number {

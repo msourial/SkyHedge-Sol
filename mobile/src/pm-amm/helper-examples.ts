@@ -43,21 +43,30 @@ function inchChip(metric: number): string | null {
 
 /** Exact inch strikes, whole °F multiples of 5, or whole mph multiples of 5. */
 function roundStrike(city: string, peril: PerilWord, metric: number, peers: { metric: number }[]): string | null {
-  if ((peril === "rain" || peril === "snow") && usesImperial(city)) {
+  if (peril === "snow" && usesImperial(city)) {
+    const inches = metric / 2.54;
+    const label = Number.isInteger(inches) ? `${inches} inch` : `${inches.toFixed(1)} inches`;
+    return label;
+  }
+  if (peril === "rain" && usesImperial(city)) {
     const label = inchChip(metric);
     if (!label) return null;
     const nearest = peers.reduce((best, peer) => Math.abs(peer.metric * 10 - metric * 10) < Math.abs(best.metric * 10 - metric * 10) ? peer : best);
     return nearest.metric === metric ? label : null;
   }
   if (peril === "wind" && usesImperial(city)) {
-    const mph = Math.round((metric * 2.2369362920544) / 5) * 5;
+    const mph = Math.round((metric * 0.621371) / 5) * 5;
     return mph > 0 ? `${mph} mph` : null;
   }
   if ((peril === "heat" || peril === "cold") && usesImperial(city)) {
     const degrees = Math.round(((metric * 9) / 5 + 32) / 5) * 5;
     return `${degrees}°F`;
   }
-  if (peril === "rain" || peril === "snow") {
+  if (peril === "snow") {
+    const label = Number.isInteger(metric) ? String(metric) : metric.toFixed(1);
+    return `${label} cm`;
+  }
+  if (peril === "rain") {
     const label = Number.isInteger(metric) ? String(metric) : metric.toFixed(1);
     return `${label} mm`;
   }
