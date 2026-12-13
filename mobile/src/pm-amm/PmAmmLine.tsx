@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Constants from 'expo-constants';
 import { AppState, Linking, RefreshControl, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { PublicKey } from '@solana/web3.js';
 import { Buffer } from 'buffer';
@@ -34,6 +35,9 @@ import { chance, money, musdc, pmTicket, pmWindowLabel, stationTitle } from './v
 import { formatTrigger } from './display-units.ts';
 import { windowHasEnded } from './open-window.ts';
 import { SoonLadder } from './SoonLadder.tsx';
+import { EventConverter } from './EventConverter.tsx';
+import { loadSolPrice, type SolPrice } from './coingecko-client.ts';
+import { strikeSol } from '../../../shared/coingecko/convert.ts';
 import { LOT_PAYOUT_RAW, PERIL_ORDER } from './demo-copy.ts';
 import { specPeril } from '../../../shared/pm-amm/peril.ts';
 import { proposedFor } from '../../../shared/pm-amm/proposed-perils.ts';
@@ -70,6 +74,16 @@ export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;na
   const busyRef = useRef(false);
   const [review,setReview] = useState<{sign:SignReview;buy:ReturnType<typeof createBuyReview>}|null>(null);
   const [signature,setSignature] = useState<string|null>(null);
+  const [solPrice,setSolPrice] = useState<SolPrice>({ status: "missing", solUsd: null });
+  useEffect(() => {
+    let active = true;
+    const extra = Constants.expoConfig?.extra as { coingeckoProxyUrl?: string } | undefined;
+    const url = typeof extra?.coingeckoProxyUrl === "string" ? extra.coingeckoProxyUrl : undefined;
+    const run = () => { void loadSolPrice(url).then((next) => { if (active) setSolPrice(next); }); };
+    run();
+    const timer = setInterval(run, 60_000);
+    return () => { active = false; clearInterval(timer); };
+  }, []);
   const generation = useRef(0);
   const mounted = useRef(true);
   const spec = catalog[selected].spec, state = states[selected];
@@ -209,7 +223,7 @@ export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;na
           <View style={ms.strikes}><Text style={ms.label}>Trigger</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ms.strikeList}>{cityMarkets.map(a=><LinePressable key={a} accessibilityRole="radio" accessibilityState={{selected:a===selected}} onPress={()=>setSelected(a)} style={ms.strikeTarget}><View style={[ms.strike,a===selected&&ms.strikeOn]}><Text style={[ms.strikeText,a===selected&&ms.strikeTextOn]}>{strike(catalog[a].spec.city, catalog[a].spec.thresholdTenths).label} · {dayFromIso(catalog[a].spec.start)}</Text></View></LinePressable>)}</ScrollView></View>
           <View style={ms.stats}><View style={ms.stat}><Text style={ms.label}>Yes chance</Text><Text style={ms.statValue}>{state?chance(state):'—'}</Text></View><View style={ms.stat}><Text style={ms.label}>Status</Text><Text style={[ms.statValue,{fontSize:15,color:chipColor(statusTone(marketStatus?.resolved?'Settled':marketStatus?.expired?'Trading closed':state?'Trading open':'Reading Devnet…'))}]}>{marketStatus?.resolved?'Settled':marketStatus?.expired?'Trading closed':state?'Trading open':'Reading Devnet…'}</Text></View></View>
           <LinePressable onPress={()=>changeMarket(selected)} style={ms.cta}><Text style={ms.ctaText}>Cover {shown.label}</Text></LinePressable><Text style={ms.note}>Yes chance is the pool price, not a weather forecast.</Text>
-        </View>:<SoonLadder city={spec.city} peril={peril}/>}
+        </View>:<><SoonLadder city={spec.city} peril={peril} solUsd={solPrice.solUsd}/><Text style={s.note}>Prices by CoinGecko.{solPrice.status==='offline'?' SOL price offline.':''}</Text></>}
         <HedgeHelper catalog={helperCatalog} markets={states} busy={busy} city={spec.city} onReview={reviewSuggestion}/>
         {showingChain?cities.map((city,i)=>{const rows=openFor(city, peril);return rows.length?<Section key={city} title={city} count={`${rows.length} markets`} index={i} enter={false}>{rows.map((a,j)=><MarketRow key={a} peril={perilOf(a)} title={`${perilName} ${perilOf(a)==='cold'?'≤':'≥'} ${strike(catalog[a].spec.city, catalog[a].spec.thresholdTenths, perilOf(a)).label}`} subline={`${catalog[a].spec.historicalDemo?'Historical demo · ':''}${stationTitle(catalog[a].spec.stationName)} · ${pmWindowLabel(catalog[a].spec)}`} action={states[a]?marketState(states[a]).resolved?'Settled':marketState(states[a]).expired?'Trading closed':`${chance(states[a])} Yes`:'Reading Devnet…'} divider={j>0} onPress={()=>changeMarket(a)}/>)}</Section>:null;}):null}
         {loading?<Text style={[ui.label,{marginTop:16}]}>Reading Devnet markets…</Text>:null}
@@ -225,13 +239,14 @@ export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;na
             <PillSegmented items={[{value:'usdcToYes',label:'Yes'},{value:'usdcToNo',label:'No'}]} value={side} onChange={v=>{setSide(v);setReview(null);}}/>
             {preview?<PayoffChart diagram={preview.ticket.payoff} trigger={spec.thresholdTenths/10} unit={shown.unit} peril={perilOf(selected)} highLabel="" reverse={side==='usdcToNo'}/>:<View style={{height:172,justifyContent:'center'}}><Text style={ui.body}>{marketStatus?.resolved?'Settled':marketStatus?.expired?awaitingLabel(spec):'Enter an amount to see your payout.'}</Text></View>}
             <View style={{flexDirection:'row',justifyContent:'space-between',gap:8,marginTop:6}}><Text style={[ui.figure,{fontSize:15}]}>{preview?`Pay ${musdc(rawAmount(amount))} · get ${preview.pmAmm?.shares} shares`:'Each winning share pays 1 mUSDC'}</Text></View>
-          </>:<SoonLadder city={spec.city} peril={peril}/>}
+          </>:<SoonLadder city={spec.city} peril={peril} solUsd={solPrice.solUsd}/>}
         </View>
         {showingChain?<>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ms.strikeList}>{expiryKeys.map(key=>{const sample=catalog[cityMarkets.find(id=>`${catalog[id].spec.start}|${catalog[id].spec.end}`===key)!].spec;return <LinePressable key={key} accessibilityRole="radio" accessibilityState={{selected:key===windowKey}} onPress={()=>pickExpiry(key)} style={ms.strikeTarget}><View style={[ms.strike,key===windowKey&&ms.strikeOn]}><Text style={[ms.strikeText,key===windowKey&&ms.strikeTextOn]}>{pmWindowLabel(sample)}</Text></View></LinePressable>;})}</ScrollView>
           <Group style={s.chain}><View style={s.chainHead}>{['Trigger','Chance','Price / 100','Multiple'].map((label,i)=><Text key={label} style={[ui.label,{flex:i===0?1.25:1,textAlign:i===0?'left':'right'}]}>{label}</Text>)}</View>{ladder.map(a=>{
             const m=states[a],rowFace=presentMarket(catalog[a].spec,m,!loading||Object.keys(states).length>0,now);const quoted=m&&rowFace.tradable?premiumForPayout(m,side,now):null;
-            return <LinePressable key={a} accessibilityRole="radio" accessibilityState={{selected:a===selected}} onPress={()=>setSelected(a)} style={[s.row,{minHeight:56},a===selected&&s.rowOn]}><View style={{flex:1.25}}><Text style={ui.figure}>{strike(catalog[a].spec.city, catalog[a].spec.thresholdTenths).label}</Text><Text style={ui.label}>{rowFace.label}</Text></View><Text style={[ui.figure,{flex:1,textAlign:'right'}]}>{m&&rowFace.tradable?chance(m,side,now):'—'}</Text><Text style={[ui.figure,{flex:1,textAlign:'right'}]}>{quoted?musdc(quoted.premiumRaw):'—'}</Text><Text style={[ui.figure,{flex:1,textAlign:'right'}]}>{quoted?.multiple??'—'}</Text>{a===selected?<View pointerEvents="none" style={s.innerRing}/>:null}</LinePressable>;
+            const sol=strikeSol(quoted?quoted.premiumRaw:null, solPrice.solUsd);
+            return <LinePressable key={a} accessibilityRole="radio" accessibilityState={{selected:a===selected}} onPress={()=>setSelected(a)} style={[s.row,{minHeight:72},a===selected&&s.rowOn]}><View style={{flex:1.25}}><Text style={ui.figure}>{strike(catalog[a].spec.city, catalog[a].spec.thresholdTenths).label}</Text><Text style={ui.label}>{rowFace.label}</Text></View><Text style={[ui.figure,{flex:1,textAlign:'right'}]}>{m&&rowFace.tradable?chance(m,side,now):'—'}</Text><View style={{flex:1,alignItems:'flex-end'}}><Text style={ui.figure}>{quoted?musdc(quoted.premiumRaw):'—'}</Text><Text style={ui.label}>{sol.cost}</Text><Text style={ui.label}>{sol.payout==='—'?'—':`pays ${sol.payout}`}</Text></View><Text style={[ui.figure,{flex:1,textAlign:'right'}]}>{quoted?.multiple??'—'}</Text>{a===selected?<View pointerEvents="none" style={s.innerRing}/>:null}</LinePressable>;
           })}</Group>
           <View style={s.sizeHead}><Text style={ui.label}>Amount, mUSDC</Text><LinePressable accessibilityRole="button" accessibilityLabel="Share this hedge" onPress={()=>{void share();}}><Text style={s.link}>Share</Text></LinePressable></View>
           <TextInput accessibilityLabel="Amount, mUSDC" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} placeholder="Enter amount" placeholderTextColor={C.dryText} style={[ui.figure,{minHeight:48,paddingHorizontal:16,borderRadius:16,backgroundColor:C.surface1}]}/>
@@ -240,6 +255,8 @@ export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;na
           <Text style={s.note}>{trustParagraph(spec)}</Text><Text style={s.note}>{missingDataNote(spec)}</Text>
           <LinePressable onPress={()=>setVerify(selected)} style={s.textButton}><Text style={s.link}>Settlement information</Text></LinePressable>
         </>:null}
+        <Text style={s.note}>Prices by CoinGecko. Devnet mUSDC is a test token, treated as 1 USD here.{solPrice.status==='ready'?'':solPrice.status==='offline'?' SOL price offline.':' Set COINGECKO_PROXY_URL to load SOL.'}</Text>
+        <EventConverter city={spec.city} dateLabel={pmWindowLabel(showingChain?spec:(proposedFor(spec.city, peril)[0]??spec))} pricePer100Musdc={showingChain&&lot?lot.premiumRaw/1e6:null} solUsd={solPrice.solUsd} offline={solPrice.status!=='ready'} />
       </>:null}
       {tab==='wallet'?<>
         <View style={s.head}><Text style={[ui.section,{fontSize:28,fontFamily:'Inter_750'}]}>Wallet</Text><View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Pill devnet/><AboutButton onPress={onAbout}/></View></View>

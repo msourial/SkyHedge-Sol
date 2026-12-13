@@ -52,6 +52,9 @@
     "scripts/x402-agent-demo.ts",
     "scripts/demo-replay-localnet.ts",
     "shared/pm-amm/**/*.ts",
+    "shared/coingecko/**/*.ts",
+    "functions/**/*.ts",
+    "api/coingecko.ts",
     "scripts/pm-amm/**/*.ts",
     "client/src/lib/pm-burner/*.ts"
   ],

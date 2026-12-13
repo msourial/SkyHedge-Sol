@@ -25,17 +25,23 @@ Four slots. No screenshot files are in the repo yet.
 
 ## CoinGecko API
 
-CoinGecko is not called anywhere in this repository. The integration is planned. It is not shipped.
+The app does not call CoinGecko directly. A proxy at `/api/coingecko` calls the free Demo API (`https://api.coingecko.com/api/v3/`) with the header `x-cg-demo-api-key`. The key is the server env var `COINGECKO_DEMO_API_KEY`. It is not in the app or this repo.
 
-The plan uses the free CoinGecko Demo API, only through a server-side proxy:
+The proxy allowlists `/simple/price` for `solana` and `usd-coin`, and `/coins/solana/market_chart` when `?sparkline=1` is set. Responses cache for 45 seconds. If the proxy is unset or unreachable, SOL figures are "—" and the screen says the SOL price is offline. It does not invent a rate.
 
-- A SOL-denominated odds board next to each strike on the Protect options chain, beside the mUSDC pool column the app already shows. The pool column is not a CoinGecko price.
-- An event payout converter that uses GPS city detection and prices the hedge in the token the user would be paid in. The app does not read GPS today.
-- Stretch goal: portfolio weather risk via the CoinGecko RWA endpoints.
+On Protect, each strike shows the mUSDC price per 100 and that price and the 100 mUSDC payout in SOL. The line "Prices by CoinGecko" is on that screen. Devnet mUSDC is a test token, treated as 1 USD. The Event payout block picks New York, Toronto, or Montreal (GPS when permission is granted, otherwise the city buttons), takes a hedge amount, and shows cost and payout in mUSDC and SOL. Portfolio weather risk via CoinGecko RWA endpoints is still not built.
 
-The Demo API key is meant to stay on the proxy. It is not in the APK. When a CoinGecko figure is shown, that screen will carry CoinGecko attribution.
+The app reads `COINGECKO_PROXY_URL` at build time through `mobile/app.config.js` (`extra.coingeckoProxyUrl`) and calls `{COINGECKO_PROXY_URL}/api/coingecko`. Leave it empty and the app skips the network.
 
-Placeholders, with no values, are in [.env.example](.env.example). `COINGECKO_PROXY_URL` is the app-side proxy base URL. `COINGECKO_DEMO_API_KEY` is commented out and is server/proxy-side only.
+### Deploy the proxy (not done from this repo)
+
+Cloudflare Pages serves `functions/api/coingecko.ts` at `/api/coingecko`. The same handler is also `api/coingecko.ts` for the existing Vercel routes. Do not put the key in a file.
+
+```bash
+npx wrangler pages secret put COINGECKO_DEMO_API_KEY --project-name skyhedge
+```
+
+A Pages production deploy of this repo serves `functions/api/coingecko.ts` at `/api/coingecko`. For the Vercel project, set the same env var; `api/coingecko.ts` is the matching route. This change does not deploy either host.
 
 ## Solana Mobile
 
@@ -100,10 +106,9 @@ Product commits from `git log --since=2026-12-01` through 7 December 2026 are th
 Not in the 4–7 December commits.
 
 - Wind, snow, heat, and cold use the same pm-AMM catalog shape as rain (station, window, threshold, Yes/No). With no Devnet market, the chip is Soon and the ladder shows proposed triggers with dashes. The creation script’s demo set is one New York snow market (5 cm, 400 mUSDC seed, 5000 bps opening). It is dry-run unless `--send` is passed. It has not been run with `--send`.
-- A SOL-denominated odds board next to each Protect strike, beside the mUSDC pool column, from the CoinGecko Demo API through a server-side proxy.
-- An event payout converter that uses GPS city detection and prices the hedge in the token the user would be paid in.
-- Stretch goal: portfolio weather risk via the CoinGecko RWA endpoints.
-- The Demo API key is meant to stay on the proxy. When a CoinGecko figure is shown, that screen will carry CoinGecko attribution.
+- A SOL-denominated odds board next to each Protect strike, beside the mUSDC pool column, from `/api/coingecko`. The Demo API key stays on the server. An unset or offline proxy shows "—". The screen says "Prices by CoinGecko".
+- Event payout asks for location, then falls back to New York, Toronto, or Montreal, and converts a hedge amount into mUSDC and SOL.
+- Portfolio weather risk via the CoinGecko RWA endpoints is still not built.
 
 ## Setup and run
 
