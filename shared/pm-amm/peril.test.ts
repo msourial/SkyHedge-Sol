@@ -4,7 +4,8 @@ import { sameStrike } from "./creation.ts";
 import { isUsNonRoundInchRain } from "./round-inch.ts";
 import { dryRunLines } from "../../scripts/pm-amm/create-perils.ts";
 import { marketName, noaaUrl, validateSpec, type MarketSpec } from "./spec.ts";
-import { proposedMarkets } from "./proposed-perils.ts";
+import { demoMarkets, proposedFor, proposedMarkets, PROPOSED_WINDOW } from "./proposed-perils.ts";
+import { localMidnight } from "./spec.ts";
 
 const rain: MarketSpec = {
   city: "New York", station: "USW00094728", stationName: "NY CITY CNTRL PARK", timeZone: "America/New_York",
@@ -34,24 +35,40 @@ test("wind snow heat and cold use their own name, unit and comparison", () => {
   assert.equal(isUsNonRoundInchRain({ city: "New York", thresholdTenths: 100 }), true);
 });
 
-test("proposed triggers are marked, valid on 13 Dec 2026, and the dry run does not sign", () => {
-  const now = Date.parse("2026-12-13T19:00:00Z") / 1000;
+test("Soon ladders stay on screen and the dry run lists only the New York snow demo", () => {
+  const now = Date.parse("2026-12-13T23:05:00Z") / 1000;
   const rows = proposedMarkets();
-  assert.equal(rows.length, 36);
-  assert.ok(rows.every((row) => row.proposed === true));
-  const cities = new Set(rows.map((row) => row.spec.city));
-  assert.deepEqual([...cities].sort(), ["Montreal", "New York", "Toronto"]);
-  for (const row of rows) {
-    assert.notEqual(row.spec.peril, "rain");
-    validateSpec(row.spec, now);
-    assert.match(marketName(row.spec), /^(WIND|SNOW|HEAT|COLD):/);
-  }
+  assert.equal(rows.length, 28);
+  assert.ok(rows.every((row) => row.proposed === true && row.spec.start === PROPOSED_WINDOW.start && row.spec.end === PROPOSED_WINDOW.end));
+  assert.deepEqual(proposedFor("New York", "wind").map((spec) => spec.thresholdTenths), [600]);
+  assert.deepEqual(proposedFor("New York", "snow").map((spec) => spec.thresholdTenths), [50]);
+  assert.deepEqual(proposedFor("New York", "heat").map((spec) => spec.thresholdTenths), [150]);
+  assert.deepEqual(proposedFor("New York", "cold").map((spec) => spec.thresholdTenths), [-50]);
+  assert.deepEqual(proposedFor("Toronto", "snow").map((spec) => spec.thresholdTenths), [50, 100, 150]);
+  assert.deepEqual(proposedFor("Montreal", "heat").map((spec) => spec.thresholdTenths), [300, 320, 350]);
+  const demo = demoMarkets();
+  assert.equal(demo.length, 1);
+  assert.equal(demo[0].spec.city, "New York");
+  assert.equal(demo[0].spec.station, "USW00094728");
+  assert.equal(demo[0].spec.peril, "snow");
+  assert.equal(demo[0].spec.thresholdTenths, 50);
+  for (const row of rows) validateSpec(row.spec, now);
   const lines = dryRunLines(now);
   assert.match(lines[0], /Dry run/);
-  assert.equal(lines.filter((line) => line.includes("PROPOSED")).length, 36);
-  assert.ok(lines.some((line) => line.includes("New York wind PROPOSED 60 km/h")));
-  assert.ok(lines.some((line) => line.includes("Toronto snow PROPOSED 5 cm")));
-  assert.ok(lines.some((line) => line.includes("Montreal heat PROPOSED 30°C")));
-  assert.ok(lines.some((line) => line.includes("New York cold PROPOSED 0°C")));
+  const listed = lines.filter((line) => line.includes("PROPOSED"));
+  assert.equal(listed.length, 1);
+  assert.match(listed[0], /New York snow PROPOSED 5 cm/);
+  assert.doesNotMatch(listed[0], /Toronto|Montreal|wind|heat|cold/);
   assert.ok(!lines.some((line) => /signature|sk-|api_key=/i.test(line)));
+});
+
+test("the 14-16 Dec rain window still passes validateSpec while more than 10 minutes remain", () => {
+  const endTs = localMidnight("2026-12-14", "America/New_York") - 1;
+  const spec: MarketSpec = {
+    city: "New York", station: "USW00094728", stationName: "NY CITY CNTRL PARK", timeZone: "America/New_York",
+    start: "2026-12-14", end: "2026-12-16", thresholdTenths: 50, endTs, peril: "snow",
+  };
+  assert.equal(new Date(endTs * 1000).toISOString(), "2026-12-14T04:59:59.000Z");
+  validateSpec(spec, Date.parse("2026-12-13T23:05:00Z") / 1000);
+  assert.throws(() => validateSpec(spec, endTs - 599), /Creation needs at least 600 seconds/);
 });

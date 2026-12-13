@@ -1,15 +1,15 @@
 /**
- * Proposed wind, snow, heat and cold markets for New York, Toronto and Montreal.
+ * One demo market: New York Central Park snow of at least 5 cm.
+ * Other Soon ladders stay on screen and are not created here.
  * Dry-run unless --send is passed. This file does not load a key on the dry-run path.
  *
- * Triggers are proposals, not measured climatology. Storage is tenths of the
- * peril metric: wind km/h, snow cm, heat and cold °C. NOAA gust files use WSF5,
- * which is not the same unit as the km/h threshold stored here.
+ * The snow trigger is a round proposal, not measured climatology.
+ * thresholdTenths 50 means 5 cm. Seed is 400 mUSDC. Opening price is 5000 bps.
  */
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { formatStoredTrigger } from "../../shared/pm-amm/peril.ts";
-import { proposedMarkets } from "../../shared/pm-amm/proposed-perils.ts";
+import { demoMarkets, PROPOSED_WINDOW } from "../../shared/pm-amm/proposed-perils.ts";
 import { marketName, validateSpec } from "../../shared/pm-amm/spec.ts";
 
 const SEED_MUSDC = 400;
@@ -17,12 +17,12 @@ const INITIAL_PRICE_BPS = 5000;
 
 export function dryRunLines(now = Math.floor(Date.now() / 1000)): string[] {
   const lines = [
-    "Proposed Devnet markets. Dry run. No transaction is sent.",
-    "Triggers are proposals, not a climate study.",
+    "Demo Devnet market. Dry run. No transaction is sent.",
+    "Trigger is a round proposal, not a climate study.",
     `Same pm-AMM shape as rain: station, window, threshold in the market name, initialPriceBps ${INITIAL_PRICE_BPS}, seed ${SEED_MUSDC} mUSDC.`,
-    "Window 2026-12-21 to 2026-12-23. Trading ends one second before station-local midnight on the start date.",
+    `Window ${PROPOSED_WINDOW.start} to ${PROPOSED_WINDOW.end}. Trading ends one second before station-local midnight on the start date.`,
   ];
-  for (const row of proposedMarkets()) {
+  for (const row of demoMarkets()) {
     const spec = row.spec;
     const peril = spec.peril ?? "rain";
     if (peril === "rain") continue;
@@ -47,7 +47,7 @@ async function sendProposed(): Promise<void> {
   const kp = wallet();
   const sdk = client(kp);
   console.log("Creator", kp.publicKey.toBase58());
-  for (const row of proposedMarkets()) {
+  for (const row of demoMarkets()) {
     const spec = row.spec;
     const catalog = readJson(catalogPath);
     const existing = Object.entries(catalog).find(([, entry]) => sameStrike((entry as { spec: typeof spec }).spec, spec));

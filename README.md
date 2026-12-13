@@ -73,7 +73,7 @@ New trades use the visible catalog: rows marked hidden are omitted, and a US rai
 
 The city order starts with New York. The selected strike is the lowest one in the soonest window, which is the 0.5 in New York row. That is the 7 December 2026 default.
 
-Wind, snow, heat, and cold sit on the same peril row as rain. Rain keeps a green Live chip while a catalog market is trading, and a grey Closed chip when it is not. A peril with no catalog market shows an amber Soon chip. Its ladder lists the proposed triggers with "—" for chance, price, and multiple, and the note "Opens soon on Devnet". Those rows are not prices. A visible row in `shared/pm-amm/markets.devnet.json` for that city and peril replaces the proposal and uses the chain state. Hidden rows stay out. `scripts/pm-amm/create-perils.ts` prints the proposals and does not sign unless `--send` is passed.
+Wind, snow, heat, and cold sit on the same peril row as rain. Rain keeps a green Live chip while a catalog market is trading, and a grey Closed chip when it is not. A peril with no catalog market shows an amber Soon chip. Its ladder lists proposed triggers with "—" for chance, price, and multiple, and the note "Opens soon on Devnet". Those rows are not prices. New York shows one round proposal each: wind gust at least 60 km/h, snow at least 5 cm, daily max at least 15°C, and daily min at or below −5°C. Toronto and Montreal keep a three-step Soon ladder for each of those perils. A visible row in `shared/pm-amm/markets.devnet.json` for that city and peril replaces the proposal and uses the chain state. Hidden rows stay out. `scripts/pm-amm/create-perils.ts` prints one demo market, New York Central Park snow of at least 5 cm, on the 21–23 Dec 2026 window. It does not sign unless `--send` is passed.
 
 Protect shows the public station name. Settlement information shows the source (NOAA or Environment Canada), that station name, and the station id.
 
@@ -99,7 +99,7 @@ Product commits from `git log --since=2026-12-01` through 7 December 2026 are th
 
 Not in the 4–7 December commits.
 
-- Wind, snow, heat, and cold use the same pm-AMM catalog shape as rain (station, window, threshold, Yes/No). With no Devnet market, the chip is Soon and the ladder shows proposed triggers with dashes. `scripts/pm-amm/create-perils.ts` is dry-run unless `--send` is passed. It has not been run with `--send`.
+- Wind, snow, heat, and cold use the same pm-AMM catalog shape as rain (station, window, threshold, Yes/No). With no Devnet market, the chip is Soon and the ladder shows proposed triggers with dashes. The creation script’s demo set is one New York snow market (5 cm, 400 mUSDC seed, 5000 bps opening). It is dry-run unless `--send` is passed. It has not been run with `--send`.
 - A SOL-denominated odds board next to each Protect strike, beside the mUSDC pool column, from the CoinGecko Demo API through a server-side proxy.
 - An event payout converter that uses GPS city detection and prices the hedge in the token the user would be paid in.
 - Stretch goal: portfolio weather risk via the CoinGecko RWA endpoints.
