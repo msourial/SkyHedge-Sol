@@ -138,6 +138,6 @@ This branch is a Solana Devnet app. mUSDC here is a Devnet test token and has no
 
 ## License
 
-[MIT](LICENSE). Copyright (c) 2026 Amir Sourial.
+[MIT](LICENSE). Copyright (c) 2026 Miro Sourial.
 
 The repo already had that license: `LICENSE`, and `"license": "MIT"` in the root `package.json`. `mobile/package.json` has no `license` field.
