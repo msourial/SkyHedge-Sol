@@ -65,6 +65,7 @@ export async function buildPmAmmClaimTransaction(input:{connection:Connection;ow
   if (!input.state.resolved) throw Error('Settlement is not ready');
   return assemble(input.connection,input.owner,input.state,new PublicKey(input.market));
 }
+export const NO_SIGNATURE_EXPIRY_MS=3*60_000;
 // Serialize concurrent attempts within this JS runtime, then use persistent storage across restarts.
 const active=new Set<string>();
 async function guardedSend(input:{owner:PublicKey;market:string;store:PendingStore;sign:Signer;getOwner?:()=>string|null;kind:'buy'|'claim';prepare:()=>Promise<VersionedTransaction>}) {
@@ -117,14 +118,25 @@ export async function submitPmAmmClaim(input:{connection:Connection;owner:Public
 }
 
 /** Checking a prior send never broadcasts or authorizes a replacement transaction. */
-export async function reconcilePendingSend(input:{connection:Connection;owner:string;store:PendingStore}):Promise<{marker:PendingMarker|null;status:'none'|'unknown'|'pending'|'finalized'|'failed'|'unavailable'}> {
+export async function reconcilePendingSend(input:{connection:Connection;owner:string;store:PendingStore}):Promise<{marker:PendingMarker|null;status:'none'|'unknown'|'pending'|'finalized'|'failed'|'expired'|'unavailable'}> {
   assertDevnet(input.connection);
   if (active.has(input.owner)) return {marker:await input.store.get(input.owner),status:'pending'};
   active.add(input.owner);
   try {
     const marker=await input.store.get(input.owner);
     if (!marker) return {marker:null,status:'none'};
-    if (!marker.signature) return {marker,status:'unknown'};
+    if (!marker.signature) {
+      // No signature came back (wallet timeout). A blockhash expires within about 90 s, so after
+      // NO_SIGNATURE_EXPIRY_MS a send that never landed cannot land. Clear only if the owner has no
+      // transaction since the marker was written; otherwise keep the pause.
+      if (Date.now()-marker.createdAt<NO_SIGNATURE_EXPIRY_MS) return {marker,status:'pending'};
+      try {
+        const recent=await input.connection.getSignaturesForAddress(new PublicKey(input.owner),{limit:10});
+        if (recent.some(entry=>!entry.blockTime||entry.blockTime*1000>=marker.createdAt-30_000)) return {marker,status:'unknown'};
+      } catch {return {marker,status:'unavailable'};}
+      await input.store.remove(input.owner);
+      return {marker:null,status:'expired'};
+    }
     try {
       const result=await input.connection.getSignatureStatuses([marker.signature],{searchTransactionHistory:true});
       const chain=result.value[0];

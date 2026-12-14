@@ -268,6 +268,28 @@
         "marketPda": "8tP3cu181Sn8kkTEXhv4jkXMqYkhnrTGaqHVX4rqzyY7",
         "signature": "4PVxhXmVwfZb4QKdyuDRGEjzXyN13QguQcWh1NrjyKnSwgzBH93dHj3fZYzQjXCW7gET3riYpze9iu14Ge9rX3Yt"
       }
+    },
+    "create:SNOW:USW00094728:20261221-20261223:GE51:T1797829199": {
+      "at": "2026-12-14T17:19:17.815Z",
+      "marketId": 246722185805563,
+      "marketPda": "HYHVSKctSHRuYKZyJhTcnL7v7dnPx1TG17n6ui8VyzNv",
+      "spec": {
+        "city": "New York",
+        "station": "USW00094728",
+        "stationName": "NY CITY CNTRL PARK",
+        "timeZone": "America/New_York",
+        "start": "2026-12-21",
+        "end": "2026-12-23",
+        "endTs": 1797829199,
+        "thresholdTenths": 51,
+        "peril": "snow"
+      },
+      "seedMusdc": 50,
+      "result": {
+        "marketId": 246722185805563,
+        "marketPda": "HYHVSKctSHRuYKZyJhTcnL7v7dnPx1TG17n6ui8VyzNv",
+        "signature": "5LuTvemCTaPVzaMm8WVTwL7GRT4TPJs3V5V1HMyXryU7buxU6w8rsfokGNrjF7cSMz9stDwLebefgFLn6VgUtwXY"
+      }
     }
   },
   "transactions": [
@@ -432,6 +454,11 @@
       "label": "create:PREC:6158731:20261214-20261216:GE250:T1797224399",
       "signature": "4PVxhXmVwfZb4QKdyuDRGEjzXyN13QguQcWh1NrjyKnSwgzBH93dHj3fZYzQjXCW7gET3riYpze9iu14Ge9rX3Yt",
       "explorer": "https://explorer.solana.com/tx/4PVxhXmVwfZb4QKdyuDRGEjzXyN13QguQcWh1NrjyKnSwgzBH93dHj3fZYzQjXCW7gET3riYpze9iu14Ge9rX3Yt?cluster=devnet"
+    },
+    {
+      "label": "create:SNOW:USW00094728:20261221-20261223:GE51:T1797829199",
+      "signature": "5LuTvemCTaPVzaMm8WVTwL7GRT4TPJs3V5V1HMyXryU7buxU6w8rsfokGNrjF7cSMz9stDwLebefgFLn6VgUtwXY",
+      "explorer": "https://explorer.solana.com/tx/5LuTvemCTaPVzaMm8WVTwL7GRT4TPJs3V5V1HMyXryU7buxU6w8rsfokGNrjF7cSMz9stDwLebefgFLn6VgUtwXY?cluster=devnet"
     }
   ],
   "receipts": [

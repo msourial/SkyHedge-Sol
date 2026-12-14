@@ -12,7 +12,9 @@ import { formatStoredTrigger } from "../../shared/pm-amm/peril.ts";
 import { demoMarkets, PROPOSED_WINDOW } from "../../shared/pm-amm/proposed-perils.ts";
 import { marketName, validateSpec } from "../../shared/pm-amm/spec.ts";
 
-const SEED_MUSDC = 400;
+const seedArg = process.argv.indexOf("--seed");
+const SEED_MUSDC = seedArg > 0 ? Number(process.argv[seedArg + 1]) : 400;
+if (!Number.isInteger(SEED_MUSDC) || SEED_MUSDC < 10 || SEED_MUSDC > 400) throw Error("Seed must be a whole number from 10 to 400 mUSDC");
 const INITIAL_PRICE_BPS = 5000;
 
 export function dryRunLines(now = Math.floor(Date.now() / 1000)): string[] {
