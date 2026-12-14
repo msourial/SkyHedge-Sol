@@ -67,3 +67,31 @@ test("proxy allowlist, cache, and offline errors hide the key", async () => {
   assert.equal(blocked.headers["access-control-allow-origin"], undefined);
   assert.equal(blocked.headers.vary, "Origin");
 });
+
+test("proxy CORS allows the Long Tail preview and skyhedge.pages.dev previews only", async () => {
+  const acao = async (origin: string | null) => {
+    const res = await coingeckoResponse({ method: "GET", sparkline: false, apiKey: "test-key", now: 1_000, fetchImpl: async () => new Response(JSON.stringify(priceBody), { status: 200 }), cache: { price: null, spark: null }, origin });
+    return res.headers["access-control-allow-origin"];
+  };
+  for (const ok of [
+    "https://skyhedge.app",
+    "https://www.skyhedge.app",
+    "https://skyhedge.vercel.app",
+    "https://long-tail-seeker-coingecko.skyhedge.pages.dev",
+    "https://3c43394a.skyhedge.pages.dev",
+  ]) assert.equal(await acao(ok), ok, ok);
+  for (const bad of [
+    null,
+    "https://evil.example",
+    "http://long-tail-seeker-coingecko.skyhedge.pages.dev",
+    "https://skyhedge.pages.dev",
+    "https://a.b.skyhedge.pages.dev",
+    "https://evil.example.skyhedge.pages.dev",
+    "https://long-tail-seeker-coingecko.skyhedge.pages.dev.evil.example",
+    "https://long-tail-seeker-coingecko.skyhedge.pages.dev/",
+    "https://long-tail-seeker-coingecko.skyhedge.pages.dev:443",
+    "https://-bad.skyhedge.pages.dev",
+    "https://LONG-TAIL.skyhedge.pages.dev",
+    "https://xskyhedge.pages.dev",
+  ]) assert.equal(await acao(bad), undefined, String(bad));
+});

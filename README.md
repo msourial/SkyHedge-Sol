@@ -10,9 +10,32 @@ This file is the submission overview. What the Android app does today is describ
 
 ## Download the APK
 
-Devnet Android build for a Solana Seeker or another Android phone. The release URL is not in this file yet.
+Devnet Android build for a Solana Seeker or another Android phone. See [Long Tail / Seeker](#long-tail--seeker) for the release links, checksum, and sideload steps.
 
-<!-- APK_RELEASE_URL -->
+## Long Tail / Seeker
+
+SkyHedge Seeker 0.2.1, built from commit `e73ea43` on this branch. Solana Devnet only.
+
+- APK: [skyhedge-seeker-e73ea43.apk](https://github.com/msourial/SkyHedge-Sol/releases/download/v0.2.1-longtail/skyhedge-seeker-e73ea43.apk)
+- Release page: [v0.2.1-longtail](https://github.com/msourial/SkyHedge-Sol/releases/tag/v0.2.1-longtail)
+- SHA-256: `5deaea5a8a8c67f6286681cdb6bd45c557f379c87c7a3f8a2f8e12b326a8491e`
+
+### Sideload on a Seeker or Android phone
+
+1. Download the APK on the phone, or install it from a computer with `adb install skyhedge-seeker-e73ea43.apk`.
+2. Optional: check the file with `sha256sum skyhedge-seeker-e73ea43.apk` and compare it with the SHA-256 above.
+3. Open the APK. If Android asks, allow installs from that browser or file manager.
+4. Open SkyHedge. Set the phone wallet to Solana Devnet before connecting.
+
+### CoinGecko's role
+
+CoinGecko supplies live SOL and USDC prices in USD. The app asks the server proxy at `/api/coingecko`, which calls `/simple/price` for `solana` and `usd-coin`, and `/coins/solana/market_chart` for the SOL sparkline when `?sparkline=1` is set. The Demo API key stays on the server, and responses are cached for 45 seconds. Protect shows each strike's mUSDC price in SOL, and the Event payout converter shows amounts in mUSDC and SOL. The screen says "Prices by CoinGecko".
+
+### How it uses Solana
+
+- Markets run on the PREDICT pm-AMM program `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` on Devnet. Yes and No are priced by the pool.
+- Trades use the Devnet mUSDC mint `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ`, a test token with no monetary value.
+- Mobile Wallet Adapter connects a wallet on the phone and asks it to sign each trade. SkyHedge never holds the user's keys.
 
 ## Screenshots
 

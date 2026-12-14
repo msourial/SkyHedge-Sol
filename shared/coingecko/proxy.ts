@@ -1,4 +1,4 @@
-import { isAllowedWebOrigin } from "../public-origins.ts";
+import { isAllowedCoinGeckoOrigin } from "../public-origins.ts";
 
 export const CACHE_MS = 45_000;
 export const SIMPLE_PATH = "/simple/price?ids=solana,usd-coin&vs_currencies=usd";
@@ -16,7 +16,7 @@ export function corsHeaders(origin?: string | null, extra: Record<string, string
     "cache-control": "public, max-age=45",
     ...extra,
   };
-  if (isAllowedWebOrigin(origin)) headers["access-control-allow-origin"] = origin;
+  if (isAllowedCoinGeckoOrigin(origin)) headers["access-control-allow-origin"] = origin;
   return headers;
 }
 
