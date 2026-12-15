@@ -14,6 +14,7 @@ import { lineTokens as C } from '../../../shared/ui-tokens.ts';
 import type { PerilId } from '../../../shared/ui-types.ts';
 import { authorizeDevnetWallet, signAndConfirmDevnetTransaction, type AuthorizedWallet } from '../wallet.ts';
 import { loadWalletSession, saveWalletSession, clearWalletSession } from '../wallet-session-store.ts';
+import { mergeWalletSession } from '../wallet-session.ts';
 import { isWalletDecline, isWalletSessionDropped, WALLET_SESSION_DROPPED_MESSAGE } from '../covered.ts';
 import { CityPill, Group, LineSheet, PerilTiles, Pill, PillSegmented, Row, ui } from '../line/primitives.tsx';
 import { LinePressable } from '../line/pressable.tsx';
@@ -223,7 +224,9 @@ export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;na
   };
   const sign = async (tx:Parameters<typeof submitPmAmmBuy>[0]['sign'] extends (tx:infer T)=>unknown?T:never) => {
     if(!session || owner.current!==session.address)throw Error('The active wallet changed. Reconnect before approving.');
-    return signAndConfirmDevnetTransaction({transactionBase64:Buffer.from(tx.serialize()).toString('base64'),wallet:session,rpcUrl:RPC,onSignature:setSignature});
+    let current:AuthorizedWallet=session;
+    const onWalletUpdate=(update:Partial<AuthorizedWallet>)=>{current=mergeWalletSession(current,update);if(mounted.current&&owner.current===current.address)setSession(current);void saveWalletSession(current).catch(()=>undefined);};
+    return signAndConfirmDevnetTransaction({transactionBase64:Buffer.from(tx.serialize()).toString('base64'),wallet:session,rpcUrl:RPC,onSignature:setSignature,onWalletUpdate});
   };
   const collect = async (a:string) => {
     if(!session||busyRef.current)return;

@@ -43,9 +43,11 @@ test('buy uses SDK program, owner, compute budget and missing token ATAs',async(
 test('pending marker precedes signer, uncertain failure persists, decline clears and success clears',async()=>{
   const s=state(),r=review(s),connection=mockConnection(),pending=store();
   const base={connection,owner,review:r,store:pending,fetchMarket:async()=>s};
-  await assert.rejects(submitPmAmmBuy({...base,sign:async()=>{assert.ok(await pending.get());throw Error('RPC timeout');}}),/timeout/);
+  await assert.rejects(submitPmAmmBuy({...base,sign:async()=>{assert.ok(await pending.get());throw Object.assign(Error('RPC timeout'),{signature:'sent-signature'});}}),/timeout/);
   await assert.rejects(submitPmAmmBuy({...base,sign:async()=>{throw Error('must not sign');}}),/previous send/);
   await pending.remove();
+  await assert.rejects(submitPmAmmBuy({...base,sign:async()=>{assert.ok(await pending.get());throw Error('wallet closed');}}),/closed/);
+  assert.equal(await pending.get(),null,'no signature and nothing landed on chain: the block clears right away');
   await assert.rejects(submitPmAmmBuy({...base,sign:async()=>{throw Error('User rejected');}}),/rejected/);assert.equal(await pending.get(),null);
   assert.equal(await submitPmAmmBuy({...base,sign:async()=> 'confirmed-signature'}),'confirmed-signature');assert.equal(await pending.get(),null);
 });

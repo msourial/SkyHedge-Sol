@@ -66,9 +66,35 @@ export async function buildPmAmmClaimTransaction(input:{connection:Connection;ow
   return assemble(input.connection,input.owner,input.state,new PublicKey(input.market));
 }
 export const NO_SIGNATURE_EXPIRY_MS=3*60_000;
+/** Newest signature of this wallet before an attempt starts. null = no history, undefined = could not read. */
+export async function readHeadSignature(connection:Pick<Connection,'getSignaturesForAddress'>,owner:PublicKey):Promise<string|null|undefined> {
+  try {return (await connection.getSignaturesForAddress(owner,{limit:1},'confirmed'))[0]?.signature??null;} catch {return undefined;}
+}
+/**
+ * A send that ends without a wallet signature (wallet closed, session dropped, timeout) leaves no pending block
+ * when the chain shows nothing new from this wallet since the attempt began: nothing sits above the newest
+ * signature seen before it. If the head is unknown, only a fresh blockTime counts as new. If the chain cannot be
+ * read, or the old head is out of view, the block stays.
+ */
+export async function clearIfNothingLanded(input:{connection:Pick<Connection,'getSignaturesForAddress'>;owner:PublicKey;store:PendingStore;createdAt:number;head?:string|null;settleMs?:number}):Promise<boolean> {
+  try {
+    await new Promise(resolve=>setTimeout(resolve,input.settleMs??2500));
+    const recent=await input.connection.getSignaturesForAddress(input.owner,{limit:10},'confirmed');
+    let landed:boolean;
+    if (typeof input.head==='string') {
+      const at=recent.findIndex(entry=>entry.signature===input.head);
+      if (at<0) return false;
+      landed=at>0;
+    } else if (input.head===null) landed=recent.length>0;
+    else landed=recent.some(entry=>!entry.blockTime||entry.blockTime*1000>=input.createdAt-5_000);
+    if (landed) return false;
+    await input.store.remove(input.owner.toBase58());
+    return true;
+  } catch {return false;}
+}
 // Serialize concurrent attempts within this JS runtime, then use persistent storage across restarts.
 const active=new Set<string>();
-async function guardedSend(input:{owner:PublicKey;market:string;store:PendingStore;sign:Signer;getOwner?:()=>string|null;kind:'buy'|'claim';prepare:()=>Promise<VersionedTransaction>}) {
+async function guardedSend(input:{connection?:Connection;owner:PublicKey;market:string;store:PendingStore;sign:Signer;getOwner?:()=>string|null;kind:'buy'|'claim';prepare:()=>Promise<VersionedTransaction>}) {
   const owner=input.owner.toBase58();
   if (active.has(owner)) throw Error('A transaction is already pending for this wallet');
   active.add(owner);
@@ -76,7 +102,9 @@ async function guardedSend(input:{owner:PublicKey;market:string;store:PendingSto
     if (await input.store.get(owner)) throw Error('A previous send needs checking in your wallet before another transaction');
     const tx=await input.prepare();
     if (input.getOwner && input.getOwner()!==owner) throw Error('The active wallet changed. Review again.');
-    await input.store.set(owner,{market:input.market,kind:input.kind,createdAt:Date.now()});
+    const head=input.connection?await readHeadSignature(input.connection,input.owner):undefined;
+    const startedAt=Date.now();
+    await input.store.set(owner,{market:input.market,kind:input.kind,createdAt:startedAt});
     if (input.getOwner && input.getOwner()!==owner) {await input.store.remove(owner);throw Error('The active wallet changed. Review again.');}
     try {
       const signature=await input.sign(tx);
@@ -86,7 +114,9 @@ async function guardedSend(input:{owner:PublicKey;market:string;store:PendingSto
       return signature;
     } catch(error) {
       if (error && typeof error==='object' && 'signature' in error && typeof error.signature==='string') await input.store.set(owner,{market:input.market,kind:input.kind,createdAt:Date.now(),signature:error.signature});
+      const signed=error && typeof error==='object' && 'signature' in error && typeof error.signature==='string';
       if (isWalletDecline(error instanceof Error?error.message:String(error))) await input.store.remove(owner);
+      else if (!signed && input.connection) await clearIfNothingLanded({connection:input.connection,owner:input.owner,store:input.store,createdAt:startedAt,head});
       throw error;
     }
   } finally {active.delete(owner);}
