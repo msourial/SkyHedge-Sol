@@ -5,6 +5,7 @@ import {
   createWaitlistExportHandler,
   createWaitlistHandler,
 } from "../../server/services/waitlist.js";
+import { consumeWaitlistQuota } from "../../server/services/waitlist-guard.js";
 import type { ApiRequest, ApiResponse } from "../../server/services/vercel-api.js";
 
 const hits = new Map<string, { count: number; resetAt: number }>();
@@ -21,9 +22,17 @@ function rateLimit(key: string, windowMs = 60_000, max = 12): boolean {
   return true;
 }
 
+// Per hashed IP: a cheap in-memory burst limit, then a durable Postgres window shared by every instance.
+const DURABLE_WINDOW_MS = 10 * 60_000;
+const DURABLE_MAX = 20;
+
 const subscribe = createWaitlistHandler({
   getDb: () => createDb(),
-  rateLimit: (key) => rateLimit(key),
+  rateLimit: async (key) => {
+    if (!rateLimit(key)) return false;
+    const db = createDb();
+    return db ? consumeWaitlistQuota(db, `ip:${key}`, DURABLE_WINDOW_MS, DURABLE_MAX) : true;
+  },
 });
 const exportHandler = createWaitlistExportHandler({ getDb: () => createDb() });
 const countHandler = createWaitlistCountHandler({ getDb: () => createDb() });

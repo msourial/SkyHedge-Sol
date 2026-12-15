@@ -7,6 +7,7 @@ import {
   honeypotAckId,
   isValidAdminToken,
   normalizeWaitlistEmail,
+  parseSinceParam,
   validateWaitlistBody,
   waitlistRowsToCsv,
 } from "./waitlist";
@@ -17,6 +18,13 @@ import {
   scheduleWaitlistTelegram,
   type WaitlistSignupNotice,
 } from "./waitlist-telegram";
+import { consumeWaitlistQuota, verifyTurnstile, windowStartMs } from "./waitlist-guard";
+import {
+  deliverWaitlistEmails,
+  scheduleWaitlistEmails,
+  waitlistConfirmationEmail,
+  waitlistEmailsEnabled,
+} from "./waitlist-email";
 import type { ApiResponse } from "./vercel-api.js";
 
 function mockRes() {
@@ -491,5 +499,239 @@ describe("waitlist telegram", () => {
     } finally {
       globalThis.fetch = original;
     }
+  });
+});
+
+const dbWithNoRows = (inserted: unknown[] = []) =>
+  ({
+    select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }),
+    insert: () => ({ values: async (row: unknown) => { inserted.push(row); } }),
+    update: () => ({ set: () => ({ where: async () => {} }) }),
+  }) as never;
+
+describe("waitlist turnstile", () => {
+  const on = { WAITLIST_TURNSTILE_ENABLED: "1", TURNSTILE_SECRET_KEY: "test-secret" } as NodeJS.ProcessEnv;
+  const reply = (body: unknown, ok = true) => (async () => ({ ok, json: async () => body })) as unknown as typeof fetch;
+
+  it("is a no-op with no network call while the flag is off", async () => {
+    let calls = 0;
+    const fetchImpl = (async () => { calls += 1; return { ok: true, json: async () => ({}) }; }) as unknown as typeof fetch;
+    expect(await verifyTurnstile(undefined, { env: {}, fetchImpl })).to.equal("ok");
+    expect(calls).to.equal(0);
+  });
+
+  it("fails closed when enabled without a secret, and rejects a missing token", async () => {
+    expect(await verifyTurnstile("tok", { env: { WAITLIST_TURNSTILE_ENABLED: "1" } as NodeJS.ProcessEnv })).to.equal("unavailable");
+    expect(await verifyTurnstile("", { env: on, fetchImpl: reply({ success: true }) })).to.equal("failed");
+  });
+
+  it("accepts a verified token and rejects an unverified one", async () => {
+    let sent = "";
+    const fetchImpl = (async (_url: string, init: RequestInit) => {
+      sent = String(init.body);
+      return { ok: true, json: async () => ({ success: true }) };
+    }) as unknown as typeof fetch;
+    expect(await verifyTurnstile("good", { env: on, fetchImpl })).to.equal("ok");
+    expect(sent).to.include("response=good");
+    expect(await verifyTurnstile("bad", { env: on, fetchImpl: reply({ success: false }) })).to.equal("failed");
+  });
+
+  it("treats verifier outages as unavailable", async () => {
+    expect(await verifyTurnstile("tok", { env: on, fetchImpl: reply({}, false) })).to.equal("unavailable");
+    const boom = (async () => { throw new Error("down"); }) as unknown as typeof fetch;
+    expect(await verifyTurnstile("tok", { env: on, fetchImpl: boom })).to.equal("unavailable");
+  });
+
+  it("handler refuses a failed check before touching the database", async () => {
+    let touched = false;
+    const handler = createWaitlistHandler({
+      getDb: () => { touched = true; return dbWithNoRows(); },
+      verifyHuman: async () => "failed",
+    });
+    const out = mockRes();
+    await handler({ method: "POST", body: { email: "h@example.com", turnstileToken: "x" }, headers: {}, ip: "1.1.1.1" }, out.res);
+    expect(out.status).to.equal(400);
+    expect((out.body as { error: string }).error).to.equal("CAPTCHA_FAILED");
+    expect(touched).to.equal(false);
+  });
+
+  it("handler returns 503 when the verifier is unavailable", async () => {
+    const handler = createWaitlistHandler({ getDb: () => dbWithNoRows(), verifyHuman: async () => "unavailable" });
+    const out = mockRes();
+    await handler({ method: "POST", body: { email: "h@example.com" }, headers: {}, ip: "1.1.1.1" }, out.res);
+    expect(out.status).to.equal(503);
+  });
+
+  it("honeypot still gets a silent ack without a Turnstile call", async () => {
+    let checked = false;
+    const handler = createWaitlistHandler({ getDb: () => null, verifyHuman: async () => { checked = true; return "failed"; } });
+    const out = mockRes();
+    await handler({ method: "POST", body: { email: "b@example.com", company: "Spam" }, headers: {}, ip: "1.1.1.1" }, out.res);
+    expect(out.status).to.equal(200);
+    expect(checked).to.equal(false);
+  });
+});
+
+describe("waitlist durable quota", () => {
+  it("counts hits in a fixed window and refuses past the max", async () => {
+    let hits = 0;
+    const queries: unknown[] = [];
+    const db = { execute: async (q: unknown) => { queries.push(q); hits += 1; return { rows: [{ count: hits }] }; } } as never;
+    expect(await consumeWaitlistQuota(db, "ip:a", 60_000, 2, 1_000)).to.equal(true);
+    expect(await consumeWaitlistQuota(db, "ip:a", 60_000, 2, 2_000)).to.equal(true);
+    expect(await consumeWaitlistQuota(db, "ip:a", 60_000, 2, 3_000)).to.equal(false);
+  });
+
+  it("fails open when the counter table is missing", async () => {
+    const db = { execute: async () => { throw new Error('relation "waitlist_rate_limits" does not exist'); } } as never;
+    expect(await consumeWaitlistQuota(db, "ip:a", 60_000, 1)).to.equal(true);
+  });
+
+  it("aligns windows to the window size", () => {
+    expect(windowStartMs(125_000, 60_000)).to.equal(120_000);
+  });
+
+  it("handler awaits an async rate limiter", async () => {
+    const handler = createWaitlistHandler({ getDb: () => null, rateLimit: async () => false });
+    const out = mockRes();
+    await handler({ method: "POST", body: { email: "x@y.com" }, headers: {}, ip: "8.8.8.8" }, out.res);
+    expect(out.status).to.equal(429);
+  });
+});
+
+describe("waitlist export hardening", () => {
+  it("neutralizes spreadsheet formulas in submitter-controlled fields only", () => {
+    const csv = waitlistRowsToCsv([
+      {
+        id: "-keep-id", email: "+1@x.co", emailNormalized: "+1@x.co", source: "=HYPERLINK(\"http://evil\")",
+        referrer: "@SUM(1)", utmSource: null, utmMedium: null, utmCampaign: null, ipHash: null,
+        userAgent: "-cmd", createdAt: "2026-01-01T00:00:00.000Z",
+      },
+    ]);
+    expect(csv).to.include("-keep-id,");
+    expect(csv).to.include("'+1@x.co");
+    expect(csv).to.include("\"'=HYPERLINK(\"\"http://evil\"\")\"");
+    expect(csv).to.include("'@SUM(1)");
+    expect(csv).to.include("'-cmd");
+  });
+
+  it("parses since as an ISO date and flags junk", () => {
+    expect(parseSinceParam("/api/waitlist?action=export")).to.equal(undefined);
+    expect((parseSinceParam("/api/waitlist/export?since=2026-12-01") as Date).toISOString()).to.equal("2026-12-01T00:00:00.000Z");
+    expect(parseSinceParam("/api/waitlist/export?since=nope")).to.equal(null);
+  });
+
+  it("export applies since and rejects a bad value", async () => {
+    let filtered = false;
+    const handler = createWaitlistExportHandler({
+      getDb: () =>
+        ({ select: () => ({ from: () => ({ where: () => { filtered = true; return { orderBy: async () => [] }; }, orderBy: async () => [] }) }) }) as never,
+      adminToken: "admin-token-16chars",
+    });
+    const good = mockRes();
+    await handler({ method: "GET", headers: { authorization: "Bearer admin-token-16chars" }, url: "/api/waitlist?action=export&since=2026-12-01" }, good.res);
+    expect(good.status).to.equal(200);
+    expect(filtered).to.equal(true);
+    const bad = mockRes();
+    await handler({ method: "GET", headers: { authorization: "Bearer admin-token-16chars" }, url: "/api/waitlist?action=export&since=zzz" }, bad.res);
+    expect(bad.status).to.equal(400);
+    const noauth = mockRes();
+    await handler({ method: "GET", headers: {}, url: "/api/waitlist?action=export&since=zzz" }, noauth.res);
+    expect(noauth.status).to.equal(401);
+  });
+});
+
+describe("waitlist handler notice wiring", () => {
+  it("gives the notifier the new row id and never leaks it to the client", async () => {
+    let notice: WaitlistSignupNotice | undefined;
+    const inserted: Array<{ id: string }> = [];
+    const handler = createWaitlistHandler({ getDb: () => dbWithNoRows(inserted), notifyNewSignup: (n) => { notice = n; } });
+    const out = mockRes();
+    await handler({ method: "POST", body: { email: "wire@example.com" }, headers: {}, ip: "2.2.2.2" }, out.res);
+    expect(out.body).to.deep.equal({ ok: true, status: "subscribed" });
+    expect(notice?.id).to.equal(inserted[0].id);
+    expect(notice?.markConfirmationSent).to.be.a("function");
+    await notice?.markConfirmationSent?.();
+  });
+});
+
+describe("waitlist emails (disabled by default)", () => {
+  const notice = (over: Partial<WaitlistSignupNotice> = {}): WaitlistSignupNotice => ({
+    id: "row-1", email: "new@example.com", source: "landing", referrer: null, utmSource: "x", utmMedium: null, utmCampaign: null,
+    count: async () => 7, ...over,
+  });
+  const recorder = (ok = true) => {
+    const calls: Array<{ url: string; headers: Record<string, string>; body: Record<string, unknown> }> = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      calls.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) });
+      return { ok, status: ok ? 200 : 500 };
+    }) as unknown as typeof fetch;
+    return { calls, fetchImpl };
+  };
+  const live = {
+    WAITLIST_EMAILS_ENABLED: "1", RESEND_API_KEY: "re_test_key", WAITLIST_FROM_EMAIL: "SkyHedge <hello@skyhedge.app>",
+    WAITLIST_FOUNDER_EMAIL: "founder@example.com", WAITLIST_REPLY_TO: "hello@skyhedge.app",
+  } as NodeJS.ProcessEnv;
+
+  it("sends nothing and makes no request unless the flag is on", async () => {
+    const { calls, fetchImpl } = recorder();
+    expect(waitlistEmailsEnabled({})).to.equal(false);
+    expect(await deliverWaitlistEmails(notice(), { env: {}, fetchImpl })).to.deep.equal({ status: "disabled" });
+    expect(await deliverWaitlistEmails(notice(), { env: { ...live, WAITLIST_EMAILS_ENABLED: "0" }, fetchImpl })).to.deep.equal({ status: "disabled" });
+    expect(calls).to.have.length(0);
+  });
+
+  it("scheduling is a silent no-op while disabled", () => {
+    const original = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = (async () => { calls += 1; return { ok: true }; }) as unknown as typeof fetch;
+    const had = process.env.WAITLIST_EMAILS_ENABLED;
+    delete process.env.WAITLIST_EMAILS_ENABLED;
+    try { scheduleWaitlistEmails(notice()); } finally { globalThis.fetch = original; if (had !== undefined) process.env.WAITLIST_EMAILS_ENABLED = had; }
+    expect(calls).to.equal(0);
+  });
+
+  it("needs a key and sender even when the flag is on", async () => {
+    const { calls, fetchImpl } = recorder();
+    expect(await deliverWaitlistEmails(notice(), { env: { WAITLIST_EMAILS_ENABLED: "1" } as NodeJS.ProcessEnv, fetchImpl })).to.deep.equal({ status: "unconfigured" });
+    expect(calls).to.have.length(0);
+  });
+
+  it("sends the confirmation, marks the row, then notifies the founder with idempotency keys", async () => {
+    const { calls, fetchImpl } = recorder();
+    let marked = 0;
+    const out = await deliverWaitlistEmails(notice({ markConfirmationSent: async () => { marked += 1; }, reserveEmailSlot: async () => true }), { env: live, fetchImpl });
+    expect(out).to.deep.equal({ status: "done", confirmation: true, founder: true });
+    expect(marked).to.equal(1);
+    expect(calls).to.have.length(2);
+    expect(calls[0].body.to).to.deep.equal(["new@example.com"]);
+    expect(calls[0].headers["idempotency-key"]).to.equal("waitlist-confirm-row-1");
+    expect(calls[0].headers.authorization).to.equal("Bearer re_test_key");
+    expect(calls[1].body.to).to.deep.equal(["founder@example.com"]);
+    expect(calls[1].headers["idempotency-key"]).to.equal("waitlist-founder-row-1");
+    expect(String(calls[1].body.text)).to.include("Total: 7");
+  });
+
+  it("does not mark the row when the provider rejects, and never throws", async () => {
+    const { fetchImpl } = recorder(false);
+    let marked = 0;
+    const out = await deliverWaitlistEmails(notice({ markConfirmationSent: async () => { marked += 1; } }), { env: live, fetchImpl });
+    expect(out).to.deep.equal({ status: "done", confirmation: false, founder: false });
+    expect(marked).to.equal(0);
+  });
+
+  it("stops at the daily cap and reserves with the configured cap", async () => {
+    const { calls, fetchImpl } = recorder();
+    let seen = 0;
+    const out = await deliverWaitlistEmails(notice({ reserveEmailSlot: async (cap) => { seen = cap; return false; } }), { env: { ...live, WAITLIST_EMAIL_DAILY_CAP: "10" }, fetchImpl });
+    expect(out).to.deep.equal({ status: "capped" });
+    expect(seen).to.equal(10);
+    expect(calls).to.have.length(0);
+  });
+
+  it("copy never uses the word insurance and promises only updates", () => {
+    const { subject, text } = waitlistConfirmationEmail({ replyTo: "hello@skyhedge.app" });
+    expect(`${subject} ${text}`.toLowerCase()).to.not.include("insurance");
+    expect(text).to.include("launch and availability updates");
   });
 });
