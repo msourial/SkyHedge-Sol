@@ -105,3 +105,12 @@ export function comparisonPhrase(peril: PmPeril): string {
   if (peril === "wind") return "gust at least";
   return "at least";
 }
+
+/** Reads as a plain clause after "Pays if": "at least 2 in of snow falls". */
+export function strikeCondition(peril: PmPeril, amount: string): string {
+  if (peril === "snow") return `at least ${amount} of snow falls`;
+  if (peril === "wind") return `a wind gust of at least ${amount} is recorded`;
+  if (peril === "heat") return `the temperature reaches at least ${amount}`;
+  if (peril === "cold") return `the temperature drops to ${amount} or below`;
+  return `at least ${amount} of rain falls`;
+}

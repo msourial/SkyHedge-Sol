@@ -183,3 +183,12 @@ test("native pm-AMM receipt keeps Line confirmation layout and displays the revi
     assert.match(html,/You&#x27;re covered/);assert.match(html,/mUSDC/);assert.match(html,new RegExp(`1.8 ${side}`));assert.ok(html.includes(triggerLabel));assert.doesNotMatch(html,/SKYT/);
   }
 });
+test("a failed or cancelled pm-AMM buy never says the customer paid", () => {
+  const pm = { ...review, pmAmm: { shares: "1.947488", side: "Yes", minimum: "1.928012", token: "mUSDC" } } as any;
+  for (const state of ["failed", "cancelled", "pending", "still_confirming"]) {
+    const html = render(PurchaseReceipt, { review: pm, state, onDone: noop, onWallet: noop, onRetry: noop, reducedMotion: true });
+    assert.doesNotMatch(html, /You paid/);
+  }
+  assert.match(render(PurchaseReceipt, { review: pm, state: "failed", onDone: noop, onWallet: noop, onRetry: noop, reducedMotion: true }), /Would cost/);
+  assert.match(render(PurchaseReceipt, { review: pm, state: "success", signature: "sig", onDone: noop, onWallet: noop, onRetry: noop, reducedMotion: true }), /You paid/);
+});

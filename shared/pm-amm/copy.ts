@@ -1,6 +1,6 @@
 import {noaaUrl, type MarketSpec} from './spec';
 import {ecccUrl} from './eccc';
-import {comparisonPhrase, formatStoredTrigger, IMPERIAL_CITIES, perilLabel, specPeril} from './peril';
+import {comparisonPhrase, formatStoredTrigger, IMPERIAL_CITIES, perilLabel, specPeril, strikeCondition} from './peril';
 
 export function settlementSource(spec: Pick<MarketSpec, 'source'>): 'noaa' | 'eccc' {
   return spec.source === 'eccc' ? 'eccc' : 'noaa';
@@ -20,7 +20,7 @@ export function strikeSentence(spec: MarketSpec): string {
     return `Pays if it rains at least ${amount} at ${spec.stationName} between ${spec.start} and ${spec.end}, inclusive.`;
   }
   const shown = formatStoredTrigger(IMPERIAL_CITIES.has(spec.city), peril, spec.thresholdTenths);
-  return `Pays if the ${perilLabel(peril).toLowerCase()} ${comparisonPhrase(peril)} ${shown.label} at ${spec.stationName} between ${spec.start} and ${spec.end}, inclusive.`;
+  return `Pays if ${strikeCondition(peril, shown.label)} at ${spec.stationName} between ${spec.start} and ${spec.end}, inclusive.`;
 }
 
 export function strikeShort(spec: MarketSpec): string {
