@@ -100,9 +100,13 @@ test('reconciliation clears only finalized outcomes and retains uncertain marker
   await pending.set(owner.toBase58(),marker);
   connection.getSignatureStatuses=async()=>({context:{slot:1},value:[{slot:1,confirmations:null,err:{InstructionError:[0,'Custom']},confirmationStatus:'finalized'}]});
   assert.equal((await reconcilePendingSend({connection,owner:owner.toBase58(),store:pending})).status,'failed');assert.equal(await pending.get(),null);
-  await pending.set(owner.toBase58(),marker);
+  await pending.set(owner.toBase58(),{...marker,createdAt:Date.now()});
   connection.getSignatureStatuses=async()=>({context:{slot:1},value:[null]});
   assert.equal((await reconcilePendingSend({connection,owner:owner.toBase58(),store:pending})).status,'unknown');assert.ok(await pending.get());
+  // A signature never seen on chain after its blockhash could have lived (3 min) can never land: clear the block.
+  await pending.set(owner.toBase58(),marker);
+  assert.equal((await reconcilePendingSend({connection,owner:owner.toBase58(),store:pending})).status,'expired');assert.equal(await pending.get(),null);
+  await pending.set(owner.toBase58(),{...marker,createdAt:Date.now()});
   connection.getSignatureStatuses=async()=>{throw Error('offline');};
   assert.equal((await reconcilePendingSend({connection,owner:owner.toBase58(),store:pending})).status,'unavailable');assert.ok(await pending.get());
   await pending.set(owner.toBase58(),{...marker,signature:undefined});

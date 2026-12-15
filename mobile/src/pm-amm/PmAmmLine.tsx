@@ -12,6 +12,8 @@ import { positionSummary } from '../../../shared/pm-amm/client.ts';
 import { evidence } from '../../../shared/pm-amm/client.ts';
 import { lineTokens as C } from '../../../shared/ui-tokens.ts';
 import type { PerilId } from '../../../shared/ui-types.ts';
+import { BuyDidNotLandError } from '../wallet-broadcast.ts';
+import { TransactionFailedError } from '../buy-phase.ts';
 import { authorizeDevnetWallet, signAndConfirmDevnetTransaction, type AuthorizedWallet } from '../wallet.ts';
 import { loadWalletSession, saveWalletSession, clearWalletSession } from '../wallet-session-store.ts';
 import { mergeWalletSession } from '../wallet-session.ts';
@@ -307,7 +309,7 @@ export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;na
       if(!session||busyRef.current)return {kind:'error',error:'other',message:'Connect the reviewed wallet before approving.'};
       busyRef.current=true;setBusy(true);
       try {const sig=await submitPmAmmBuy({connection,owner:new PublicKey(session.address),review:review.buy,store:securePendingStore,getOwner:()=>owner.current,sign:async tx=>{onStep('wallet');const result=await sign(tx);onStep('confirm');return result;}});setSignature(sig);await refresh();return {kind:'confirmed'};}
-      catch(e){if(e instanceof QuoteChangedError){setReview(null);await refresh();setError('The quote changed. Check the updated shares and review again.');return {kind:'error',error:'other'};}return {kind:'error',error:isWalletDecline(e instanceof Error?e.message:String(e))?'declined':'unconfirmed',message:isWalletSessionDropped(e instanceof Error?e.message:String(e))?WALLET_SESSION_DROPPED_MESSAGE:e instanceof Error?e.message:'Check Wallet before trying again.'};}
+      catch(e){if(e instanceof QuoteChangedError){setReview(null);await refresh();setError('The quote changed. Check the updated shares and review again.');return {kind:'error',error:'other'};}if(e instanceof BuyDidNotLandError){setSignature(null);return {kind:'error',error:'other',message:e.message};}if(e instanceof TransactionFailedError&&e.confirmedFailure)return {kind:'error',error:'other',message:e.message};return {kind:'error',error:isWalletDecline(e instanceof Error?e.message:String(e))?'declined':'unconfirmed',message:isWalletSessionDropped(e instanceof Error?e.message:String(e))?WALLET_SESSION_DROPPED_MESSAGE:e instanceof Error?e.message:'Check Wallet before trying again.'};}
       finally{busyRef.current=false;setBusy(false);}
     }}/>:null}
   </View>;

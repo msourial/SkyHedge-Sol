@@ -170,7 +170,12 @@ export async function reconcilePendingSend(input:{connection:Connection;owner:st
     try {
       const result=await input.connection.getSignatureStatuses([marker.signature],{searchTransactionHistory:true});
       const chain=result.value[0];
-      if (!chain) return {marker,status:'unknown'};
+      if (!chain) {
+        // Signed but never seen on chain. A blockhash lives about 90 s, so after NO_SIGNATURE_EXPIRY_MS it can never land.
+        if (Date.now()-marker.createdAt<NO_SIGNATURE_EXPIRY_MS) return {marker,status:'unknown'};
+        await input.store.remove(input.owner);
+        return {marker:null,status:'expired'};
+      }
       if (chain.confirmationStatus!=='finalized') return {marker,status:'pending'};
       await input.store.remove(input.owner);
       return {marker:null,status:chain.err?'failed':'finalized'};
