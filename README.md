@@ -14,16 +14,17 @@ Devnet Android build for a Solana Seeker or another Android phone. See [Long Tai
 
 ## Long Tail / Seeker
 
-SkyHedge Seeker 0.2.1, built from commit `e73ea43` on this branch. Solana Devnet only.
+SkyHedge Seeker v0.2.2, built from commit `6d74391` on this branch. Solana Devnet only, with test mUSDC.
 
-- APK: [skyhedge-seeker-e73ea43.apk](https://github.com/msourial/SkyHedge-Sol/releases/download/v0.2.1-longtail/skyhedge-seeker-e73ea43.apk)
-- Release page: [v0.2.1-longtail](https://github.com/msourial/SkyHedge-Sol/releases/tag/v0.2.1-longtail)
-- SHA-256: `5deaea5a8a8c67f6286681cdb6bd45c557f379c87c7a3f8a2f8e12b326a8491e`
+- APK: [skyhedge-seeker-6d74391.apk](https://github.com/msourial/SkyHedge-Sol/releases/download/v0.2.2-longtail/skyhedge-seeker-6d74391.apk)
+- Release page: [v0.2.2-longtail](https://github.com/msourial/SkyHedge-Sol/releases/tag/v0.2.2-longtail)
+- SHA-256: `a0fd25f6db2faecd0a49ca8c42a583e365daedf7da7500f78861b21c6e3c76b8`
+- New in this build: the New York (Central Park) snow of at least 2 in Devnet market is live, trading until Dec 20, 2026, 11:59 PM ET, and a wallet prompt that times out no longer blocks later sends.
 
 ### Sideload on a Seeker or Android phone
 
-1. Download the APK on the phone, or install it from a computer with `adb install skyhedge-seeker-e73ea43.apk`.
-2. Optional: check the file with `sha256sum skyhedge-seeker-e73ea43.apk` and compare it with the SHA-256 above.
+1. Download the APK on the phone, or install it from a computer with `adb install skyhedge-seeker-6d74391.apk`.
+2. Optional: check the file with `sha256sum skyhedge-seeker-6d74391.apk` and compare it with the SHA-256 above.
 3. Open the APK. If Android asks, allow installs from that browser or file manager.
 4. Open SkyHedge. Set the phone wallet to Solana Devnet before connecting.
 
