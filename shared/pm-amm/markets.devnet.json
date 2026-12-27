@@ -298,5 +298,23 @@
     "seedMusdc": 50,
     "createdTx": "5LuTvemCTaPVzaMm8WVTwL7GRT4TPJs3V5V1HMyXryU7buxU6w8rsfokGNrjF7cSMz9stDwLebefgFLn6VgUtwXY",
     "marketId": 246722185805563
+  },
+  "4hKvvU1YHoSR1bfCn8qdKm7biCcWG5SN95v4DjMTFDN3": {
+    "spec": {
+      "city": "New York",
+      "station": "USW00094728",
+      "stationName": "NY CITY CNTRL PARK",
+      "timeZone": "America/New_York",
+      "start": "2026-12-28",
+      "end": "2026-12-30",
+      "endTs": 1798433999,
+      "thresholdTenths": 51,
+      "peril": "snow"
+    },
+    "name": "SNOW:USW00094728:20261228-20261230:GE51:T1798433999",
+    "creator": "7HPLfNgikVpUso9ST3KPkorgq1eW8xrhFTLD3fUEunap",
+    "seedMusdc": 5,
+    "createdTx": "5t2YZ9Hj5Q5wjSN3RvoedmUBGZw2wMQ2uaW3CBmWBhn7zvkf48MSpgJCopPdSSgk4oJDBZgrQVcPyrhhkVpcAGoF",
+    "marketId": 134564060350527
   }
 }

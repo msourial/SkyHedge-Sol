@@ -11,7 +11,7 @@ export const OPENS_SOON_NOTE = "Opens soon on Devnet";
  * The listed rain window of 14–16 Dec 2026 stops trading at 2026-12-14T04:59:59Z
  * (11:59:59 PM ET on 13 Dec). This constant is the following Monday–Wednesday.
  */
-export const PROPOSED_WINDOW = { start: "2026-12-21", end: "2026-12-23" } as const;
+export const PROPOSED_WINDOW = { start: "2026-12-28", end: "2026-12-30" } as const;
 
 const NYC = { city: "New York", station: "USW00094728", stationName: "NY CITY CNTRL PARK", timeZone: "America/New_York" } as const;
 const TORONTO = { city: "Toronto", station: "6158731", stationName: "TORONTO INTL A", timeZone: "America/Toronto", source: "eccc" as const };
