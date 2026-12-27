@@ -36,7 +36,7 @@ describe("covered state", () => {
   });
 
   it("treats a wallet decline as nothing signed", () => {
-    assert.ok(isWalletDecline("You declined the request in Phantom. Nothing was sent."));
+    assert.ok(isWalletDecline("You declined the request in your wallet. Nothing was sent."));
     assert.ok(!isWalletDecline("Transaction was not confirmed in 60.00 seconds"));
   });
 
@@ -44,7 +44,7 @@ describe("covered state", () => {
     assert.ok(isWalletSessionDropped("kotlinx.coroutines.JobCancellationException: StandaloneCoroutine was cancelled"));
     assert.ok(isWalletSessionDropped("java.util.concurrent.CancellationException: Job was cancelled"));
     assert.ok(!isWalletDecline("java.util.concurrent.CancellationException: Job was cancelled"));
-    assert.ok(!isWalletSessionDropped("You declined the request in Phantom. Nothing was sent."));
+    assert.ok(!isWalletSessionDropped("You declined the request in your wallet. Nothing was sent."));
   });
 
   it("finds a position that lands on a later finalized read", async () => {

@@ -23,7 +23,8 @@ test("New York chips use round inches from live markets and skip the October win
   assert.ok(chips.some((text) => text.includes("over 1 inch") && text.includes("Dec 14-16") && text.includes("budget 25 mUSDC")));
   assert.ok(chips.some((text) => text === "I'm running an outdoor event in New York Dec 14-16, what can I hedge?"));
   assert.ok(chips.every((text) => !text.includes("mm") && !text.includes("0.98") && !/Oct/.test(text)));
-  assert.ok(!chips.some((text) => /heat|snow|wind|cold/.test(text)));
+  assert.ok(chips.some((text) => /snow/i.test(text)));
+  assert.ok(!chips.some((text) => /heat|wind|cold/.test(text)));
 });
 
 test("1 inch maps to the live 1 in New York market, ahead of the retired 0.98 in strike", () => {

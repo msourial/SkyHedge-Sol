@@ -4,6 +4,6 @@ export function handleConfirmApprove(input: { close: () => void; signOpenPositio
   input.signOpenPosition();
 }
 
-export function approveInPhantomLabel(pay: string): string {
-  return `Approve in Phantom · pay ${pay} SKYT`;
+export function approveInWalletLabel(pay: string): string {
+  return `Approve in wallet · pay ${pay} SKYT`;
 }

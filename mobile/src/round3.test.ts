@@ -49,10 +49,10 @@ test("purchase machine keeps approval on Protect and timeout pending, never conf
   const outcome = signFailure(new TransactionFailedError("Invalid market parameters (6001)", "signature", true), true);
   assert.equal(outcome.kind === "error" && outcome.error, "other");
 });
-test("payout explanation names Phantom approval, data deadline and live amounts", () => {
+test("payout explanation names wallet approval, data deadline and live amounts", () => {
   const text = payoutSteps({ station: "Central Park", peril: "rain", end: "Nov 9", pay: "47.00", payout: "100.00" }).map(s => `${s.title} ${s.body}`).join(" ");
   assert.match(text, /Collect with one tap/); assert.doesNotMatch(text, /automatic/i);
-  assert.match(text, /approve one transaction in Phantom/); assert.match(text, /30 days of the data deadline/);
+  assert.match(text, /approve one transaction in your wallet/); assert.match(text, /30 days of the data deadline/);
   assert.match(text, /Why you can trust the result/);
   assert.match(text, /threshold, window and station are fixed on chain before purchase/);
   assert.match(text, /fully collateralised for reserved payouts/);

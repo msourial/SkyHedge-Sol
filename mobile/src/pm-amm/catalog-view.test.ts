@@ -34,11 +34,20 @@ test("cities lead with New York and Toronto and do not invent Dallas or Dubai", 
   assert.deepEqual(orderCities(["Montreal", "Dallas", "Toronto", "New York"]), ["New York", "Toronto", "Dallas", "Montreal"]);
 });
 
-test("wind, snow, heat and cold show a soon ladder until a catalog market is live", () => {
+test("wind, heat and cold show a soon ladder while live NYC snow uses catalog markets", () => {
   const view = demoView({ entries, states: {}, loaded: true, city: "New York", peril: "wind", placeholder: null, selected: null, side: "usdcToYes", now: NOW });
   assert.deepEqual(view.perils.map((peril) => peril.id), ["rain", "wind", "snow", "heat", "cold"]);
   assert.equal(view.perils.find((peril) => peril.id === "rain")?.tone, "closed");
-  for (const id of ["wind", "snow", "heat", "cold"] as const) {
+  assert.equal(view.perils.find((peril) => peril.id === "snow")?.tone, "closed");
+  const snowEntry = Object.entries(entries).find(([, e]) => e.spec.city === "New York" && e.spec.peril === "snow");
+  assert.ok(snowEntry, "New York snow should have a catalog market");
+  const liveSnow = demoView({
+    entries, states: { [snowEntry[0]]: stateFor(snowEntry[1].spec, NOW) }, loaded: true, city: "New York",
+    peril: "snow", placeholder: null, selected: snowEntry[0], side: "usdcToYes", now: NOW,
+  });
+  assert.equal(liveSnow.perils.find((peril) => peril.id === "snow")?.tone, "live");
+  assert.equal(liveSnow.soon, null);
+  for (const id of ["wind", "heat", "cold"] as const) {
     const screen = demoView({ entries, states: {}, loaded: true, city: "New York", peril: id, placeholder: null, selected: null, side: "usdcToYes", now: NOW });
     assert.equal(screen.perils.find((peril) => peril.id === id)?.tone, "soon");
     assert.equal(screen.perils.find((peril) => peril.id === id)?.status, "Soon");

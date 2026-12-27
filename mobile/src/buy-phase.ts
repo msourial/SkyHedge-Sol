@@ -82,12 +82,12 @@ export function describeChainError(err: unknown): string {
   return "The transaction failed.";
 }
 
-export const PHANTOM_NO_ANSWER = "Phantom didn't answer. Nothing was sent. Unlock Phantom, then tap Approve in Phantom again.";
+export const WALLET_NO_ANSWER = "Your wallet didn't answer. Nothing was sent. Unlock your wallet, then tap Approve in wallet again.";
 
 /** Wallet-side failures. These are not Devnet problems, so they never become "Devnet is busy". */
 export function walletFailure(message: string): string | null {
-  if (/Timed out waiting for response|TimeoutException|session closed|no installed wallet|ERROR_WALLET_NOT_FOUND|Found no installed wallet/i.test(message)) return PHANTOM_NO_ANSWER;
-  if (/user rejected|declined|cancell?ed by user|authorization request failed/i.test(message)) return "You declined the request in Phantom. Nothing was sent.";
+  if (/Timed out waiting for response|TimeoutException|session closed|no installed wallet|ERROR_WALLET_NOT_FOUND|Found no installed wallet/i.test(message)) return WALLET_NO_ANSWER;
+  if (/user rejected|declined|cancell?ed by user|authorization request failed/i.test(message)) return "You declined the request in your wallet. Nothing was sent.";
   return null;
 }
 

@@ -39,6 +39,7 @@ import { formatTrigger } from './display-units.ts';
 import { windowHasEnded } from './open-window.ts';
 import { SoonLadder } from './SoonLadder.tsx';
 import { EventConverter } from './EventConverter.tsx';
+import { formatEventDateRange } from './event-converter.ts';
 import { loadSolPrice, type SolPrice } from './coingecko-client.ts';
 import { formatSol, strikeSol, usdToSol } from '../../../shared/coingecko/convert.ts';
 import { LOT_PAYOUT_RAW, PERIL_ORDER } from './demo-copy.ts';
@@ -285,7 +286,7 @@ export function PmAmmLine({tab,onTab,onAbout,navigationRevision}: {tab:string;na
           <LinePressable onPress={()=>setVerify(selected)} style={s.textButton}><Text style={s.link}>Settlement information</Text></LinePressable>
         </>:null}
         {!showingChain?<Text style={s.note}>Devnet · Prices by CoinGecko · mUSDC treated as $1</Text>:null}
-        <EventConverter city={spec.city} dateLabel={pmWindowLabel(showingChain?spec:(proposedFor(spec.city, peril)[0]??spec))} pricePer100Musdc={showingChain&&lot?lot.premiumRaw/1e6:null} solUsd={solPrice.solUsd} />
+        <EventConverter city={spec.city} dateLabel={formatEventDateRange(showingChain?spec:(proposedFor(spec.city, peril)[0]??spec))} pricePer100Musdc={showingChain&&lot?lot.premiumRaw/1e6:null} solUsd={solPrice.solUsd} />
       </>:null}
       {tab==='wallet'?<>
         <View style={s.head}><Text style={[ui.section,{fontSize:28,fontFamily:'Inter_750'}]}>Wallet</Text><View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Pill devnet/><AboutButton onPress={onAbout}/></View></View>
