@@ -1,4 +1,4 @@
-import { isAllowedCoinGeckoOrigin } from "../public-origins.ts";
+import { isAllowedCoinGeckoOrigin } from "../public-origins.js";
 
 export const CACHE_MS = 45_000;
 export const SIMPLE_PATH = "/simple/price?ids=solana,usd-coin&vs_currencies=usd";
