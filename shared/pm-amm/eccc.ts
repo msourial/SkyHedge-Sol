@@ -1,4 +1,5 @@
 import {days, type MarketSpec} from './spec';
+import {specPeril, type PmPeril} from './peril';
 
 export const ECCC_BASE = 'https://api.weather.gc.ca/collections/climate-daily/items';
 
@@ -56,6 +57,7 @@ export function precipitationTenths(amount: unknown, flag: unknown): number {
 }
 
 export function evaluateEccc(spec: MarketSpec, payload: unknown) {
+  if (specPeril(spec) !== 'rain') return evaluateEcccElement(spec, payload);
   const expected = days(spec);
   const rows = observationRows(payload);
   if (rows.length !== expected.length) throw Error('Expected exactly one observation per day');
@@ -70,4 +72,40 @@ export function evaluateEccc(spec: MarketSpec, payload: unknown) {
   if (total > BigInt(Number.MAX_SAFE_INTEGER)) throw Error('Precipitation total overflow');
   if (!Number.isSafeInteger(spec.thresholdTenths) || spec.thresholdTenths < 0) throw Error('Invalid threshold');
   return {perDay, totalTenths: Number(total), thresholdTenths: spec.thresholdTenths, outcome: total >= BigInt(spec.thresholdTenths) ? 'yes' as const : 'no' as const};
+}
+
+const ECCC_ELEMENT: Record<Exclude<PmPeril, 'rain'>, {amount: string; flag: string; aggregate: 'sum' | 'max' | 'min'; toTenths: (value: number) => number}> = {
+  snow: {amount: 'TOTAL_SNOW', flag: 'TOTAL_SNOW_FLAG', aggregate: 'sum', toTenths: (cm) => Math.round(cm * 10)},
+  wind: {amount: 'SPD_OF_MAX_GUST', flag: 'SPD_OF_MAX_GUST_FLAG', aggregate: 'max', toTenths: (kmh) => Math.round(kmh * 10)},
+  heat: {amount: 'MAX_TEMPERATURE', flag: 'MAX_TEMPERATURE_FLAG', aggregate: 'max', toTenths: (c) => Math.round(c * 10)},
+  cold: {amount: 'MIN_TEMPERATURE', flag: 'MIN_TEMPERATURE_FLAG', aggregate: 'min', toTenths: (c) => Math.round(c * 10)},
+};
+
+function signedReading(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) throw Error('Invalid daily observation');
+  return value;
+}
+
+/** Snow is centimetres, gusts are km/h, and temperatures are °C. Cold settles at or below. */
+export function evaluateEcccElement(spec: MarketSpec, payload: unknown) {
+  const peril = specPeril(spec);
+  if (peril === 'rain') throw Error('Rain uses total precipitation');
+  const rule = ECCC_ELEMENT[peril];
+  const expected = days(spec);
+  const rows = observationRows(payload);
+  if (rows.length !== expected.length) throw Error('Expected exactly one observation per day');
+  const values = new Map<string, number>();
+  for (const row of rows) {
+    const date = localDate(row.LOCAL_DATE);
+    if (row.CLIMATE_IDENTIFIER !== spec.station || !expected.includes(date) || values.has(date)) throw Error('Unexpected or duplicate station/day');
+    const flag = row[rule.flag];
+    if (flag != null && flag !== '') throw Error('Missing attributes or ECCC quality flag');
+    values.set(date, rule.toTenths(signedReading(row[rule.amount])));
+  }
+  const perDay = expected.map(date => ({date, tenths: values.get(date)!}));
+  const nums = perDay.map(day => day.tenths);
+  const totalTenths = rule.aggregate === 'sum' ? nums.reduce((sum, n) => sum + n, 0) : rule.aggregate === 'max' ? Math.max(...nums) : Math.min(...nums);
+  if (!Number.isSafeInteger(totalTenths) || !Number.isSafeInteger(spec.thresholdTenths)) throw Error('Invalid threshold');
+  const yes = peril === 'cold' ? totalTenths <= spec.thresholdTenths : totalTenths >= spec.thresholdTenths;
+  return {perDay, totalTenths, thresholdTenths: spec.thresholdTenths, outcome: yes ? 'yes' as const : 'no' as const};
 }

@@ -67,7 +67,7 @@ test("actual purchase receipt renders frozen amounts, buttons and real explorer 
   } finally { delete (globalThis as any).__marketPresses; }
 });
 test("actual pending, timeout, failure and rejection receipts render distinct honest copy", () => {
-  for (const [state, title] of [["pending", "Confirming on Devnet"], ["still_confirming", "Still confirming"], ["failed", "Cover not bought"], ["cancelled", "Cancelled in Phantom"]]) {
+  for (const [state, title] of [["pending", "Confirming on Devnet"], ["still_confirming", "Still confirming"], ["failed", "Cover not bought"], ["cancelled", "Cancelled in wallet"]]) {
     const html = render(PurchaseReceipt, { review, state, reason: "Position opening window closed (6012)", onDone: noop, onWallet: noop, onRetry: noop });
     assert.match(html, new RegExp(title)); assert.doesNotMatch(html, /nothing was charged/i);
     if (state === "pending") assert.match(html, /disabled/);
@@ -92,7 +92,7 @@ test("forecast and history bars render below a 5-point edge while the chip stays
 test("actual payout sheet includes one-tap collection copy and no automatic claim", () => {
   const html = render(HowPayout, { explanation: { station: "Central Park", peril: "rain", end: "Nov 9", pay: "47.00", payout: "100.00" }, onClose: noop });
   assert.match(html, /Why you can trust the result/); assert.match(html, /forecast signal/); assert.match(html, /fully collateralised/);
-  assert.match(html, /Collect with one tap/); assert.doesNotMatch(html, /automatic/i); assert.match(html, /Phantom/);
+  assert.match(html, /Collect with one tap/); assert.doesNotMatch(html, /automatic/i); assert.match(html, /your wallet/);
 });
 test("actual gauge shows unavailable rather than a fabricated observation", () => {
   const receipt = receiptModel({ address: "p", market: "m", premiumPaid: "47000000", protectedAmount: "100000000", city: "New York", peril: "rain", triggerValue: 2, statusLabel: "Active" }, [], []);
@@ -173,4 +173,22 @@ test("buy action is disabled with funding reason and a Wallet help action", () =
     presses.find(p => p.label === "Buy cover").press();
     assert.equal(reviewCount, 1);
   } finally { delete (globalThis as any).__walletNodes; delete (globalThis as any).__marketPresses; }
+});
+
+test("native pm-AMM receipt keeps Line confirmation layout and displays the reviewed side and trigger", () => {
+  for(const side of ["Yes","No"]){
+    const triggerLabel=side==="Yes"?"2 mm or more":"Less than 2 mm";
+    const pmReview={...review,context:{...review.context,triggerLabel},pmAmm:{side,shares:"1.8",minimum:"1.782",fee:"0.02",token:"mUSDC"}};
+    const html=render(PurchaseReceipt,{review:pmReview,state:"success",signature:"devnet-signature",onDone:noop,onWallet:noop,onRetry:noop,reducedMotion:true});
+    assert.match(html,/You&#x27;re covered/);assert.match(html,/mUSDC/);assert.match(html,new RegExp(`1.8 ${side}`));assert.ok(html.includes(triggerLabel));assert.doesNotMatch(html,/SKYT/);
+  }
+});
+test("a failed or cancelled pm-AMM buy never says the customer paid", () => {
+  const pm = { ...review, pmAmm: { shares: "1.947488", side: "Yes", minimum: "1.928012", token: "mUSDC" } } as any;
+  for (const state of ["failed", "cancelled", "pending", "still_confirming"]) {
+    const html = render(PurchaseReceipt, { review: pm, state, onDone: noop, onWallet: noop, onRetry: noop, reducedMotion: true });
+    assert.doesNotMatch(html, /You paid/);
+  }
+  assert.match(render(PurchaseReceipt, { review: pm, state: "failed", onDone: noop, onWallet: noop, onRetry: noop, reducedMotion: true }), /Would cost/);
+  assert.match(render(PurchaseReceipt, { review: pm, state: "success", signature: "sig", onDone: noop, onWallet: noop, onRetry: noop, reducedMotion: true }), /You paid/);
 });

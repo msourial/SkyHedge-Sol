@@ -2,12 +2,13 @@
   "expo": {
     "name": "SkyHedge",
     "slug": "skyhedge-mobile",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "orientation": "portrait",
     "scheme": "skyhedge",
     "plugins": [
       "@maplibre/maplibre-react-native",
-      "expo-secure-store"
+      "expo-secure-store",
+      ["expo-location", { "locationWhenInUsePermission": "SkyHedge uses your location to pick the nearest city for a hedge quote." }]
     ],
     "android": {
       "package": "com.skyhedge.mobile",
@@ -17,7 +18,7 @@
         "backgroundColor": "#12151A"
       },
       "permissions": [],
-      "versionCode": 12
+      "versionCode": 14
     },
     "icon": "./assets/icon.png"
   }

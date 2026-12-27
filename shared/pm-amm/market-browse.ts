@@ -5,7 +5,7 @@ export type BrowsePeril = (typeof BROWSE_PERILS)[number];
 
 export interface BrowseEntry {
   name: string;
-  spec: {city: string; source?: 'noaa' | 'eccc'; riskType?: RiskType};
+  spec: {city: string; source?: 'noaa' | 'eccc'; peril?: 'rain' | 'snow' | 'wind' | 'heat' | 'cold'; riskType?: RiskType};
 }
 
 /** Rain includes total precipitation. Snow matches that same measurement, not rain-only markets. */
@@ -14,7 +14,7 @@ export function matchesPeril(entry: BrowseEntry, peril: BrowsePeril): boolean {
   const risk = marketRisk(entry);
   if (peril === 'rain') return risk === 'rain' || risk === 'total precipitation';
   if (peril === 'snow') return risk === 'snow' || risk === 'total precipitation';
-  return false;
+  return risk === peril;
 }
 
 export function matchesCity(entry: BrowseEntry, city: string): boolean {

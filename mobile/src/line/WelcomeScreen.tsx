@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Wallet } from "phosphor-react-native";
 import * as copy from "../../../shared/ui-copy.ts";
+import { DEVNET_NOTE } from "../pm-amm/demo-copy.ts";
 import { lineTokens as C } from "../../../shared/ui-tokens.ts";
 import { BrandMark } from "../BrandMark.tsx";
 import { F } from "../theme.ts";
@@ -25,6 +26,7 @@ export function WelcomeScreen({ onGetStarted }: { onGetStarted: () => void }) {
       <View style={s.stepCopy}><Text style={s.stepTitle}>{step.title}</Text><Text style={s.body}>{step.body}</Text></View>
     </View>)}</View>
     <View style={s.wallet}><Wallet size={22} color={C.glacier}/><Text style={s.walletText}>{copy.WELCOME_WALLET}</Text></View>
+    <Text style={s.disclosure}>{DEVNET_NOTE}</Text>
     <Pressable accessibilityRole="button" accessibilityLabel={copy.WELCOME_CTA} onPress={onGetStarted} style={({ pressed }) => [s.cta, pressed && s.pressed]}><Text style={s.ctaText}>{copy.WELCOME_CTA}</Text><ArrowRight size={22} weight="bold" color={C.bg}/></Pressable>
   </View>;
 }
@@ -48,6 +50,7 @@ const s = StyleSheet.create({
   body: { fontFamily: F.body, fontSize: 14, lineHeight: 21, color: C.fg2, marginTop: 4 },
   wallet: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 22, paddingHorizontal: 4 },
   walletText: { flex: 1, fontFamily: F.body, fontSize: 13, lineHeight: 20, color: C.fg2 },
+  disclosure: { fontFamily: F.body, fontSize: 13, lineHeight: 20, color: C.fg2, marginTop: -8, marginBottom: 16, paddingHorizontal: 4 },
   cta: { minHeight: 60, borderRadius: 999, backgroundColor: C.glacier, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, padding: 16 },
   ctaText: { fontFamily: F.bodyBold, fontSize: 18, color: C.bg },
   about: { minHeight: 48, minWidth: 48, paddingHorizontal: 8, justifyContent: "center", alignItems: "center" },

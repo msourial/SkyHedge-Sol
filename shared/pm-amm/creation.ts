@@ -1,9 +1,10 @@
 import type {PublicKey} from '@solana/web3.js';
 import type {MarketSpec} from './spec';
 import {marketName} from './spec';
+import {specPeril} from './peril';
 /** Thresholds coexist; close-time drift cannot accidentally recreate an existing strike. */
 export function sameStrike(a:MarketSpec,b:MarketSpec):boolean {
-  return a.station===b.station&&a.start===b.start&&a.end===b.end&&a.thresholdTenths===b.thresholdTenths&&!!a.historicalDemo===!!b.historicalDemo;
+  return a.station===b.station&&a.start===b.start&&a.end===b.end&&a.thresholdTenths===b.thresholdTenths&&!!a.historicalDemo===!!b.historicalDemo&&specPeril(a)===specPeril(b);
 }
 /** Explicit expiry bypasses the SDK send wrapper's relative wall-clock conversion. */
 export function creationParameters(spec:MarketSpec,marketId:number,authority:PublicKey) {

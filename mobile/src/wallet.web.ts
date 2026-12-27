@@ -3,7 +3,7 @@ import { PublicKey, VersionedTransaction } from "@solana/web3.js";
 import { DEVNET_RPC_URLS, devnetConnection, getLatestBlockhashContextAnyRpc } from "./chain";
 import { describeChainError, TransactionFailedError } from "./buy-phase";
 
-export type AuthorizedWallet = { address: string; authToken: string };
+export type AuthorizedWallet = { address: string; authToken: string; walletUriBase?: string; reauth?: "ok" | "declined" };
 export type PhantomProvider = {
   isPhantom?: boolean;
   isConnected?: boolean;
@@ -35,6 +35,7 @@ export async function signAndConfirmDevnetTransaction(input: {
   rpcUrl: string;
   onSignature?: (signature: string) => void;
   onPhase?: (phase: "waiting" | "sending" | "confirming") => void;
+  onWalletUpdate?: (update: Partial<AuthorizedWallet>) => void;
 }): Promise<string> {
   const provider = phantomProvider();
   if (provider.publicKey?.toBase58() !== input.wallet.address) throw new Error("The active Phantom account changed. Reconnect before approving this transaction.");

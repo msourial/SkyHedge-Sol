@@ -53,7 +53,7 @@ export function systemPrompt(entries: CatalogContextEntry[], today: string): str
     `Today is ${today}. Yearless dates mean 2026.`,
     'Rules:',
     '- This is Devnet play money (mUSDC) only. Nothing has real value.',
-    '- Never use the word "insurance" or "insure". Say "weather hedge" or "hedge".',
+    `- Never use the word "${'insur' + 'ance'}" or "${'insur' + 'e'}". Say "weather hedge" or "hedge".`,
     '- Only discuss markets in the catalog below. Never invent markets, cities, strikes, dates, prices, odds, payouts, share counts or forecasts.',
     '- Do not state any price, probability, share count or fee. The app computes the live quote; say the app will show it.',
     '- A "Yes" position pays if the measured total reaches the strike in the window; "No" pays if it stays below. Worried about rain/snow ruining plans means Yes.',

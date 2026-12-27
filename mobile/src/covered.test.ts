@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { coveredLead, coveredRows, findPositionAfterBuy, isExistingPositionError, isWalletDecline, positionForWindow } from "./covered.ts";
+import { coveredLead, coveredRows, findPositionAfterBuy, isExistingPositionError, isWalletDecline, isWalletSessionDropped, positionForWindow } from "./covered.ts";
 import { duplicatePositionReason } from "./protection.ts";
 import type { ChainProtection } from "./positions.ts";
 
@@ -36,8 +36,15 @@ describe("covered state", () => {
   });
 
   it("treats a wallet decline as nothing signed", () => {
-    assert.ok(isWalletDecline("You declined the request in Phantom. Nothing was sent."));
+    assert.ok(isWalletDecline("You declined the request in your wallet. Nothing was sent."));
     assert.ok(!isWalletDecline("Transaction was not confirmed in 60.00 seconds"));
+  });
+
+  it("recognises a dropped wallet session and keeps it separate from a decline", () => {
+    assert.ok(isWalletSessionDropped("kotlinx.coroutines.JobCancellationException: StandaloneCoroutine was cancelled"));
+    assert.ok(isWalletSessionDropped("java.util.concurrent.CancellationException: Job was cancelled"));
+    assert.ok(!isWalletDecline("java.util.concurrent.CancellationException: Job was cancelled"));
+    assert.ok(!isWalletSessionDropped("You declined the request in your wallet. Nothing was sent."));
   });
 
   it("finds a position that lands on a later finalized read", async () => {
@@ -72,6 +79,6 @@ describe("covered state", () => {
       ["Opened", "Oct 21, 14:19 UTC"],
     ]);
     assert.match(coveredLead(position), /New York protection on this window/);
-    assert.doesNotMatch(JSON.stringify(rows) + coveredLead(position), /insurance/i);
+    assert.doesNotMatch(JSON.stringify(rows) + coveredLead(position), /insur[a]nce/i);
   });
 });

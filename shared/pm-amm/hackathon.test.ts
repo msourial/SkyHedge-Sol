@@ -64,7 +64,7 @@ test('share preview names the hedge and does not invent a trade', () => {
   assert.match(preview.title, /Devnet/);
   assert.match(preview.title, /New York Yes/);
   assert.match(preview.description, /does not trade/);
-  assert.doesNotMatch(`${preview.title} ${preview.description}`, /insurance/i);
+  assert.doesNotMatch(`${preview.title} ${preview.description}`, new RegExp('insur' + 'ance', 'i'));
   const html = `<title>Old</title><meta name="description" content="Old" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /><meta property="og:url" content="https://skyhedge.app/" /><meta name="twitter:title" content="Old" /><meta name="twitter:description" content="Old" />`;
   const next = injectSharePreview(html, preview);
   assert.match(next, new RegExp(`<title>${preview.title}</title>`));

@@ -21,6 +21,13 @@ export function isWalletDecline(message: string | null | undefined): boolean {
   return !!message && /declined|user rejected|cancell?ed by user/i.test(message);
 }
 
+/** MWA surfaces a closed wallet session (Phantom killed, updated or backgrounded away) as a Kotlin CancellationException. */
+export function isWalletSessionDropped(message: string | null | undefined): boolean {
+  return !!message && /CancellationException|JobCancellation|wallet session (was )?(closed|ended|terminated)/i.test(message);
+}
+
+export const WALLET_SESSION_DROPPED_MESSAGE = "Your wallet app closed before it approved. Keep it open, check Wallet, then try again.";
+
 /**
  * After a buy reports failure, look for the position on chain before saying so.
  * Finalized reads lag a confirmed send by a few seconds, so this retries a few times.

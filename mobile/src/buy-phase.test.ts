@@ -29,10 +29,10 @@ describe("buy phase copy", () => {
 });
 
 describe("wallet failures on the Failed card", () => {
-  it("names Phantom, not Devnet, when Phantom never answers, and keeps the raw error in Details", async () => {
-    const { transactionFailure, PHANTOM_NO_ANSWER } = await import("./buy-phase.ts");
+  it("names your wallet, not Devnet, when the wallet never answers, and keeps the raw error in Details", async () => {
+    const { transactionFailure, WALLET_NO_ANSWER } = await import("./buy-phase.ts");
     const raw = "java.util.concurrent.TimeoutException: Timed out waiting for response with id=2";
-    assert.deepEqual(transactionFailure(raw, null), { message: PHANTOM_NO_ANSWER, detail: raw });
+    assert.deepEqual(transactionFailure(raw, null), { message: WALLET_NO_ANSWER, detail: raw });
   });
   it("still maps a rate-limited prepare to Devnet is busy", async () => {
     const { transactionFailure } = await import("./buy-phase.ts");

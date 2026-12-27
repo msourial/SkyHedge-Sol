@@ -45,7 +45,7 @@ import { citySalesClosed, expiryLabel, NEXT_WINDOW_COPY, positionLabel, sellingW
 import type { ProtectSurface } from "../../shared/protect-surface.ts";
 import { CONSUMER_LEAD_CODES, consumerCityByCode, consumerCityBySlug } from "../../shared/consumer-cities.ts";
 import { MARKETING_SHOTS } from "./marketing";
-import { approveInPhantomLabel } from "./confirm-buy";
+import { approveInWalletLabel } from "./confirm-buy";
 import { balanceCheck, coverageOptions, formatSkytFixed, premiumPer100, payState, reviewReason, shortAddress, shortUtcDate, trimMm, utcDateTime, type CoverageOption } from "./ticket";
 import { buyPhaseLabel, type BuyPhase } from "./buy-phase";
 import type { ChainProtection } from "./positions";
@@ -494,7 +494,7 @@ function CoverageTicket(props: {
   const steps: Array<{ label: string; detail: string | null; done: boolean; current: boolean }> = [
     { label: "Quote", detail: null, done: props.quoteReady, current: !props.quoteReady },
     { label: "Reviewed", detail: props.reviewedDetail, done: reviewedDone, current: !!props.reviewedDetail || (props.quoteReady && !props.approved) },
-    { label: "Approved in Phantom", detail: null, done: props.approved, current: reviewedDone && !props.approved },
+    { label: "Approved in wallet", detail: null, done: props.approved, current: reviewedDone && !props.approved },
     { label: "Active", detail: null, done: props.active, current: props.approved && !props.watching && !props.settled },
     { label: "Watching NOAA", detail: props.watching ? `NOAA · ${props.station}` : props.settled ? "Settlement complete" : null, done: props.watching || props.settled, current: props.watching && !props.settled },
   ];
@@ -623,7 +623,7 @@ export function ConfirmCover(props: { sentence: string; station: string; expiry:
         {props.triggerLine ? <Text style={s.feeLine}>{props.triggerLine}</Text> : null}
         <View style={s.sheetActions}>
           <Pressable accessibilityRole="button" onPress={() => setStep("amount")} style={s.sheetBack}><Text style={s.bodyStrong}>Back</Text></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={approveInPhantomLabel(props.pay)} onPress={props.onApprove} style={s.sheetGo}><Text style={[s.bodyStrong, { color: C.actionText, textAlign: "center" }]}>{PRE_SIGN_CTA}</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={approveInWalletLabel(props.pay)} onPress={props.onApprove} style={s.sheetGo}><Text style={[s.bodyStrong, { color: C.actionText, textAlign: "center" }]}>{PRE_SIGN_CTA}</Text></Pressable>
         </View>
       </>}
     </View>
@@ -669,7 +669,7 @@ function BuyProgress(props: { phase: BuyPhase; error: string | null; detail?: st
       {pending ? <ActivityIndicator color={C.rain} style={{ marginRight: S.sm }} /> : null}
       <Text style={s.noticeTitle}>{title}</Text>
     </View>
-    {props.phase === "waiting" ? <Text style={s.noticeBody}>Approve the protection in Phantom. This screen updates when Phantom returns.</Text> : null}
+    {props.phase === "waiting" ? <Text style={s.noticeBody}>Approve the protection in your wallet. This screen updates when your wallet returns.</Text> : null}
     {props.phase === "sending" ? <Text style={s.noticeBody}>Solana is confirming the transaction.</Text> : null}
     {props.phase === "confirmed" && props.signature ? <ExplorerButton url={`https://explorer.solana.com/tx/${encodeURIComponent(props.signature)}?cluster=devnet`} label="View on Explorer" /> : null}
     {props.phase === "confirmed" && props.onWallet ? <Pressable accessibilityRole="button" onPress={props.onWallet} style={s.inlineBtn}><Text style={s.link}>View in Wallet</Text></Pressable> : null}

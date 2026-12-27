@@ -119,7 +119,7 @@ test("refresh failures cannot turn a confirmed send into an error", async () => 
 test("phase labels follow the signer callbacks", () => {
   assert.deepEqual(["preparing", "waiting", "sending", "confirming"].map((phase) => signStepForPhase(phase as LineSubmitPhase)), ["wallet", "wallet", "send", "confirm"]);
   const wallet = readFileSync(new URL("./wallet.ts", import.meta.url), "utf8");
-  assert.ok(wallet.indexOf('input.onPhase?.("confirming")') < wallet.indexOf('await connection.confirmTransaction'));
+  assert.ok(wallet.indexOf('input.onPhase?.("confirming")') < wallet.indexOf('await waitForSignature'));
 });
 
 test("every sheet state has exactly one primary and safe dismissal rules", () => {
