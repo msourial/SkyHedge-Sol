@@ -8,7 +8,7 @@ import { APP_IDENTITY } from "./wallet-identity";
 import { describeChainError, TransactionFailedError } from "./buy-phase";
 import { authorizeForSigning, DEVNET_CHAIN } from "./wallet-auth";
 import { buildSignAndSendParams } from "./wallet-send";
-import { shouldReuseAuthToken, type StoredWalletSession } from "./wallet-session";
+import { shouldReuseAuthToken, walletAssociationConfig, type StoredWalletSession } from "./wallet-session";
 import { broadcastUntilConfirmed, isSignOnlyUnsupported, resolveBroadcast, type BroadcastEndpoint } from "./wallet-broadcast";
 import { waitForSignature } from "./wallet-confirm";
 
@@ -82,6 +82,8 @@ async function inWalletSession<R>(
   onWalletUpdate: ((update: Partial<AuthorizedWallet>) => void) | undefined,
   action: (mobileWallet: MobileWallet) => Promise<R>,
 ): Promise<R> {
+  // Signing stays with the connected wallet; a session without a saved base keeps the old behaviour.
+  const association = walletAssociationConfig(wallet);
   const attempt = (reuseToken: boolean) => transact(async (mobileWallet) => {
     let authorization;
     try {
@@ -100,7 +102,7 @@ async function inWalletSession<R>(
     if (reuseToken) update.reauth = "ok";
     onWalletUpdate?.(update);
     return action(mobileWallet);
-  });
+  }, association);
 
   if (shouldReuseAuthToken(wallet)) {
     try {

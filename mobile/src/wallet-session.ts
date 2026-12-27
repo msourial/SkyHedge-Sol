@@ -49,3 +49,16 @@ export function mergeWalletSession(session: StoredWalletSession, update: Partial
   if (update.reauth) next.reauth = update.reauth;
   return next;
 }
+
+/**
+ * Pin a later wallet prompt to the wallet that approved this session. MWA turns `baseUri` into an https
+ * app link for that wallet, so Android opens it directly (Seed Vault Wallet shows its in-app bottom sheet)
+ * instead of the phone's default `solana-wallet:` handler. A fresh connect passes no session, so no
+ * baseUri is sent and Android picks the wallet (chooser, or the default handler). Only https bases are
+ * forwarded; anything else would make the native association intent throw.
+ */
+export function walletAssociationConfig(session: Pick<StoredWalletSession, "walletUriBase"> | null | undefined): { baseUri: string } | undefined {
+  const baseUri = session?.walletUriBase?.trim();
+  if (!baseUri || !/^https:\/\//i.test(baseUri)) return undefined;
+  return { baseUri };
+}
