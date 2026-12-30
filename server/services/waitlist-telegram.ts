@@ -11,6 +11,12 @@ export type WaitlistSignupNotice = {
   utmCampaign: string | null;
   /** Includes the row just inserted. Failures still send the notice. */
   count: () => Promise<number>;
+  /** Row id of the new signup. Used as the email idempotency key. */
+  id?: string;
+  /** Records that the confirmation email was accepted (waitlist_signups.confirmation_sent_at). */
+  markConfirmationSent?: () => Promise<void>;
+  /** Reserves one slot of the daily email budget; false means over the cap. */
+  reserveEmailSlot?: (dailyCap: number) => Promise<boolean>;
 };
 
 export type WaitlistTelegramOptions = {

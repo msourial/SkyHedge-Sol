@@ -1,4 +1,4 @@
-import { bigint, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const indexedSlots = pgTable("indexed_slots", { network: text("network").primaryKey(), slot: bigint("slot", { mode: "bigint" }).notNull(), updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow() });
 export const markets = pgTable("markets", { address: text("address").primaryKey(), marketId: bigint("market_id", { mode: "bigint" }).notNull(), city: text("city").notNull(), stationId: text("station_id").notNull(), state: text("state").notNull(), metadata: jsonb("metadata").notNull(), finalizedSlot: bigint("finalized_slot", { mode: "bigint" }).notNull(), updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow() }, (table) => [uniqueIndex("markets_market_id_unique").on(table.marketId)]);
@@ -37,4 +37,13 @@ export const waitlistSignups = pgTable("waitlist_signups", {
   ipHash: text("ip_hash"),
   userAgent: text("user_agent"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Set once the confirmation email is accepted by the provider. Null while emails are disabled. */
+  confirmationSentAt: timestamp("confirmation_sent_at", { withTimezone: true }),
 }, (table) => [uniqueIndex("waitlist_signups_email_normalized_unique").on(table.emailNormalized)]);
+
+/** Fixed-window counters (migration 0005): per-IP-hash signup limit and the daily email cap. */
+export const waitlistRateLimits = pgTable("waitlist_rate_limits", {
+  key: text("key").notNull(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  count: integer("count").notNull().default(0),
+}, (table) => [primaryKey({ columns: [table.key, table.windowStart] })]);

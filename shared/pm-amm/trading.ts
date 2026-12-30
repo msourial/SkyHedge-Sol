@@ -1,7 +1,9 @@
 import type {MarketAccount, SwapDirection} from '@pm-amm/sdk';
+import {PUBLIC_DEVNET_RPC} from './rpc-proxy';
 import {marketState, quoteSwap, minOutput} from './helpers';
 export {marketState, fetchMarkets} from './helpers';
-export const RPC = 'https://api.devnet.solana.com';
+export {PUBLIC_DEVNET_RPC};
+export const RPC = PUBLIC_DEVNET_RPC;
 export const PROGRAM = 'GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y';
 export const MINT = '3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ';
 export function rawAmount(text: string): number {

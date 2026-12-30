@@ -1,0 +1,6 @@
+# Cloudflare Pages project for the public Devnet demo only.
+# Never deploy this file's project to skyhedge.app or the "skyhedge" Pages project.
+name = "skyhedge-demo"
+compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"

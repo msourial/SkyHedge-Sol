@@ -1,4 +1,7 @@
 import {randomBytes} from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {createRequire} from 'node:module';
 import {PublicKey, ComputeBudgetProgram} from '@solana/web3.js';
 import {validateSpec, marketName, assertCatalogIdentity, type MarketSpec} from '../../shared/pm-amm/spec';
@@ -8,12 +11,14 @@ import {sameStrike,creationParameters,findStrikeAttempt} from '../../shared/pm-a
 const require=createRequire(import.meta.url);
 const {CU}=require('@pm-amm/sdk') as typeof import('@pm-amm/sdk');
 const demo = process.argv.includes('--demo');
-if(demo&&(process.argv.includes('--mid-december')||process.argv.includes('--canada')))throw Error('Choose one creation set');
-if(process.argv.includes('--mid-december')&&process.argv.includes('--canada'))throw Error('Choose mid-December or Canada, not both');
-const now = Math.floor(Date.now()/1000);
 const midDecember=process.argv.includes('--mid-december');
 const canada=process.argv.includes('--canada');
+const shortWindow=process.argv.includes('--short-window');
+const sets=[demo,midDecember,canada,shortWindow].filter(Boolean).length;
+if(sets>1)throw Error('Choose one creation set');
+const now = Math.floor(Date.now()/1000);
 const expansion:MarketSpec[]=require('../../shared/pm-amm/markets.mid-december.json');
+const shortWindowSpecs:MarketSpec[]=require('../../shared/pm-amm/markets.short-window.json');
 const plannedCanada:{specs:MarketSpec[]} = require('../../shared/pm-amm/markets.canada.json');
 const canadaOrder=[
   {city:'Toronto',thresholdTenths:100},
@@ -28,23 +33,31 @@ const canadaSpecs=canadaOrder.map(want=>{
   if(!spec)throw Error(`Missing planned Canada strike ${want.city} ${want.thresholdTenths}`);
   return spec;
 });
-const specs: MarketSpec[] = canada?canadaSpecs:midDecember?expansion:demo ? [{city:'New York',station:'USW00094728',stationName:'NY CITY CNTRL PARK',timeZone:'America/New_York', start:'2026-10-01',end:'2026-10-02',thresholdTenths:10,endTs:now+660,historicalDemo:true}] : [
+const specs: MarketSpec[] = shortWindow?shortWindowSpecs:canada?canadaSpecs:midDecember?expansion:demo ? [{city:'New York',station:'USW00094728',stationName:'NY CITY CNTRL PARK',timeZone:'America/New_York', start:'2026-10-01',end:'2026-10-02',thresholdTenths:10,endTs:now+660,historicalDemo:true}] : [
   {city:'New York',station:'USW00094728',stationName:'NY CITY CNTRL PARK',timeZone:'America/New_York',start:'2026-12-08',end:'2026-12-09',thresholdTenths:100,endTs:Date.parse('2026-12-07T00:00:00Z')/1000},
   {city:'Chicago',station:'USW00094846',stationName:'CHICAGO OHARE INTL AP',timeZone:'America/Chicago',start:'2026-12-08',end:'2026-12-09',thresholdTenths:100,endTs:Date.parse('2026-12-07T00:00:00Z')/1000},
 ];
-const kp=wallet(), sdk=client(kp), seed=demo?50:400;
-console.log('Creator',kp.publicKey.toBase58());
-console.log('Available mUSDC raw', (await tokenBalances([new PublicKey(MINT)],kp.publicKey))[0].toString());
+const send=process.argv.includes('--send');
+const keyFile=path.join(os.homedir(),'.config','skyhedge-pmamm','creator.json');
+if(send&&!fs.existsSync(keyFile))throw Error('Creator wallet is not on this machine. Keys stay on the operator Mac.');
+const kp=fs.existsSync(keyFile)?wallet():null;
+const sdk=kp?client(kp):null;
+const seed=demo?50:400;
+if(kp){
+  console.log('Creator',kp.publicKey.toBase58());
+  console.log('Available mUSDC raw', (await tokenBalances([new PublicKey(MINT)],kp.publicKey))[0].toString());
+}else console.log('Dry run without a local creator wallet. No balance was read and no transaction will be sent.');
 for (const spec of specs) {
   const catalog=readJson(catalogPath);
   const existing=Object.entries(catalog).find(([, e]:any)=>sameStrike(e.spec,spec));
   if (existing) {console.log('Already cataloged',existing[0]);continue;}
   validateSpec(spec,now);
   const name=marketName(spec), label=`create:${name}`;
-  if(!midDecember&&!canada&&log().attempts[`create:${demo?'demo':spec.station}`])throw Error('Reconcile legacy creation attempt manually');
+  if(!midDecember&&!canada&&!shortWindow&&log().attempts[`create:${demo?'demo':spec.station}`])throw Error('Reconcile legacy creation attempt manually');
   const priorAttempt=findStrikeAttempt(log().attempts,spec);
   if(priorAttempt||log().attempts[label])throw Error(`Reconcile prior create manually: ${priorAttempt??label}`);
-  if (!process.argv.includes('--send')) {console.log('Dry run',name,seed);continue;}
+  if (!send) {console.log('Dry run',name,seed);continue;}
+  if(!kp||!sdk)throw Error('Creator wallet is required to send');
   if ((await tokenBalances([new PublicKey(MINT)],kp.publicKey))[0]<BigInt(seed*1e6)) {console.log(`Stop: insufficient funds for another ${seed} mUSDC seed`);break;}
   const lamports=await connection.getBalance(kp.publicKey);
   // Conservative rent/fee budget, estimated from existing creation receipts. Stop before sending.

@@ -15,28 +15,36 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { WaitlistForm } from "@/components/waitlist-form";
+import { IS_DEMO_HOST, LANDING_TITLE } from "@/lib/site";
 
 const steps = [
   {
-    name: "Choose",
-    title: "Your place. Your weather.",
-    copy: "Find a covered US location and choose the weather event that puts your plans or income at risk.",
+    name: "Markets",
+    title: "Devnet weather markets.",
+    copy: "Browse open Devnet markets by city, strike and window. Prices come from the on-chain book.",
     screen: "markets",
-    alt: "SkyHedge Markets: browse locations and weather cover",
+    alt: "SkyHedge market list on a 390-pixel phone, showing open weather markets and Yes prices",
   },
   {
-    name: "Protect",
-    title: "A clear price. A clear payout.",
-    copy: "Pick your cover. Review the premium, weather threshold and potential payout before you approve in Phantom.",
-    screen: "protect",
-    alt: "SkyHedge Protect: review weather coverage and its terms",
+    name: "Ticket",
+    title: "A price before you review.",
+    copy: "Open a market and see the trade ticket. This screen was captured before Review; nothing was confirmed or sent.",
+    screen: "ticket",
+    alt: "SkyHedge trade ticket on a 390-pixel phone for a Montreal market, shown before Review",
   },
   {
-    name: "Collect",
-    title: "Weather hits? One tap.",
-    copy: "When the agreed weather threshold is met and verified, collect from the funded vault. No claims forms. No back and forth.",
-    screen: "wallet",
-    alt: "SkyHedge Wallet: connect your wallet and manage your cover",
+    name: "Helper",
+    title: "Ask in plain language.",
+    copy: "The hedge helper turns a short request into one suggested trade from the loaded markets.",
+    screen: "helper",
+    alt: "SkyHedge hedge helper on a 390-pixel phone, suggesting a Montreal Yes trade from a snow request",
+  },
+  {
+    name: "Activity",
+    title: "Public stats and scores.",
+    copy: "Public market activity and the Will It Rain? leaderboard, read from finalized Devnet history.",
+    screen: "stats",
+    alt: "SkyHedge public market activity and Will It Rain leaderboard on a 390-pixel phone",
   },
 ] as const;
 
@@ -53,24 +61,35 @@ function Phone({
   screen,
   priority = false,
   className = "",
+  fadeScreens,
 }: {
   screen: (typeof steps)[number]["screen"];
   priority?: boolean;
   className?: string;
+  fadeScreens?: ReadonlyArray<(typeof steps)[number]["screen"]>;
 }) {
-  const step = steps.find((s) => s.screen === screen)!;
+  const visible = fadeScreens ?? [screen];
   return (
     <div className={`landing-phone ${className}`}>
       <div className="landing-phone__screen">
-        <img
-          src={`/mockups/landing/${screen}.webp`}
-          width="478"
-          height="1024"
-          alt={step.alt}
-          loading={priority ? "eager" : "lazy"}
-          fetchPriority={priority ? "high" : "auto"}
-          decoding="async"
-        />
+        {visible.map((name) => {
+          const step = steps.find((s) => s.screen === name)!;
+          const on = name === screen;
+          return (
+            <img
+              key={name}
+              className={on ? "is-active" : undefined}
+              src={`/mockups/landing/${name}.webp`}
+              width="390"
+              height="844"
+              alt={on ? step.alt : ""}
+              aria-hidden={on ? undefined : true}
+              loading={priority && name === "markets" ? "eager" : "lazy"}
+              fetchPriority={priority && name === "markets" ? "high" : "auto"}
+              decoding="async"
+            />
+          );
+        })}
       </div>
       <span className="landing-phone__key" aria-hidden="true" />
     </div>
@@ -235,7 +254,7 @@ function ProductDemo() {
           {playing ? "Pause walkthrough" : "Play walkthrough"}
         </button>
         <p className="demo-disclaimer">
-          Actual app screens. Availability varies by location.
+          These are real screens of the current Devnet web app at /app, captured at 390px. They are not an older phone wizard. This public demo uses play money. There is no real-money cover here.
         </p>
       </div>
       <div
@@ -246,12 +265,15 @@ function ProductDemo() {
         tabIndex={0}
       >
         <span className="stage-caption">
-          THE APP, AT A GLANCE <span>0{active + 1} / 03</span>
+          LIVE DEVNET APP <span>0{active + 1} / 0{steps.length}</span>
         </span>
-        <Phone screen={steps[active].screen} />
+        <Phone
+          screen={steps[active].screen}
+          fadeScreens={steps.map((step) => step.screen)}
+        />
         <span className="stage-bottom">
-          <ShieldCheck aria-hidden="true" size={14} /> Your cover, in your
-          wallet.
+          <ShieldCheck aria-hidden="true" size={14} /> {steps[active].name}:
+          from the public Devnet app.
         </span>
       </div>
     </section>
@@ -276,6 +298,9 @@ export default function LandingPage() {
       .querySelectorAll(".reveal")
       .forEach((node) => observer.observe(node));
     return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    document.title = LANDING_TITLE;
   }, []);
   return (
     <div className="landing" ref={root}>
@@ -311,11 +336,24 @@ export default function LandingPage() {
               Simple weather cover for your plans, your work,
               <br className="desktop-break" /> and everything you’re building.
             </p>
-            <div className="hero-signup hero-enter">
-              <WaitlistForm />
-              <p className="form-note">
-                Early access when cover opens near you. US first, then the world.
-              </p>
+            <div className="hero-signup hero-enter" id={IS_DEMO_HOST ? undefined : "waitlist"}>
+              {IS_DEMO_HOST ? (
+                <>
+                  <a className="button" href="/app">
+                    Open the Devnet app <ArrowUpRight aria-hidden="true" size={16} />
+                  </a>
+                  <p className="form-note">
+                    This is the public Solana Devnet demo. Trade with play money in the app. The launch waitlist is available on request.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <WaitlistForm />
+                  <p className="form-note">
+                    Early access when cover opens near you. US first, then the world.
+                  </p>
+                </>
+              )}
             </div>
             <div className="hero-links hero-enter">
               <a className="text-action" href="#demo">
@@ -324,15 +362,21 @@ export default function LandingPage() {
                 </span>
                 Watch demo
               </a>
-              <span className="link-divider" />
-              <a
-                className="text-action"
-                href="https://github.com/msourial/SkyHedge-Sol/releases"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Download APK <Download aria-hidden="true" size={14} />
-              </a>
+              {IS_DEMO_HOST ? (
+                <span className="form-note">Seeker APK available on request.</span>
+              ) : (
+                <>
+                  <span className="link-divider" />
+                  <a
+                    className="text-action"
+                    href="https://github.com/msourial/SkyHedge-Sol/releases"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Download APK <Download aria-hidden="true" size={14} />
+                  </a>
+                </>
+              )}
             </div>
           </div>
           <div className="hero-visual hero-enter">
@@ -433,14 +477,22 @@ export default function LandingPage() {
           <div className="money-fee">
             <span>
               LPs earn the margin for backing cover. SkyHedge takes{" "}
-              <strong>1–4%</strong>.
+              <strong>1%</strong>.
             </span>
             <span>
-              Clear terms. No claims forms.{" "}
+              Clear terms. The weather reading settles the hedge.{" "}
               <ArrowUpRight aria-hidden="true" size={15} />
             </span>
           </div>
         </section>
+        {IS_DEMO_HOST && <section className="section reveal" id="waitlist" aria-labelledby="waitlist-title">
+          <div>
+            <span className="eyebrow">Launch list.</span>
+            <h2 id="waitlist-title">Get launch updates.</h2>
+            <p className="section-lead">The Devnet app is open now. Join the list for new cities and windows.</p>
+          </div>
+          <WaitlistForm />
+        </section>}
         <section
           className="faq section reveal"
           id="faq"
@@ -483,9 +535,9 @@ export default function LandingPage() {
                 Where is it available?<span aria-hidden="true">+</span>
               </summary>
               <p>
-                We’re starting with US weather markets and building toward
-                global coverage. Join the waitlist for launch and location
-                updates. The app shows which markets are available to explore.
+                {IS_DEMO_HOST
+                  ? "We’re starting with US weather markets and building toward global coverage. Open the app to see which markets are available to explore. Launch updates are available on request."
+                  : "We’re starting with US weather markets and building toward global coverage. Join the waitlist for launch and location updates. The app shows which markets are available to explore."}
               </p>
             </details>
             <details>
@@ -493,12 +545,22 @@ export default function LandingPage() {
                 Can I try it today?<span aria-hidden="true">+</span>
               </summary>
               <p>
-                Yes. Open the app in your browser, or download the Android APK
-                from our GitHub releases. SkyHedge currently runs on Solana
-                Devnet using SKYT test tokens. There is no real money or live
-                commercial cover in this version.
+                {IS_DEMO_HOST
+                  ? "Yes. Open the app in your browser. A Seeker APK is available on request. SkyHedge currently runs on Solana Devnet using SKYT test tokens. There is no real money or live commercial cover in this version."
+                  : "Yes. Open the app in your browser, or download the Android APK from our GitHub releases. SkyHedge currently runs on Solana Devnet using SKYT test tokens. There is no real money or live commercial cover in this version."}
               </p>
             </details>
+            {IS_DEMO_HOST ? (
+            <details>
+              <summary>
+                How do I join the launch waitlist?
+                <span aria-hidden="true">+</span>
+              </summary>
+              <p>
+                The launch waitlist is available on request. This public demo is the Solana Devnet app — open it in your browser to trade with play money.
+              </p>
+            </details>
+            ) : (
             <details>
               <summary>
                 What happens after I join the waitlist?
@@ -510,6 +572,7 @@ export default function LandingPage() {
                 at this stage.
               </p>
             </details>
+            )}
           </div>
         </section>
         <section
@@ -526,9 +589,21 @@ export default function LandingPage() {
             <br />
             <span>Be a little more ready.</span>
           </h2>
-          <p>Be first to hear when SkyHedge opens near you.</p>
-          <WaitlistForm variant="compact" />
-          <span className="form-note">Just your email. No wallet needed.</span>
+          {IS_DEMO_HOST ? (
+            <>
+              <p>Open the public Solana Devnet app to try a weather hedge with play money.</p>
+              <a className="button" href="/app">
+                Open the Devnet app <ArrowUpRight aria-hidden="true" size={16} />
+              </a>
+              <span className="form-note">The launch waitlist is available on request.</span>
+            </>
+          ) : (
+            <>
+              <p>Be first to hear when SkyHedge opens near you.</p>
+              <WaitlistForm variant="compact" />
+              <span className="form-note">Just your email. No wallet needed.</span>
+            </>
+          )}
           <span className="closing-location">
             <Globe2 aria-hidden="true" size={14} /> Starting in the US. Built to
             go further.
